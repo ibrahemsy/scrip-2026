@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from export_visual_production_queue import build_task, safe_component
+from tools.export_visual_production_queue import build_task, safe_component
 
 
 class VisualProductionQueueTests(unittest.TestCase):
