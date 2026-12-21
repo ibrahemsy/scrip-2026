@@ -35,6 +35,7 @@ import com.example.education.EducationDomainFamily
 import com.example.education.EducationDomainRepository
 import com.example.education.EducationMediaGenerator
 import com.example.education.EducationMediaArchiveTransfer
+import com.example.education.EducationMediaArchiveImporter
 import com.example.education.EducationDomainTrack
 import kotlinx.coroutines.CancellationException
 
@@ -61,6 +62,38 @@ fun EducationDomainsDialog(
     var mediaArchivePath by remember { mutableStateOf<String?>(null) }
     var archiveTransferBusy by remember { mutableStateOf(false) }
     var archiveTransferStatus by remember { mutableStateOf<String?>(null) }
+    var archiveImportBusy by remember { mutableStateOf(false) }
+    var archiveImportStatus by remember { mutableStateOf<String?>(null) }
+
+    val importArchiveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { sourceUri ->
+        if (sourceUri == null) {
+            archiveImportStatus = "لم يتم اختيار ملف للاستيراد."
+        } else {
+            scope.launch {
+                archiveImportBusy = true
+                archiveImportStatus = "يجري فحص الأرشيف واستيراد ملفاته..."
+                try {
+                    val result = EducationMediaArchiveImporter.importFrom(
+                        context = context,
+                        source = sourceUri,
+                    )
+                    archiveImportStatus = "اكتمل الاستيراد والتحقق: " + result.tracks +
+                        " مساراً، و" + result.mediaFiles + " ملف وسائط، و" +
+                        result.archiveEntries + " ملفاً داخل الأرشيف.\nالمجلد: " +
+                        result.directory.absolutePath
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    archiveImportStatus = "تعذر استيراد الأرشيف: " +
+                        (error.localizedMessage ?: "ملف غير صالح أو غير مدعوم.")
+                } finally {
+                    archiveImportBusy = false
+                }
+            }
+        }
+    }
 
     val saveArchiveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
@@ -193,7 +226,36 @@ fun EducationDomainsDialog(
                     label = { Text("ابحث عن مجال أو مسار أو موضوع") },
                     placeholder = { Text("مثال: طب الأسنان، الكهرباء، الرسوم المتحركة") },
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        importArchiveLauncher.launch(
+                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                        )
+                    },
+                    enabled = !archiveImportBusy && !mediaGenerating && !archiveTransferBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (archiveImportBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("جارٍ فحص واستيراد الأرشيف...")
+                    } else {
+                        Text("استيراد مكتبة وسائط ZIP من الجهاز")
+                    }
+                }
+                archiveImportStatus?.let { status ->
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (archiveImportBusy) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
 
                 if (catalogLoading) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
