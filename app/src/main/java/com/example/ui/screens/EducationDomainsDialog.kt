@@ -73,6 +73,7 @@ fun EducationDomainsDialog(
     var showUniverseCatalog by remember { mutableStateOf(false) }
     var universeCatalogCount by remember { mutableIntStateOf(0) }
     var universeImportBusy by remember { mutableStateOf(false) }
+    var universeImportProgress by remember { mutableIntStateOf(0) }
     var universeImportStatus by remember { mutableStateOf<String?>(null) }
 
     val importArchiveLauncher = rememberLauncherForActivityResult(
@@ -113,9 +114,13 @@ fun EducationDomainsDialog(
         } else {
             scope.launch {
                 universeImportBusy = true
+                universeImportProgress = 0
                 universeImportStatus = "يجري استيراد فهرس المسارات إلى قاعدة البيانات المحلية..."
                 try {
-                    val imported = universeRepository.importCatalog(context, sourceUri)
+                    val imported = universeRepository.importCatalog(context, sourceUri) { current ->
+                        scope.launch { universeImportProgress = current }
+                    }
+                    universeImportProgress = imported
                     universeCatalogCount = imported
                     universeImportStatus = "اكتمل استيراد $imported مساراً. أصبح البحث المحلي متاحاً دون اتصال."
                 } catch (cancelled: CancellationException) {
@@ -290,7 +295,7 @@ fun EducationDomainsDialog(
                         if (universeImportBusy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("جارٍ الاستيراد...")
+                            Text("استيراد ${"%,d".format(universeImportProgress)} / 100,000")
                         } else {
                             Text("استيراد فهرس 100 ألف")
                         }
@@ -309,6 +314,12 @@ fun EducationDomainsDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (universeImportBusy) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (universeImportBusy) {
+                    LinearProgressIndicator(
+                        progress = { universeImportProgress.toFloat() / EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
