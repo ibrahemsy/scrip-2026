@@ -1,301 +1,610 @@
 {
-  "manifest": {
-    "title": "Scrip 2026 Universal Education Domains",
-    "version": "0.1.0",
-    "language": "ar",
-    "repositoryPath": "assets/education-domains/",
-    "generatedAt": "2026-12-21",
-    "status": "seed_dataset_partial",
-    "familyCount": 40,
-    "seedDomainCount": 200,
-    "targetDomainCount": 10000,
-    "completionNote": "This commit adds a curated seed catalog and schemas. It does not claim that the 10,000-domain target is complete.",
-    "files": {
-      "families": "families/*.json",
-      "schema": "schema/domain.schema.json",
-      "catalog": "catalog.json"
-    }
-  },
+  "title": "Scrip 2026 — Universal Education Domains",
+  "version": "1.0.0",
+  "recordType": "composite_learning_track",
+  "totalRecords": 10000,
+  "familyCount": 40,
+  "composition": "40 families × 5 subject areas × 10 competency focuses × 5 learning contexts",
   "families": [
     {
       "id": "01-medicine",
       "titleAr": "الطب البشري",
       "titleEn": "Medicine",
-      "domainCount": 5,
-      "file": "families/01-medicine.json"
+      "subjectAreasAr": [
+        "التشريح",
+        "علم وظائف الأعضاء",
+        "علم الأمراض",
+        "الاستدلال السريري",
+        "التصوير الطبي"
+      ],
+      "recordCount": 250,
+      "file": "families/01-medicine.json",
+      "idPrefix": "01"
     },
     {
       "id": "02-dentistry",
       "titleAr": "طب الأسنان",
       "titleEn": "Dentistry",
-      "domainCount": 5,
-      "file": "families/02-dentistry.json"
+      "subjectAreasAr": [
+        "تشريح الفم",
+        "طب الأسنان الترميمي",
+        "أمراض اللثة",
+        "تقويم الأسنان",
+        "الأشعة السنية"
+      ],
+      "recordCount": 250,
+      "file": "families/02-dentistry.json",
+      "idPrefix": "02"
     },
     {
       "id": "03-nursing",
       "titleAr": "التمريض",
       "titleEn": "Nursing",
-      "domainCount": 5,
-      "file": "families/03-nursing.json"
+      "subjectAreasAr": [
+        "تقييم المريض",
+        "العلامات الحيوية",
+        "مكافحة العدوى",
+        "سلامة الدواء",
+        "الإجراءات التمريضية"
+      ],
+      "recordCount": 250,
+      "file": "families/03-nursing.json",
+      "idPrefix": "03"
     },
     {
       "id": "04-first-aid",
       "titleAr": "الإسعاف الأولي",
       "titleEn": "First Aid",
-      "domainCount": 5,
-      "file": "families/04-first-aid.json"
+      "subjectAreasAr": [
+        "أساسيات الإنعاش القلبي الرئوي",
+        "السيطرة على النزيف",
+        "التعامل مع الحروق",
+        "تثبيت الكسور",
+        "فرز الحالات الطارئة"
+      ],
+      "recordCount": 250,
+      "file": "families/04-first-aid.json",
+      "idPrefix": "04"
     },
     {
       "id": "05-pharmacy",
       "titleAr": "الصيدلة",
       "titleEn": "Pharmacy",
-      "domainCount": 5,
-      "file": "families/05-pharmacy.json"
+      "subjectAreasAr": [
+        "علم الأدوية",
+        "الأشكال الصيدلانية",
+        "التداخلات الدوائية",
+        "الحسابات الصيدلانية",
+        "ممارسة صرف الدواء"
+      ],
+      "recordCount": 250,
+      "file": "families/05-pharmacy.json",
+      "idPrefix": "05"
     },
     {
       "id": "06-biology",
       "titleAr": "علم الأحياء",
       "titleEn": "Biology",
-      "domainCount": 5,
-      "file": "families/06-biology.json"
+      "subjectAreasAr": [
+        "علم الخلية",
+        "علم الوراثة",
+        "علم الأحياء الدقيقة",
+        "علم البيئة",
+        "الأحياء الجزيئية"
+      ],
+      "recordCount": 250,
+      "file": "families/06-biology.json",
+      "idPrefix": "06"
     },
     {
       "id": "07-chemistry",
       "titleAr": "الكيمياء",
       "titleEn": "Chemistry",
-      "domainCount": 5,
-      "file": "families/07-chemistry.json"
+      "subjectAreasAr": [
+        "البنية الذرية",
+        "الروابط الكيميائية",
+        "الحسابات الكيميائية",
+        "الكيمياء العضوية",
+        "السلامة المخبرية"
+      ],
+      "recordCount": 250,
+      "file": "families/07-chemistry.json",
+      "idPrefix": "07"
     },
     {
       "id": "08-physics",
       "titleAr": "الفيزياء",
       "titleEn": "Physics",
-      "domainCount": 5,
-      "file": "families/08-physics.json"
+      "subjectAreasAr": [
+        "الميكانيكا",
+        "الكهرباء والمغناطيسية",
+        "الأمواج والبصريات",
+        "الديناميكا الحرارية",
+        "الفيزياء الحديثة"
+      ],
+      "recordCount": 250,
+      "file": "families/08-physics.json",
+      "idPrefix": "08"
     },
     {
       "id": "09-mathematics",
       "titleAr": "الرياضيات",
       "titleEn": "Mathematics",
-      "domainCount": 5,
-      "file": "families/09-mathematics.json"
+      "subjectAreasAr": [
+        "الجبر",
+        "الهندسة",
+        "التفاضل والتكامل",
+        "الإحصاء",
+        "الرياضيات المتقطعة"
+      ],
+      "recordCount": 250,
+      "file": "families/09-mathematics.json",
+      "idPrefix": "09"
     },
     {
       "id": "10-computer-science",
       "titleAr": "علوم الحاسوب",
       "titleEn": "Computer Science",
-      "domainCount": 5,
-      "file": "families/10-computer-science.json"
+      "subjectAreasAr": [
+        "الخوارزميات",
+        "هياكل البيانات",
+        "أنظمة التشغيل",
+        "شبكات الحاسوب",
+        "قواعد البيانات"
+      ],
+      "recordCount": 250,
+      "file": "families/10-computer-science.json",
+      "idPrefix": "10"
     },
     {
       "id": "11-software",
       "titleAr": "هندسة البرمجيات",
       "titleEn": "Software Engineering",
-      "domainCount": 5,
-      "file": "families/11-software.json"
+      "subjectAreasAr": [
+        "هندسة المتطلبات",
+        "معمارية البرمجيات",
+        "اختبار البرمجيات",
+        "إدارة الإصدارات",
+        "التطوير والتشغيل"
+      ],
+      "recordCount": 250,
+      "file": "families/11-software.json",
+      "idPrefix": "11"
     },
     {
       "id": "12-artificial-intelligence",
       "titleAr": "الذكاء الاصطناعي",
       "titleEn": "Artificial Intelligence",
-      "domainCount": 5,
-      "file": "families/12-artificial-intelligence.json"
+      "subjectAreasAr": [
+        "تعلم الآلة",
+        "التعلم العميق",
+        "معالجة اللغة الطبيعية",
+        "الرؤية الحاسوبية",
+        "الذكاء الاصطناعي المسؤول"
+      ],
+      "recordCount": 250,
+      "file": "families/12-artificial-intelligence.json",
+      "idPrefix": "12"
     },
     {
       "id": "13-cybersecurity",
       "titleAr": "الأمن السيبراني",
       "titleEn": "Cybersecurity",
-      "domainCount": 5,
-      "file": "families/13-cybersecurity.json"
+      "subjectAreasAr": [
+        "أساسيات الأمن",
+        "دفاع الشبكات",
+        "أمن التطبيقات",
+        "التحليل الجنائي الرقمي",
+        "الاستجابة للحوادث"
+      ],
+      "recordCount": 250,
+      "file": "families/13-cybersecurity.json",
+      "idPrefix": "13"
     },
     {
       "id": "14-electrical-engineering",
       "titleAr": "الهندسة الكهربائية",
       "titleEn": "Electrical Engineering",
-      "domainCount": 5,
-      "file": "families/14-electrical-engineering.json"
+      "subjectAreasAr": [
+        "تحليل الدارات",
+        "أنظمة القدرة",
+        "الإلكترونيات",
+        "أنظمة التحكم",
+        "السلامة الكهربائية"
+      ],
+      "recordCount": 250,
+      "file": "families/14-electrical-engineering.json",
+      "idPrefix": "14"
     },
     {
       "id": "15-mechanical-engineering",
       "titleAr": "الهندسة الميكانيكية",
       "titleEn": "Mechanical Engineering",
-      "domainCount": 5,
-      "file": "families/15-mechanical-engineering.json"
+      "subjectAreasAr": [
+        "الاستاتيكا والديناميكا",
+        "الديناميكا الحرارية",
+        "ميكانيكا الموائع",
+        "تصميم الآلات",
+        "التصنيع"
+      ],
+      "recordCount": 250,
+      "file": "families/15-mechanical-engineering.json",
+      "idPrefix": "15"
     },
     {
       "id": "16-civil-engineering",
       "titleAr": "الهندسة المدنية",
       "titleEn": "Civil Engineering",
-      "domainCount": 5,
-      "file": "families/16-civil-engineering.json"
+      "subjectAreasAr": [
+        "التحليل الإنشائي",
+        "هندسة التربة",
+        "المساحة",
+        "هندسة النقل",
+        "إدارة الإنشاءات"
+      ],
+      "recordCount": 250,
+      "file": "families/16-civil-engineering.json",
+      "idPrefix": "16"
     },
     {
       "id": "17-architecture",
       "titleAr": "العمارة",
       "titleEn": "Architecture",
-      "domainCount": 5,
-      "file": "families/17-architecture.json"
+      "subjectAreasAr": [
+        "التصميم المعماري",
+        "مواد البناء",
+        "التخطيط الفراغي",
+        "نمذجة معلومات البناء",
+        "المباني المستدامة"
+      ],
+      "recordCount": 250,
+      "file": "families/17-architecture.json",
+      "idPrefix": "17"
     },
     {
       "id": "18-automotive",
-      "titleAr": "السيارات",
+      "titleAr": "تقنيات السيارات",
       "titleEn": "Automotive Technology",
-      "domainCount": 5,
-      "file": "families/18-automotive.json"
+      "subjectAreasAr": [
+        "أنظمة المحرك",
+        "أنظمة المكابح",
+        "تشخيص المركبات",
+        "المركبات الكهربائية",
+        "سلامة الورش"
+      ],
+      "recordCount": 250,
+      "file": "families/18-automotive.json",
+      "idPrefix": "18"
     },
     {
       "id": "19-aviation",
       "titleAr": "الطيران",
       "titleEn": "Aviation",
-      "domainCount": 5,
-      "file": "families/19-aviation.json"
+      "subjectAreasAr": [
+        "الديناميكا الهوائية",
+        "مبادئ الطيران",
+        "أنظمة الطائرات",
+        "أساسيات الملاحة",
+        "سلامة الطيران"
+      ],
+      "recordCount": 250,
+      "file": "families/19-aviation.json",
+      "idPrefix": "19"
     },
     {
       "id": "20-agriculture",
       "titleAr": "الزراعة",
       "titleEn": "Agriculture",
-      "domainCount": 5,
-      "file": "families/20-agriculture.json"
+      "subjectAreasAr": [
+        "علم التربة",
+        "إنتاج المحاصيل",
+        "الري",
+        "صحة النبات",
+        "الزراعة الدقيقة"
+      ],
+      "recordCount": 250,
+      "file": "families/20-agriculture.json",
+      "idPrefix": "20"
     },
     {
       "id": "21-veterinary",
       "titleAr": "الطب البيطري",
       "titleEn": "Veterinary Science",
-      "domainCount": 5,
-      "file": "families/21-veterinary.json"
+      "subjectAreasAr": [
+        "تشريح الحيوان",
+        "تغذية الحيوان",
+        "أمراض الحيوان",
+        "التشخيص البيطري",
+        "رفاه الحيوان"
+      ],
+      "recordCount": 250,
+      "file": "families/21-veterinary.json",
+      "idPrefix": "21"
     },
     {
       "id": "22-environment",
       "titleAr": "العلوم البيئية",
       "titleEn": "Environmental Science",
-      "domainCount": 5,
-      "file": "families/22-environment.json"
+      "subjectAreasAr": [
+        "النظم البيئية",
+        "النظم المناخية",
+        "مكافحة التلوث",
+        "الحفاظ على البيئة",
+        "التقييم البيئي"
+      ],
+      "recordCount": 250,
+      "file": "families/22-environment.json",
+      "idPrefix": "22"
     },
     {
       "id": "23-geology",
       "titleAr": "علوم الأرض",
       "titleEn": "Geoscience",
-      "domainCount": 5,
-      "file": "families/23-geology.json"
+      "subjectAreasAr": [
+        "علم المعادن",
+        "علم الصخور",
+        "الجيولوجيا التركيبية",
+        "علم المياه",
+        "الخرائط الجيولوجية"
+      ],
+      "recordCount": 250,
+      "file": "families/23-geology.json",
+      "idPrefix": "23"
     },
     {
       "id": "24-astronomy",
-      "titleAr": "الفلك",
+      "titleAr": "علم الفلك",
       "titleEn": "Astronomy",
-      "domainCount": 5,
-      "file": "families/24-astronomy.json"
+      "subjectAreasAr": [
+        "النظام الشمسي",
+        "تطور النجوم",
+        "المجرات",
+        "الفلك الرصدي",
+        "علم الكون"
+      ],
+      "recordCount": 250,
+      "file": "families/24-astronomy.json",
+      "idPrefix": "24"
     },
     {
       "id": "25-business",
       "titleAr": "إدارة الأعمال",
       "titleEn": "Business",
-      "domainCount": 5,
-      "file": "families/25-business.json"
+      "subjectAreasAr": [
+        "الاستراتيجية",
+        "العمليات",
+        "التسويق",
+        "السلوك التنظيمي",
+        "ريادة الأعمال"
+      ],
+      "recordCount": 250,
+      "file": "families/25-business.json",
+      "idPrefix": "25"
     },
     {
       "id": "26-accounting",
       "titleAr": "المحاسبة",
       "titleEn": "Accounting",
-      "domainCount": 5,
-      "file": "families/26-accounting.json"
+      "subjectAreasAr": [
+        "المحاسبة المالية",
+        "المحاسبة الإدارية",
+        "التدقيق",
+        "أساسيات الضرائب",
+        "القوائم المالية"
+      ],
+      "recordCount": 250,
+      "file": "families/26-accounting.json",
+      "idPrefix": "26"
     },
     {
       "id": "27-finance",
       "titleAr": "التمويل",
       "titleEn": "Finance",
-      "domainCount": 5,
-      "file": "families/27-finance.json"
+      "subjectAreasAr": [
+        "تمويل الشركات",
+        "مبادئ الاستثمار",
+        "إدارة المخاطر",
+        "الأعمال المصرفية",
+        "النمذجة المالية"
+      ],
+      "recordCount": 250,
+      "file": "families/27-finance.json",
+      "idPrefix": "27"
     },
     {
       "id": "28-economics",
       "titleAr": "الاقتصاد",
       "titleEn": "Economics",
-      "domainCount": 5,
-      "file": "families/28-economics.json"
+      "subjectAreasAr": [
+        "الاقتصاد الجزئي",
+        "الاقتصاد الكلي",
+        "الاقتصاد القياسي",
+        "اقتصاد التنمية",
+        "المالية العامة"
+      ],
+      "recordCount": 250,
+      "file": "families/28-economics.json",
+      "idPrefix": "28"
     },
     {
       "id": "29-law",
       "titleAr": "القانون",
       "titleEn": "Law",
-      "domainCount": 5,
-      "file": "families/29-law.json"
+      "subjectAreasAr": [
+        "النظم القانونية",
+        "قانون العقود",
+        "القانون الجنائي",
+        "أصول المحاكمات المدنية",
+        "البحث القانوني"
+      ],
+      "recordCount": 250,
+      "file": "families/29-law.json",
+      "idPrefix": "29"
     },
     {
       "id": "30-education",
       "titleAr": "علوم التربية",
       "titleEn": "Education",
-      "domainCount": 5,
-      "file": "families/30-education.json"
+      "subjectAreasAr": [
+        "نظريات التعلم",
+        "التصميم التعليمي",
+        "إدارة الصف",
+        "تصميم التقييم",
+        "التعليم الدامج"
+      ],
+      "recordCount": 250,
+      "file": "families/30-education.json",
+      "idPrefix": "30"
     },
     {
       "id": "31-languages",
       "titleAr": "تعليم اللغات",
       "titleEn": "Language Learning",
-      "domainCount": 5,
-      "file": "families/31-languages.json"
+      "subjectAreasAr": [
+        "علم الأصوات",
+        "اكتساب المفردات",
+        "القواعد",
+        "التدرب على المحادثة",
+        "الفهم القرائي"
+      ],
+      "recordCount": 250,
+      "file": "families/31-languages.json",
+      "idPrefix": "31"
     },
     {
       "id": "32-literature",
       "titleAr": "الأدب",
       "titleEn": "Literature",
-      "domainCount": 5,
-      "file": "families/32-literature.json"
+      "subjectAreasAr": [
+        "التحليل الأدبي",
+        "الأدب العالمي",
+        "الأشكال السردية",
+        "البلاغة",
+        "الكتابة الإبداعية"
+      ],
+      "recordCount": 250,
+      "file": "families/32-literature.json",
+      "idPrefix": "32"
     },
     {
       "id": "33-poetry",
       "titleAr": "الشعر",
       "titleEn": "Poetry",
-      "domainCount": 5,
-      "file": "families/33-poetry.json"
+      "subjectAreasAr": [
+        "الأوزان الشعرية",
+        "القافية",
+        "الصورة الشعرية",
+        "تحليل الشعر",
+        "نظم القصيدة"
+      ],
+      "recordCount": 250,
+      "file": "families/33-poetry.json",
+      "idPrefix": "33"
     },
     {
       "id": "34-visual-arts",
       "titleAr": "الفنون البصرية",
       "titleEn": "Visual Arts",
-      "domainCount": 5,
-      "file": "families/34-visual-arts.json"
+      "subjectAreasAr": [
+        "الرسم",
+        "التلوين",
+        "التكوين",
+        "نظرية الألوان",
+        "تاريخ الفن"
+      ],
+      "recordCount": 250,
+      "file": "families/34-visual-arts.json",
+      "idPrefix": "34"
     },
     {
       "id": "35-music",
       "titleAr": "الموسيقى",
       "titleEn": "Music",
-      "domainCount": 5,
-      "file": "families/35-music.json"
+      "subjectAreasAr": [
+        "النظريات الموسيقية",
+        "الإيقاع",
+        "الهارموني",
+        "التدريب على الآلات",
+        "التأليف الموسيقي"
+      ],
+      "recordCount": 250,
+      "file": "families/35-music.json",
+      "idPrefix": "35"
     },
     {
       "id": "36-design",
       "titleAr": "التصميم",
       "titleEn": "Design",
-      "domainCount": 5,
-      "file": "families/36-design.json"
+      "subjectAreasAr": [
+        "التصميم الغرافيكي",
+        "فن الخطوط",
+        "تجربة المستخدم",
+        "تصميم التفاعل",
+        "التصميم الحركي"
+      ],
+      "recordCount": 250,
+      "file": "families/36-design.json",
+      "idPrefix": "36"
     },
     {
       "id": "37-beauty",
       "titleAr": "التجميل والعناية",
       "titleEn": "Beauty and Cosmetics",
-      "domainCount": 5,
-      "file": "families/37-beauty.json"
+      "subjectAreasAr": [
+        "العناية بالبشرة",
+        "تقنيات المكياج",
+        "تصفيف الشعر",
+        "النظافة المهنية",
+        "معرفة المنتجات"
+      ],
+      "recordCount": 250,
+      "file": "families/37-beauty.json",
+      "idPrefix": "37"
     },
     {
       "id": "38-culinary",
       "titleAr": "الطهي وفنون الطعام",
       "titleEn": "Culinary Arts",
-      "domainCount": 5,
-      "file": "families/38-culinary.json"
+      "subjectAreasAr": [
+        "مهارات استخدام السكين",
+        "طرق الطهي",
+        "سلامة الغذاء",
+        "الخبز والحلويات",
+        "تخطيط قوائم الطعام"
+      ],
+      "recordCount": 250,
+      "file": "families/38-culinary.json",
+      "idPrefix": "38"
     },
     {
       "id": "39-sports",
-      "titleAr": "الرياضة",
+      "titleAr": "علوم الرياضة",
       "titleEn": "Sports Science",
-      "domainCount": 5,
-      "file": "families/39-sports.json"
+      "subjectAreasAr": [
+        "التشريح الرياضي",
+        "مبادئ التدريب",
+        "تحليل الحركة",
+        "التغذية الرياضية",
+        "الوقاية من الإصابات"
+      ],
+      "recordCount": 250,
+      "file": "families/39-sports.json",
+      "idPrefix": "39"
     },
     {
       "id": "40-logistics",
       "titleAr": "اللوجستيات وسلاسل الإمداد",
       "titleEn": "Logistics",
-      "domainCount": 5,
-      "file": "families/40-logistics.json"
+      "subjectAreasAr": [
+        "إدارة المخزون",
+        "إدارة المستودعات",
+        "المشتريات",
+        "تخطيط النقل",
+        "تحليلات سلاسل الإمداد"
+      ],
+      "recordCount": 250,
+      "file": "families/40-logistics.json",
+      "idPrefix": "40"
     }
   ]
 }
