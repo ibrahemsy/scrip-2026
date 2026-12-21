@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.education.EducationDomainFamily
 import com.example.education.EducationDomainRepository
 import com.example.education.EducationMediaGenerator
+import com.example.education.EducationMediaArchiveTransfer
 import com.example.education.EducationDomainTrack
 import kotlinx.coroutines.CancellationException
 
@@ -56,6 +59,37 @@ fun EducationDomainsDialog(
     var mediaProgress by remember { mutableStateOf(0f) }
     var mediaStatus by remember { mutableStateOf<String?>(null) }
     var mediaArchivePath by remember { mutableStateOf<String?>(null) }
+    var archiveTransferBusy by remember { mutableStateOf(false) }
+    var archiveTransferStatus by remember { mutableStateOf<String?>(null) }
+
+    val saveArchiveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { destinationUri ->
+        val sourcePath = mediaArchivePath
+        if (destinationUri == null) {
+            archiveTransferStatus = "أُلغي اختيار مكان الحفظ؛ الأرشيف الأصلي ما زال محفوظاً داخل التطبيق."
+        } else if (sourcePath.isNullOrBlank()) {
+            archiveTransferStatus = "لا يوجد أرشيف جاهز للحفظ."
+        } else {
+            scope.launch {
+                archiveTransferBusy = true
+                archiveTransferStatus = "يجري نسخ الأرشيف إلى الموقع الذي اخترته..."
+                try {
+                    val copiedBytes = EducationMediaArchiveTransfer.copyTo(
+                        context = context,
+                        source = File(sourcePath),
+                        destination = destinationUri,
+                    )
+                    archiveTransferStatus = "تم حفظ الأرشيف بنجاح. عدد البايتات المنسوخة: " + copiedBytes
+                } catch (error: Exception) {
+                    archiveTransferStatus = "تعذر حفظ نسخة الأرشيف: " +
+                        (error.localizedMessage ?: "خطأ غير معروف")
+                } finally {
+                    archiveTransferBusy = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         catalogLoading = true
@@ -323,6 +357,7 @@ fun EducationDomainsDialog(
                                                         mediaGenerating = true
                                                         mediaStatus = "يتم توليد وسائط المسار المحدد..."
                                                         mediaArchivePath = null
+                                                        archiveTransferStatus = null
                                                         try {
                                                             val target = File(context.filesDir, "generated-media/track-" + track.id + ".zip")
                                                             val result = withContext(Dispatchers.IO) {
@@ -352,6 +387,7 @@ fun EducationDomainsDialog(
                                                         mediaProgress = 0f
                                                         mediaStatus = "بدأ توليد مكتبة الوسائط الكاملة..."
                                                         mediaArchivePath = null
+                                                        archiveTransferStatus = null
                                                         try {
                                                             val target = File(context.filesDir, "generated-media/education-media-library.zip")
                                                             val result = EducationMediaGenerator.generateLibraryArchive(
@@ -398,6 +434,25 @@ fun EducationDomainsDialog(
                                                 "مكان الحفظ داخل بيانات التطبيق:\n" + archivePath,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Button(
+                                                onClick = { saveArchiveLauncher.launch(File(archivePath).name) },
+                                                enabled = !mediaGenerating && !archiveTransferBusy,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Text(
+                                                    if (archiveTransferBusy) "جارٍ نسخ الأرشيف..."
+                                                    else "حفظ نسخة خارج التطبيق"
+                                                )
+                                            }
+                                        }
+                                        archiveTransferStatus?.let { status ->
+                                            Text(
+                                                status,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (archiveTransferBusy) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Text(
