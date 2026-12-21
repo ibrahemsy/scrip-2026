@@ -182,4 +182,11 @@ python -m unittest tools.tests.test_domain_universe -v
 python tools/generate_domain_universe.py --output-dir build/domain-universe --shard-size 1000
 ```
 
+للبحث في الفهرس المختصر بعد التوليد أو فك الأرشيف:
+
+```bash
+python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --query "الهندسة الكهربائية"
+python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --group G08 --audience university --context laboratory --level advanced
+```
+
 تُنتج GitHub Actions الحزم الكاملة وتنشرها كـArtifact باسم `scrip-2026-100k-domains-300k-drawings`. راجع [التوثيق العربي](docs/DOMAIN_UNIVERSE_100K_AR.md). هذه مسارات تعلم مركبة ذات بنية فريدة وليست 100,000 مهنة مستقلة معتمدة؛ والرسومات مخططات تعليمية أولية تتطلب مراجعة مختصين.
