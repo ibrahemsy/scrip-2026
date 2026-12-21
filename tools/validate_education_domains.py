@@ -14,6 +14,7 @@ DATA_DIR = ROOT / "assets" / "education-domains"
 MANIFEST_PATH = DATA_DIR / "manifest.json"
 CATALOG_PATH = DATA_DIR / "catalog.json"
 SCHEMA_PATH = DATA_DIR / "schema" / "domain.schema.json"
+EXPANDED_TAXONOMY_PATH = DATA_DIR / "domain-taxonomy-200.json"
 ID_PATTERN = re.compile(r"^[0-9]{2}-[0-9]{3}$")
 EXPECTED_SPEC_COUNTS = {
     "drawingSpecs": 8,
@@ -157,9 +158,11 @@ def main() -> int:
     manifest = read_json(MANIFEST_PATH)
     catalog = read_json(CATALOG_PATH)
     schema = read_json(SCHEMA_PATH)
+    expanded_taxonomy = read_json(EXPANDED_TAXONOMY_PATH)
     require(isinstance(manifest, dict), "manifest.json must contain an object")
     require(isinstance(catalog, dict), "catalog.json must contain an object")
     require(isinstance(schema, dict), "domain.schema.json must contain an object")
+    require(isinstance(expanded_taxonomy, dict), "domain-taxonomy-200.json must contain an object")
 
     families = catalog.get("families", [])
     require(isinstance(families, list), "catalog.families must be an array")
@@ -170,6 +173,44 @@ def main() -> int:
     require(manifest.get("domainRecordCount") == catalog.get("totalRecords"), "manifest record count does not match catalog")
     require(schema.get("properties", {}).get("id", {}).get("pattern") == ID_PATTERN.pattern,
             "schema id pattern does not match generated IDs")
+
+    expanded_domains = expanded_taxonomy.get("domains", [])
+    require(isinstance(expanded_domains, list), "expanded taxonomy domains must be an array")
+    require(len(expanded_domains) == expanded_taxonomy.get("domainCount") == 200,
+            "expanded taxonomy must contain exactly 200 specialty records")
+    require(expanded_taxonomy.get("profileCount") == 20,
+            "expanded taxonomy must declare exactly 20 visual profile groups")
+    expanded_ids: set[str] = set()
+    expanded_titles: set[str] = set()
+    profile_ids: set[str] = set()
+    for index, specialty in enumerate(expanded_domains, start=1):
+        require(isinstance(specialty, dict), f"expanded taxonomy record {index} must be an object")
+        specialty_id = specialty.get("id", "")
+        specialty_title = specialty.get("titleAr", "")
+        profile_id = specialty.get("visualizationProfileId", "")
+        require(isinstance(specialty_id, str) and re.fullmatch(r"D[0-9]{3}", specialty_id),
+                f"expanded taxonomy record {index} has an invalid ID")
+        require(specialty_id not in expanded_ids, f"duplicate expanded specialty ID: {specialty_id}")
+        require(isinstance(specialty_title, str) and specialty_title.strip(),
+                f"{specialty_id}: Arabic specialty title is missing")
+        require(specialty_title not in expanded_titles, f"duplicate expanded specialty title: {specialty_title}")
+        require(profile_id == specialty.get("groupId"), f"{specialty_id}: visual profile must match its group")
+        examples = specialty.get("visualizationExamplesAr")
+        require(isinstance(examples, list) and len(examples) >= 6,
+                f"{specialty_id}: at least six specialty-group visual examples are required")
+        require(all(isinstance(item, str) and item.strip() for item in examples),
+                f"{specialty_id}: visual examples must be non-empty strings")
+        require(len(specialty.get("visualizationPlan", [])) == 10,
+                f"{specialty_id}: expected ten generic layout types in visualizationPlan")
+        require(isinstance(specialty.get("specialtyScopeNoteAr"), str)
+                and specialty["specialtyScopeNoteAr"].strip(),
+                f"{specialty_id}: specialty scope/safety note is required")
+        expanded_ids.add(specialty_id)
+        expanded_titles.add(specialty_title)
+        profile_ids.add(profile_id)
+    expected_profiles = {f"G{i:02d}" for i in range(1, 21)}
+    require(profile_ids == expected_profiles,
+            "expanded taxonomy must cover each of the 20 visual profile groups exactly by ID")
 
     per_record_specs = manifest.get("perRecordSpecifications", {})
     for key, expected in EXPECTED_SPEC_COUNTS.items():
@@ -250,6 +291,9 @@ def main() -> int:
         "threeDSpecifications": totals["threeDSpecs"],
         "animationSpecifications": totals["animationSpecs"],
         "simulationSpecifications": totals["simulationSpecs"],
+        "expandedSpecialties": len(expanded_domains),
+        "specialtyVisualProfiles": len(profile_ids),
+        "specialtyVisualExamples": sum(len(item["visualizationExamplesAr"]) for item in expanded_domains),
         "familyFiles": family_summaries,
         "note": "Structural validation only; subject-matter accuracy, accreditation, safety review and media rendering require separate work.",
     }
