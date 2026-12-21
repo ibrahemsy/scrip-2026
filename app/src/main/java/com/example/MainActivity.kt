@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VideoSettings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -55,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.ui.screens.CreateStudioScreen
 import com.example.ui.screens.EditorScreen
+import com.example.ui.screens.EducationDomainsDialog
 import com.example.ui.screens.ProjectKnowledgeSheet
 import com.example.ui.screens.SketchesScreen
 import com.example.ui.screens.StudioProjectsScreen
@@ -140,6 +143,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val voiceStatusText by vm.voiceStatusText.collectAsStateWithLifecycle()
     val voiceErrorText by vm.voiceErrorText.collectAsStateWithLifecycle()
     var showKnowledgeSheet by remember { mutableStateOf(false) }
+    var showEducationDomains by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
@@ -159,6 +163,13 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             containerColor = MaterialTheme.colorScheme.background,
+            floatingActionButton = {
+                if (!isFullscreen) {
+                    FloatingActionButton(onClick = { showEducationDomains = true }) {
+                        Icon(Icons.Outlined.MenuBook, contentDescription = "مكتبة المجالات التعليمية")
+                    }
+                }
+            },
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
@@ -336,6 +347,58 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                 isExplaining = isExplaining,
                 onAskExplain = vm::askExplainAnything,
                 onDismiss = { showKnowledgeSheet = false },
+            )
+        }
+
+        if (showEducationDomains) {
+            EducationDomainsDialog(
+                onDismiss = { showEducationDomains = false },
+                onUseTrack = { track ->
+                    val lessonBrief = buildString {
+                        appendLine(track.titleAr)
+                        appendLine(track.titleEn)
+                        appendLine()
+                        appendLine("المجال: " + track.familyTitleAr + " — " + track.subjectAreaAr)
+                        appendLine("محور الكفاية: " + track.competencyFocusAr)
+                        appendLine("سياق التعلم: " + track.learningContextAr)
+                        appendLine()
+                        appendLine("الأهداف التعليمية:")
+                        track.learningObjectivesAr.forEachIndexed { index, objective ->
+                            appendLine((index + 1).toString() + ". " + objective)
+                        }
+                        appendLine()
+                        appendLine("المواصفات الرسومية المطلوبة:")
+                        track.drawingSpecs.forEachIndexed { index, spec ->
+                            appendLine((index + 1).toString() + ". " + spec.optString("titleAr") + ": " + spec.optString("briefAr"))
+                        }
+                        appendLine()
+                        appendLine("المجسمات ثلاثية الأبعاد:")
+                        track.threeDSpecs.forEachIndexed { index, spec ->
+                            appendLine((index + 1).toString() + ". " + spec.optString("purposeAr"))
+                        }
+                        appendLine()
+                        appendLine("خطط الأنيميشن:")
+                        track.animationSpecs.forEachIndexed { index, spec ->
+                            appendLine((index + 1).toString() + ". " + spec.optString("type") + " — " + spec.optInt("durationSeconds") + " ثانية")
+                        }
+                        appendLine()
+                        appendLine("سيناريوهات المحاكاة:")
+                        track.simulationSpecs.forEachIndexed { index, spec ->
+                            appendLine((index + 1).toString() + ". " + spec.optString("purposeAr"))
+                        }
+                        appendLine()
+                        appendLine("أنواع التقييم:")
+                        track.assessmentBlueprint.optJSONArray("questionTypes")?.let { questions ->
+                            for (index in 0 until questions.length()) appendLine("• " + questions.optString(index))
+                        }
+                        appendLine()
+                        appendLine("ملاحظة السلامة: يجب مراجعة المحتوى من مختص مؤهل قبل استخدامه كتوجيه عملي.")
+                    }
+                    vm.setScriptInput(lessonBrief)
+                    vm.navigateTo(AppDestination.CREATE)
+                    showEducationDomains = false
+                    vm.showToast("تم إدراج المسار التعليمي في نص الدرس. راجعه قبل إنشاء المشاهد.")
+                },
             )
         }
     }
