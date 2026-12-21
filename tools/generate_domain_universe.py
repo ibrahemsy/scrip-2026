@@ -83,6 +83,9 @@ def iter_domains(anchors):
                     digest = hashlib.sha256(key.encode()).hexdigest()[:12]
                     yield {
                         "id": f"DOM-{number:06d}",
+                        "domainKind": "composite-learning-track",
+                        "isIndependentSpecialty": False,
+                        "taxonomySource": "assets/education-domains/domain-taxonomy-200.json",
                         "slug": key.lower(),
                         "stableKey": digest,
                         "titleAr": title_ar,
