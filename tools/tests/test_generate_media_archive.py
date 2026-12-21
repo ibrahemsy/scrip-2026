@@ -73,7 +73,7 @@ class MediaArchiveGeneratorTests(unittest.TestCase):
                 self.assertIn("ابحث بالعربية", viewer)
                 self.assertIn("01-001", viewer)
                 track_page = archive.read("01-medicine/01-001/index.html").decode("utf-8")
-                self.assertIn("../drawings/", track_page)
+                self.assertIn('href="drawings/', track_page)
                 self.assertIn("الأنيميشن", track_page)
 
                 track_json = json.loads(archive.read("01-medicine/01-001/track.json"))
