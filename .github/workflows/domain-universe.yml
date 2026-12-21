@@ -1,0 +1,71 @@
+name: Generate 100k educational domain universe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/generate_domain_universe.py"
+      - "tools/tests/test_domain_universe.py"
+      - "assets/education-domains/domain-taxonomy-200.json"
+      - ".github/workflows/domain-universe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate and verify 100,000 domains and 200,000 drawings
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test uniqueness and shard generator
+        run: python -m unittest tools.tests.test_domain_universe -v
+
+      - name: Generate complete domain universe
+        run: python tools/generate_domain_universe.py --output-dir build/domain-universe --shard-size 1000
+
+      - name: Verify full generation
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+          root = Path("build/domain-universe")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["generatedDomains"] == 100000, manifest
+          assert manifest["generatedDrawings"] == 200000, manifest
+          assert manifest["shardCount"] == 100, manifest
+          assert len(list(root.glob("domains-*.zip"))) == 100
+          lines = (root / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()
+          assert len(lines) == 200000, len(lines)
+          seen = set()
+          for line in lines:
+              item = json.loads(line)
+              assert item["domainId"] and item["sha256"]
+              seen.add(item["domainId"])
+          assert len(seen) == 100000
+          for path in root.glob("domains-*.zip"):
+              with zipfile.ZipFile(path) as archive:
+                  assert archive.testzip() is None, path
+                  names = archive.namelist()
+                  assert sum(name.endswith(".svg") for name in names) == sum(name.endswith("domain.json") for name in names) * 2
+          print("Verified 100,000 distinct composite learning domains, 200,000 SVG drawings, 100 shards.")
+          PY
+
+      - name: Upload domain universe
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrip-2026-100k-domains-200k-drawings
+          path: build/domain-universe/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
