@@ -64,6 +64,7 @@ fun EducationDomainsDialog(
     var archiveTransferStatus by remember { mutableStateOf<String?>(null) }
     var archiveImportBusy by remember { mutableStateOf(false) }
     var archiveImportStatus by remember { mutableStateOf<String?>(null) }
+    var showExpandedCatalog by remember { mutableStateOf(false) }
 
     val importArchiveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -226,6 +227,12 @@ fun EducationDomainsDialog(
                     label = { Text("ابحث عن مجال أو مسار أو موضوع") },
                     placeholder = { Text("مثال: طب الأسنان، الكهرباء، الرسوم المتحركة") },
                 )
+                Button(
+                    onClick = { showExpandedCatalog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("استعراض المجالات التخصصية الـ200")
+                }
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
@@ -535,5 +542,13 @@ fun EducationDomainsDialog(
                 }
             }
         }
+    }
+
+    
+    if (showExpandedCatalog) {
+        ExpandedDomainCatalogDialog(
+            repository = repository,
+            onDismiss = { showExpandedCatalog = false },
+        )
     }
 }
