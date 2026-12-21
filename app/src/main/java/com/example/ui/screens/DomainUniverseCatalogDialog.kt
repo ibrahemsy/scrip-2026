@@ -153,6 +153,7 @@ fun DomainUniverseCatalogDialog(
                                         clipboard.setText(AnnotatedString(card))
                                         copied = true
                                     },
+                                    onInsertTrack = onInsertTrack,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
                             }
@@ -178,6 +179,7 @@ fun DomainUniverseCatalogDialog(
                                         clipboard.setText(AnnotatedString(card))
                                         copied = true
                                     },
+                                    onInsertTrack = onInsertTrack,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )
                             }
