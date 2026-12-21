@@ -1,0 +1,577 @@
+{
+  "familyId": "04-first-aid",
+  "titleAr": "الإسعاف الأولي",
+  "titleEn": "First Aid",
+  "domains": [
+    {
+      "id": "04-001",
+      "title": "CPR fundamentals",
+      "familyId": "04-first-aid",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of CPR fundamentals.",
+        "Apply CPR fundamentals concepts to a guided case.",
+        "Evaluate a practical task involving CPR fundamentals."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of CPR fundamentals.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in CPR fundamentals.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in CPR fundamentals.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in CPR fundamentals.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to CPR fundamentals.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in CPR fundamentals.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for CPR fundamentals.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects CPR fundamentals.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "04-002",
+      "title": "bleeding control",
+      "familyId": "04-first-aid",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of bleeding control.",
+        "Apply bleeding control concepts to a guided case.",
+        "Evaluate a practical task involving bleeding control."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of bleeding control.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in bleeding control.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in bleeding control.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in bleeding control.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to bleeding control.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in bleeding control.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for bleeding control.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects bleeding control.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "04-003",
+      "title": "burn response",
+      "familyId": "04-first-aid",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of burn response.",
+        "Apply burn response concepts to a guided case.",
+        "Evaluate a practical task involving burn response."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of burn response.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in burn response.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in burn response.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in burn response.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to burn response.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in burn response.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for burn response.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects burn response.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "04-004",
+      "title": "fracture stabilization",
+      "familyId": "04-first-aid",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of fracture stabilization.",
+        "Apply fracture stabilization concepts to a guided case.",
+        "Evaluate a practical task involving fracture stabilization."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of fracture stabilization.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in fracture stabilization.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in fracture stabilization.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in fracture stabilization.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to fracture stabilization.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in fracture stabilization.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for fracture stabilization.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects fracture stabilization.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "04-005",
+      "title": "emergency triage",
+      "familyId": "04-first-aid",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of emergency triage.",
+        "Apply emergency triage concepts to a guided case.",
+        "Evaluate a practical task involving emergency triage."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of emergency triage.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in emergency triage.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in emergency triage.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in emergency triage.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to emergency triage.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in emergency triage.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for emergency triage.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects emergency triage.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    }
+  ]
+}
