@@ -1,0 +1,709 @@
+package com.example.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.R
+import com.example.drawing.StudioRenderer
+import com.example.model.AspectRatioPreset
+import com.example.model.AudioClip
+import com.example.model.BoardTheme
+import com.example.model.CameraKeyframe
+import com.example.model.CanvasElement
+import com.example.model.CustomStroke
+import com.example.model.ExportResolution
+import com.example.model.ExportState
+import com.example.model.HandStyle
+import com.example.model.ShapeKind
+import com.example.model.StudioProject
+import com.example.ui.theme.StudioTeal
+
+@Composable
+fun EditorScreen(
+    project: StudioProject?,
+    activeSceneIndex: Int,
+    selectedElementId: String?,
+    currentTimeSec: Float,
+    isPlaying: Boolean,
+    playbackSpeed: Float,
+    isFullscreen: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    isRecordingAudio: Boolean,
+    recordingElapsedSec: Float,
+    exportState: ExportState,
+    exportResolution: ExportResolution,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onRestart: () -> Unit,
+    onSelectScene: (Int) -> Unit,
+    onSeek: (Float) -> Unit,
+    onCycleSpeed: () -> Unit,
+    onToggleFullscreen: (Boolean) -> Unit,
+    onSelectElement: (String?) -> Unit,
+    onMoveElementDelta: (String, Float, Float) -> Unit,
+    onUpdateElement: (CanvasElement) -> Unit,
+    onDuplicateElement: (String) -> Unit,
+    onDeleteElement: (String) -> Unit,
+    onReorderElementZ: (String, Boolean) -> Unit,
+    onAddText: () -> Unit,
+    onOpenSketches: () -> Unit,
+    onAddShape: (ShapeKind) -> Unit,
+    onImportImage: (Uri) -> Unit,
+    onAddFreehand: (List<CustomStroke>, Long) -> Unit,
+    onAddScene: () -> Unit,
+    onDeleteScene: () -> Unit,
+    onMoveScene: (Int, Int) -> Unit,
+    onUpdateSceneMeta: (String, String, Float, CameraKeyframe, CameraKeyframe) -> Unit,
+    onChangeAspect: (AspectRatioPreset) -> Unit,
+    onChangeTheme: (BoardTheme) -> Unit,
+    onChangeHand: (HandStyle) -> Unit,
+    onToggleVoice: (Boolean) -> Unit,
+    onStartRecord: () -> Unit,
+    onStopRecord: () -> Unit,
+    onPreviewClip: (AudioClip) -> Unit,
+    onDeleteClip: (String) -> Unit,
+    onImportMusic: (Uri) -> Unit,
+    onMusicVolumeChange: (Float) -> Unit,
+    onRemoveMusic: () -> Unit,
+    onExportJson: (Uri) -> Unit,
+    onSetExportResolution: (ExportResolution) -> Unit,
+    onExportMp4: () -> Unit,
+    onCancelExport: () -> Unit,
+    onDismissExport: () -> Unit,
+    onPermissionDenied: () -> Unit,
+    onCreateBlank: () -> Unit,
+    onGoToCreate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (project == null || project.scenes.isEmpty()) {
+        Column(
+            modifier = modifier.fillMaxSize().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.img_empty_scenes_1797791016178),
+                contentDescription = "المحرر فارغ",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.widthIn(max = 260.dp).aspectRatio(4f / 3f).clip(RoundedCornerShape(24.dp)),
+            )
+            Spacer(Modifier.height(18.dp))
+            Text("افتح مشروعاً أو ابدأ مشروعاً جديداً", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text("يمكنك البدء من لوحة فارغة أو إنشاء فيديو كامل بالذكاء الاصطناعي.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onCreateBlank, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp)) {
+                    Text("لوحة فارغة")
+                }
+                Button(
+                    onClick = onGoToCreate,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                    modifier = Modifier.height(48.dp),
+                ) {
+                    Text("إنشاء بالذكاء")
+                }
+            }
+        }
+        return
+    }
+
+    val context = LocalContext.current
+    val renderer = remember(context) { StudioRenderer(context) }
+    val safeIndex = activeSceneIndex.coerceIn(0, project.scenes.lastIndex)
+    val scene = project.scenes[safeIndex]
+    val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
+
+    var showInspector by remember { mutableStateOf(false) }
+    var showCameraSheet by remember { mutableStateOf(false) }
+    var showAudioSheet by remember { mutableStateOf(false) }
+    var showFreehandSheet by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onImportImage(uri)
+    }
+    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onImportMusic(uri)
+    }
+    val jsonSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) onExportJson(uri)
+    }
+
+    if (isFullscreen) {
+        BackHandler { onToggleFullscreen(false) }
+        Dialog(onDismissRequest = { onToggleFullscreen(false) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0A0F1A)).padding(12.dp)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(project.aspectRatio.ratio)
+                        .align(Alignment.Center)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onTogglePlayPause() }
+                ) {
+                    renderer.drawSceneFrame(
+                        canvas = drawContext.canvas.nativeCanvas,
+                        width = size.width,
+                        height = size.height,
+                        scene = scene,
+                        sceneIndex = safeIndex,
+                        totalScenes = project.scenes.size,
+                        timeSec = currentTimeSec,
+                        boardTheme = project.boardTheme,
+                        fontStyle = project.fontStyle,
+                        handStyle = project.handStyle,
+                        language = project.language,
+                        selectedElementId = null,
+                        showEditorOverlay = false,
+                    )
+                }
+                IconButton(
+                    onClick = { onToggleFullscreen(false) },
+                    modifier = Modifier.align(Alignment.TopEnd).background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                ) {
+                    Icon(Icons.Rounded.FullscreenExit, contentDescription = "إغلاق ملء الشاشة", tint = Color.White)
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Top Editor Toolbar (Title, Undo, Redo, Save JSON, Fullscreen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(project.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${project.aspectRatio.label} • ${project.scenes.size} مشاهد • ${project.totalDurationSeconds.toInt()}ث", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onUndo, enabled = canUndo) {
+                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "تراجع")
+                    }
+                    IconButton(onClick = onRedo, enabled = canRedo) {
+                        Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "إعادة")
+                    }
+                    IconButton(onClick = {
+                        val safeTitle = project.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "academiyat_project" }
+                        jsonSaveLauncher.launch("$safeTitle.json")
+                    }) {
+                        Icon(Icons.Rounded.Save, contentDescription = "حفظ نسخه JSON")
+                    }
+                    IconButton(onClick = { onToggleFullscreen(true) }) {
+                        Icon(Icons.Rounded.Fullscreen, contentDescription = "معاينة بملء الشاشة")
+                    }
+                }
+            }
+
+            // Interactive Canvas Stage (Tap to select element, Drag to reposition!)
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(vertical = if (project.aspectRatio == AspectRatioPreset.PORTRAIT_9_16) 8.dp else 0.dp),
+                ) {
+                    val stageModifier = when (project.aspectRatio) {
+                        AspectRatioPreset.LANDSCAPE_16_9 -> Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                        AspectRatioPreset.SQUARE_1_1 -> Modifier.fillMaxWidth(0.76f).aspectRatio(1f)
+                        AspectRatioPreset.PORTRAIT_9_16 -> Modifier.height(340.dp).aspectRatio(9f / 16f)
+                    }
+                    Canvas(
+                        modifier = stageModifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .testTag("editor_canvas_stage")
+                            .pointerInput(scene.id, scene.elements, isPlaying) {
+                                detectTapGestures { offset ->
+                                    if (isPlaying) {
+                                        onTogglePlayPause()
+                                    } else {
+                                        val hit = renderer.hitTestElement(
+                                            scene,
+                                            offset.x / size.width,
+                                            offset.y / size.height,
+                                        )
+                                        onSelectElement(hit?.id)
+                                    }
+                                }
+                            }
+                            .pointerInput(scene.id, selectedElementId, isPlaying) {
+                                if (!isPlaying) {
+                                    detectDragGestures { change, dragAmount ->
+                                        val targetId = selectedElementId ?: return@detectDragGestures
+                                        change.consume()
+                                        onMoveElementDelta(targetId, dragAmount.x / size.width, dragAmount.y / size.height)
+                                    }
+                                }
+                            }
+                    ) {
+                        renderer.drawSceneFrame(
+                            canvas = drawContext.canvas.nativeCanvas,
+                            width = size.width,
+                            height = size.height,
+                            scene = scene,
+                            sceneIndex = safeIndex,
+                            totalScenes = project.scenes.size,
+                            timeSec = currentTimeSec,
+                            boardTheme = project.boardTheme,
+                            fontStyle = project.fontStyle,
+                            handStyle = project.handStyle,
+                            language = project.language,
+                            selectedElementId = if (isPlaying) null else selectedElementId,
+                            showEditorOverlay = !isPlaying,
+                        )
+                    }
+                }
+            }
+
+            // Selected Element quick bar
+            AnimatedVisibility(visible = selectedElement != null && !isPlaying) {
+                selectedElement?.let { el ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("محدد: ${el.type.labelAr} (اسحبه لتحريكه)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Row {
+                                TextButton(onClick = { showInspector = true }) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("خصائص")
+                                }
+                                IconButton(onClick = { onSelectElement(null) }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "إلغاء التحديد", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Transport & Scrubber Bar
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Slider(
+                        value = currentTimeSec.coerceIn(0f, scene.durationSec),
+                        onValueChange = onSeek,
+                        valueRange = 0f..scene.durationSec.coerceAtLeast(1f),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { onToggleVoice(!project.enableVoice) }) {
+                                Icon(
+                                    if (project.enableVoice) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                                    contentDescription = "الصوت",
+                                    tint = if (project.enableVoice) StudioTeal else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                )
+                            }
+                            Text("${String.format("%.1f", currentTimeSec)}/${String.format("%.0f", scene.durationSec)}s", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { onSelectScene((safeIndex - 1).coerceAtLeast(0)) }) {
+                                Icon(Icons.Rounded.SkipNext, contentDescription = "السابق")
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onTogglePlayPause() }
+                                    .testTag("editor_play_pause"),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = "تشغيل أو إيقاف",
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onSelectScene((safeIndex + 1).coerceAtMost(project.scenes.lastIndex)) }) {
+                                Icon(Icons.Rounded.SkipPrevious, contentDescription = "التالي")
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onRestart) { Icon(Icons.Rounded.Replay, contentDescription = "إعادة") }
+                            TextButton(onClick = onCycleSpeed) { Text("${playbackSpeed}x", fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                }
+            }
+
+            // Quick-Add Element Toolbar (Sketches, Text, Photo, Shapes, Freehand, Audio, Camera)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { ToolPill(Icons.Rounded.Palette, "رسمة", onOpenSketches) }
+                item { ToolPill(Icons.Rounded.TextFields, "نص", onAddText) }
+                item {
+                    ToolPill(Icons.Rounded.Image, "صورة") {
+                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                item { ToolPill(Icons.Rounded.StarOutline, "شكل") { onAddShape(ShapeKind.CALLOUT) } }
+                item { ToolPill(Icons.Rounded.Brush, "رسم حر") { showFreehandSheet = true } }
+                item { ToolPill(Icons.Rounded.Mic, "صوت") { showAudioSheet = true } }
+                item { ToolPill(Icons.Rounded.Videocam, "كاميرا") { showCameraSheet = true } }
+            }
+
+            // Multi-Track Timeline Strip
+            TimelineStrip(
+                scene = scene,
+                currentTimeSec = currentTimeSec,
+                selectedElementId = selectedElementId,
+                onSelectElement = { id ->
+                    onSelectElement(id)
+                    showInspector = true
+                },
+                onEditCamera = { showCameraSheet = true },
+                onOpenAudio = { showAudioSheet = true },
+            )
+
+            // Quick Aspect / Theme / Hand chips
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(AspectRatioPreset.entries) { _, ar ->
+                    FilterChip(
+                        selected = project.aspectRatio == ar,
+                        onClick = { onChangeAspect(ar) },
+                        label = { Text(ar.label) },
+                    )
+                }
+                itemsIndexed(HandStyle.entries) { _, h ->
+                    FilterChip(
+                        selected = project.handStyle == h,
+                        onClick = { onChangeHand(h) },
+                        label = { Text(h.labelAr) },
+                    )
+                }
+                itemsIndexed(BoardTheme.entries) { _, t ->
+                    FilterChip(
+                        selected = project.boardTheme == t,
+                        onClick = { onChangeTheme(t) },
+                        label = { Text(t.labelAr) },
+                    )
+                }
+            }
+
+            // Scenes filmstrip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("المشاهد (${project.scenes.size})", style = MaterialTheme.typography.titleMedium)
+                Row {
+                    TextButton(onClick = { showCameraSheet = true }) { Text("إعداد المشهد") }
+                    TextButton(onClick = onAddScene) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("مشهد جديد")
+                    }
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                itemsIndexed(project.scenes, key = { _, s -> s.id }) { idx, s ->
+                    val selected = idx == safeIndex
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.width(136.dp).clip(RoundedCornerShape(14.dp)).clickable { onSelectScene(idx) },
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${idx + 1}. ${s.title}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${s.elements.size} عناصر • ${s.durationSec.toInt()}ث", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (selected) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    IconButton(onClick = { onMoveScene(idx, -1) }, enabled = idx > 0) {
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "تقديم", modifier = Modifier.size(16.dp))
+                                    }
+                                    IconButton(onClick = { onMoveScene(idx, 1) }, enabled = idx < project.scenes.lastIndex) {
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "تأخير", modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Export Controls (720p / 1080p MP4)
+            AnimatedVisibility(visible = exportState is ExportState.Exporting) {
+                val st = exportState as? ExportState.Exporting
+                if (st != null) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("جاري تصدير MP4 (${st.sceneIndex + 1}/${st.totalScenes})...", style = MaterialTheme.typography.titleSmall)
+                                Text("${(st.progress * 100).toInt()}%", fontWeight = FontWeight.Bold)
+                            }
+                            LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
+                            TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) { Text("إلغاء") }
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(visible = exportState is ExportState.Success) {
+                val ok = exportState as? ExportState.Success
+                if (ok != null) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("تم تصدير الفيديو!", style = MaterialTheme.typography.titleSmall)
+                                Text("Movies/AcademiyatStudio/${ok.displayName}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            IconButton(onClick = {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "video/mp4"
+                                    putExtra(Intent.EXTRA_STREAM, Uri.parse(ok.uriString))
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "مشاركة فيديو Academiyat"))
+                            }) { Icon(Icons.Rounded.Share, contentDescription = "مشاركة") }
+                            IconButton(onClick = onDismissExport) { Icon(Icons.Rounded.Close, contentDescription = "إغلاق") }
+                        }
+                    }
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ExportResolution.entries.forEach { res ->
+                    FilterChip(
+                        selected = exportResolution == res,
+                        onClick = { onSetExportResolution(res) },
+                        label = { Text(res.id) },
+                    )
+                }
+                Button(
+                    onClick = onExportMp4,
+                    enabled = exportState !is ExportState.Exporting,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("editor_export_mp4"),
+                ) {
+                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("تصدير MP4")
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    if (showInspector && selectedElement != null) {
+        ElementInspectorSheet(
+            element = selectedElement,
+            sceneDurationSec = scene.durationSec,
+            onUpdate = {
+                onUpdateElement(it)
+                showInspector = false
+            },
+            onDuplicate = {
+                onDuplicateElement(selectedElement.id)
+                showInspector = false
+            },
+            onDelete = {
+                onDeleteElement(selectedElement.id)
+                showInspector = false
+            },
+            onBringForward = { onReorderElementZ(selectedElement.id, true) },
+            onSendBackward = { onReorderElementZ(selectedElement.id, false) },
+            onDismiss = { showInspector = false },
+        )
+    }
+
+    if (showCameraSheet) {
+        CameraAndSceneSheet(
+            scene = scene,
+            onSave = { title, narration, dur, startCam, endCam ->
+                onUpdateSceneMeta(title, narration, dur, startCam, endCam)
+                showCameraSheet = false
+            },
+            onDeleteScene = {
+                onDeleteScene()
+                showCameraSheet = false
+            },
+            onDismiss = { showCameraSheet = false },
+        )
+    }
+
+    if (showAudioSheet) {
+        AudioStudioSheet(
+            scene = scene,
+            musicPath = project.musicPath,
+            musicVolume = project.musicVolume,
+            isRecording = isRecordingAudio,
+            elapsedSec = recordingElapsedSec,
+            onStartRecord = onStartRecord,
+            onStopRecord = onStopRecord,
+            onPreviewClip = onPreviewClip,
+            onDeleteClip = onDeleteClip,
+            onPickMusic = { musicPicker.launch(arrayOf("audio/*")) },
+            onMusicVolumeChange = onMusicVolumeChange,
+            onRemoveMusic = onRemoveMusic,
+            onPermissionDenied = onPermissionDenied,
+            onDismiss = { showAudioSheet = false },
+        )
+    }
+
+    if (showFreehandSheet) {
+        FreehandCreateSheet(
+            onSave = { strokes, hex ->
+                onAddFreehand(strokes, hex)
+                showFreehandSheet = false
+            },
+            onDismiss = { showFreehandSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun ToolPill(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}

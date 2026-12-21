@@ -1,0 +1,281 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.VideoSettings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.VideoSettings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.firebase.configureAppCheck
+import com.example.model.AppDestination
+import com.example.ui.StudioViewModel
+import com.example.ui.screens.CreateStudioScreen
+import com.example.ui.screens.EditorScreen
+import com.example.ui.screens.SketchesScreen
+import com.example.ui.screens.StudioProjectsScreen
+import com.example.ui.theme.QalamScribeTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Configure Firebase App Check with launch intent before any UI or Firebase operations
+        configureAppCheck(this, intent)
+
+        enableEdgeToEdge()
+        setContent {
+            val vm: StudioViewModel = viewModel()
+            val darkMode by vm.darkMode.collectAsStateWithLifecycle()
+            val appLang by vm.appLanguage.collectAsStateWithLifecycle()
+
+            QalamScribeTheme(darkTheme = darkMode) {
+                val dir = if (appLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                CompositionLocalProvider(LocalLayoutDirection provides dir) {
+                    AcademiyatStudioApp(vm = vm)
+                }
+            }
+        }
+    }
+}
+
+private data class NavTab(
+    val destination: AppDestination,
+    val labelAr: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+)
+
+private val navTabs = listOf(
+    NavTab(AppDestination.CREATE, "الإنشاء", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavTab(AppDestination.STUDIO, "المحرر", Icons.Rounded.VideoSettings, Icons.Outlined.VideoSettings),
+    NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
+    NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
+)
+
+@Composable
+private fun AcademiyatStudioApp(vm: StudioViewModel) {
+    val destination by vm.destination.collectAsStateWithLifecycle()
+    val scriptInput by vm.scriptInput.collectAsStateWithLifecycle()
+    val targetScenes by vm.targetScenes.collectAsStateWithLifecycle()
+    val appLanguage by vm.appLanguage.collectAsStateWithLifecycle()
+    val selectedAspect by vm.selectedAspect.collectAsStateWithLifecycle()
+    val selectedTheme by vm.selectedTheme.collectAsStateWithLifecycle()
+    val selectedFont by vm.selectedFont.collectAsStateWithLifecycle()
+    val selectedHand by vm.selectedHand.collectAsStateWithLifecycle()
+    val enableVoice by vm.enableVoice.collectAsStateWithLifecycle()
+    val darkMode by vm.darkMode.collectAsStateWithLifecycle()
+    val generationState by vm.generationState.collectAsStateWithLifecycle()
+
+    val activeProject by vm.activeProject.collectAsStateWithLifecycle()
+    val activeSceneIndex by vm.activeSceneIndex.collectAsStateWithLifecycle()
+    val selectedElementId by vm.selectedElementId.collectAsStateWithLifecycle()
+    val currentTimeSec by vm.currentTimeSec.collectAsStateWithLifecycle()
+    val isPlaying by vm.isPlaying.collectAsStateWithLifecycle()
+    val playbackSpeed by vm.playbackSpeed.collectAsStateWithLifecycle()
+    val isFullscreen by vm.isFullscreen.collectAsStateWithLifecycle()
+    val canUndo by vm.canUndo.collectAsStateWithLifecycle()
+    val canRedo by vm.canRedo.collectAsStateWithLifecycle()
+    val isRecordingAudio by vm.isRecordingAudio.collectAsStateWithLifecycle()
+    val recordingElapsedSec by vm.recordingElapsedSec.collectAsStateWithLifecycle()
+    val exportState by vm.exportState.collectAsStateWithLifecycle()
+    val exportResolution by vm.exportResolution.collectAsStateWithLifecycle()
+    val savedProjects by vm.savedProjects.collectAsStateWithLifecycle()
+    val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(toastMessage) {
+        val msg = toastMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        vm.clearToast()
+    }
+
+    if (destination != AppDestination.CREATE && !isFullscreen) {
+        BackHandler { vm.navigateTo(AppDestination.CREATE) }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 840.dp
+
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                if (!useRail) {
+                    NavigationBar(
+                        windowInsets = WindowInsets.navigationBars,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        navTabs.forEach { tab ->
+                            val selected = destination == tab.destination
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { vm.navigateTo(tab.destination) },
+                                icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = tab.labelAr) },
+                                label = { Text(tab.labelAr) },
+                                modifier = Modifier.testTag("nav_${tab.destination.route}"),
+                            )
+                        }
+                    }
+                }
+            },
+        ) { innerPadding ->
+            Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                if (useRail) {
+                    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxHeight()) {
+                        navTabs.forEach { tab ->
+                            val selected = destination == tab.destination
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { vm.navigateTo(tab.destination) },
+                                icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = tab.labelAr) },
+                                label = { Text(tab.labelAr) },
+                                modifier = Modifier.testTag("rail_${tab.destination.route}"),
+                            )
+                        }
+                    }
+                }
+
+                Crossfade(targetState = destination, label = "academiyat_crossfade", modifier = Modifier.weight(1f)) { screen ->
+                    when (screen) {
+                        AppDestination.CREATE -> CreateStudioScreen(
+                            scriptInput = scriptInput,
+                            targetScenes = targetScenes,
+                            language = appLanguage,
+                            aspectRatio = selectedAspect,
+                            selectedTheme = selectedTheme,
+                            selectedFont = selectedFont,
+                            handStyle = selectedHand,
+                            enableVoice = enableVoice,
+                            darkMode = darkMode,
+                            generationState = generationState,
+                            onScriptChange = vm::setScriptInput,
+                            onTargetScenesChange = vm::setTargetScenes,
+                            onLanguageChange = vm::setAppLanguage,
+                            onAspectChange = vm::setSelectedAspect,
+                            onThemeChange = vm::setSelectedTheme,
+                            onFontChange = vm::setSelectedFont,
+                            onHandChange = vm::setSelectedHand,
+                            onEnableVoiceChange = vm::setEnableVoice,
+                            onToggleDarkMode = vm::toggleDarkMode,
+                            onGenerateAi = vm::generateWithAi,
+                            onCancelGeneration = vm::cancelGeneration,
+                            onSplitManual = vm::createFromVerbatimText,
+                            onCreateBlank = vm::createBlankProject,
+                            onOpenTemplate = { tpl -> vm.openProject(tpl, autoPlay = false) },
+                        )
+                        AppDestination.STUDIO -> EditorScreen(
+                            project = activeProject,
+                            activeSceneIndex = activeSceneIndex,
+                            selectedElementId = selectedElementId,
+                            currentTimeSec = currentTimeSec,
+                            isPlaying = isPlaying,
+                            playbackSpeed = playbackSpeed,
+                            isFullscreen = isFullscreen,
+                            canUndo = canUndo,
+                            canRedo = canRedo,
+                            isRecordingAudio = isRecordingAudio,
+                            recordingElapsedSec = recordingElapsedSec,
+                            exportState = exportState,
+                            exportResolution = exportResolution,
+                            onUndo = vm::undo,
+                            onRedo = vm::redo,
+                            onTogglePlayPause = vm::togglePlayPause,
+                            onRestart = vm::restartPlayback,
+                            onSelectScene = vm::selectScene,
+                            onSeek = vm::seekToTime,
+                            onCycleSpeed = vm::cycleSpeed,
+                            onToggleFullscreen = vm::setFullscreen,
+                            onSelectElement = vm::selectElement,
+                            onMoveElementDelta = vm::moveElementDelta,
+                            onUpdateElement = vm::updateElement,
+                            onDuplicateElement = vm::duplicateElement,
+                            onDeleteElement = vm::deleteElement,
+                            onReorderElementZ = vm::reorderElementZ,
+                            onAddText = { vm.addTextElement() },
+                            onOpenSketches = { vm.navigateTo(AppDestination.SKETCHES) },
+                            onAddShape = vm::addShapeElement,
+                            onImportImage = vm::addImageElementFromUri,
+                            onAddFreehand = vm::addFreehandElement,
+                            onAddScene = vm::addScene,
+                            onDeleteScene = vm::deleteActiveScene,
+                            onMoveScene = vm::moveScene,
+                            onUpdateSceneMeta = vm::updateActiveSceneMeta,
+                            onChangeAspect = vm::setSelectedAspect,
+                            onChangeTheme = vm::setSelectedTheme,
+                            onChangeHand = vm::setSelectedHand,
+                            onToggleVoice = vm::setEnableVoice,
+                            onStartRecord = vm::startMicRecording,
+                            onStopRecord = vm::stopMicRecordingAndAttach,
+                            onPreviewClip = vm::previewAudioClip,
+                            onDeleteClip = vm::deleteAudioClip,
+                            onImportMusic = vm::attachMusicUri,
+                            onMusicVolumeChange = vm::setMusicVolume,
+                            onRemoveMusic = vm::removeMusic,
+                            onExportJson = vm::exportProjectJsonToUri,
+                            onSetExportResolution = vm::setExportResolution,
+                            onExportMp4 = vm::exportActiveProject,
+                            onCancelExport = vm::cancelExport,
+                            onDismissExport = vm::dismissExportBanner,
+                            onPermissionDenied = { vm.showToast("يرجى السماح بصلاحية الميكروفون لتسجيل التعليق الصوتي") },
+                            onCreateBlank = vm::createBlankProject,
+                            onGoToCreate = { vm.navigateTo(AppDestination.CREATE) },
+                        )
+                        AppDestination.SKETCHES -> SketchesScreen(
+                            hasActiveProject = activeProject != null,
+                            onUseSketch = vm::addSketchElement,
+                        )
+                        AppDestination.PROJECTS -> StudioProjectsScreen(
+                            projects = savedProjects,
+                            onOpenProject = { vm.openProject(it, autoPlay = false) },
+                            onDuplicateProject = vm::duplicateProject,
+                            onDeleteProject = vm::deleteProject,
+                            onImportJson = vm::importProjectJsonFromUri,
+                            onCreateNew = vm::createBlankProject,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

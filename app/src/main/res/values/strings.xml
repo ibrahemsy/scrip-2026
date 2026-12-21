@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Academiyat Video Studio</string>
+    <string name="app_subtitle">استوديو السبورة البيضاء التعليمية</string>
+    <string name="nav_create">إنشاء</string>
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_sketches">الرسومات</string>
+    <string name="nav_projects">مشاريعي</string>
+    <string name="hero_title">حوّل نصك إلى فيديو باليد</string>
+    <string name="hero_desc">اكتب موضوع الدرس أو النص، وسيقوم الذكاء بتصميم مشاهد تعليمية مرسومة خطوة بخطوة مع شرح عربي متسلسل.</string>
+    <string name="script_input_label">النص التعليمي أو موضوع الدرس</string>
+    <string name="script_input_hint">مثال: اشرح دورة الماء في الطبيعة وتكوّن الأمطار والسحب بأسلوب مبسط للطلاب...</string>
+    <string name="generate_with_ai">تحويل إلى فيديو باليد</string>
+    <string name="split_manually">تقسيم فوري لنصّي</string>
+    <string name="export_mp4">تصدير فيديو MP4</string>
+    <string name="share_video">مشاركة الفيديو</string>
+    <string name="save_project">حفظ المشروع</string>
+    <string name="empty_projects_title">مكتبتك جاهزة لإبداعك الأول</string>
+    <string name="empty_projects_desc">أنشئ أول فيديو سبورة بيضاء من صفحة الإنشاء وسيظهر هنا للتعديل والتشغيل والتصدير في أي وقت.</string>
+    <string name="start_new_video">ابدأ فيديو جديد</string>
+</resources>

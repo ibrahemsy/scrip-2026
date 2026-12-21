@@ -1,0 +1,1098 @@
+# **الوثيقة الشاملة لتطبيق Academiyat Video Studio**
+
+## **برنامج احترافي لإنشاء فيديوهات الشرح والرسوم المتحركة بأسلوب VideoScribe، مع دعم الجوال والكمبيوتر والويب**
+
+
+
+المواصفات الوظيفية المقترحة
+
+Android · iOS · Windows · Web
+
+
+
+الفكرة هي إنشاء برنامج متكامل يمكّنك من تحويل أي درس أو نص أو منهج تعليمي إلى فيديو احترافي، باستخدام الرسوم التي تظهر وكأن يداً ترسمها أمام المشاهد، أو النصوص والصور والحركات والمؤثرات، مع إمكانية دمج كل ذلك في فيديو واحد.
+
+سيكون البرنامج مستقلاً بذاته، ويمكن ربطه بمنصة **Academiyat** لنشر الفيديوهات داخل الدروس والمناهج تلقائياً.
+
+# **1. ما هو التطبيق؟**
+
+**Academiyat Video Studio** هو استوديو لإنتاج الفيديوهات التعليمية والتوضيحية، يجمع بين خمسة أنواع من الأدوات:
+
+1. **Whiteboard Animation:** رسم الصور والرسومات أمام المشاهد باستخدام يد وقلم.
+2. **Motion Graphics:** تحريك النصوص والصور والأشكال والعناصر.
+3. **Video Editor:** مونتاج الفيديو والصوت والمشاهد.
+4. **AI Video Creation:** استخدام الذكاء الاصطناعي لإنشاء السيناريو والمشاهد والرسومات.
+5. **Academiyat Integration:** تحويل الدروس والمناهج إلى فيديوهات وإرسالها إلى منصة Academiyat.
+
+[Using VideoScribe | VideoScribe Tutorials | Videoscribe](https://images.openai.com/static-rsc-4/2Xkf9oA_JkcBCowo-hSRFizZN71_b18J9Xavdgqe4HfJVvADZj3hIUVPkmN2lV1XQKi-a4cffInBS2D0zeA5D1HKN5G6xb9XPTWc51psWZxjHSa12v3NyXwNvHJzmpLY-RfHIpEkPhFTOYQAW8dkBHC4QMz3_zXq9GW-bfliQFg?purpose=inline)
+
+[Online Animation Makers: 7 Tools You Must Know (in 2024)](https://images.openai.com/static-rsc-4/GiYG1cuuCBc84CMIk8DYPh9on2q0rKFqogyrZftv8y0IVn1xNgJlD-hrs9DZGBl7bNOXV-7vflafJb_6t_ZmjYLDI-PvI0FTMo9mmy43OcLjvg8198UMQ3S5xSWLVf4DteJm1wRP2O7_pwpa1wjYh2hdPdpbdqeM2H3Kao9CJMc?purpose=inline)
+
+[7 Best Educational Video Makers - Boost Teaching Effect](https://images.openai.com/static-rsc-4/Vg4GeahgmmPLX5boLC6aKnOilOh5Kde7do-9Yu359_OU4PH2OWvYqx3uMPnnEJdxZowWSus9KhLujqbIMsOQsuXBOEndvUxpsp0X9BHgiQ_BLCaguJfqiywetZnQcbXccFGR546y9tmqJLrRbt9-Aq_0f7f3vlahQ36g09v0jp4?purpose=inline)
+
+16
+
+يمكن استخدامه لإنتاج:
+
+- دروس اللغات.
+- دروس القواعد والمحادثات.
+- الرياضيات والعلوم.
+- ICDL والبرمجة والمحاسبة.
+- الشروحات الإدارية والتدريبية.
+- الفيديوهات التعريفية والتسويقية.
+- عروض تقديمية متحركة.
+- فيديوهات المناهج التعليمية الكاملة.
+
+# **2. المنصات التي سيعمل عليها**
+
+التطبيق ليس نسخة جوال محدودة من برنامج الكمبيوتر، بل منظومة واحدة بمشاريع متوافقة بين الأجهزة.
+
+[Best Video Editing Apps for Android in 2026: Premiere, CapCut, LumaFusion and More - TechRepublic](https://images.openai.com/static-rsc-4/2klPESkIY3XMlcK8xFpEosS3kojCM6EraKRn9eRqg0Fa79DGdBAbi_wFQo6R8xuFelymmwrEO4oV8jXBaUBxPM-u6Y0d-OwyZNOKL6e3uSJMq6aoYZXwnBswq8jqBoql61D82Dy1nzDxsgHGiI1Ylzte8DTrMiEiJKo3spIFzkY?purpose=inline)
+
+**Android**
+
+تطبيق Flutter لإنشاء المشاريع وتحرير المشاهد والرسم باللمس والقلم، وتسجيل الصوت واستيراد الملفات والتصدير.
+
+[Apple announces Final Cut Pro for iPad (with no shortage of caveats): What you need to know: Digital Photography Review](https://images.openai.com/static-rsc-4/RjSjcl4OZyD_Hdn7yY13xLqyptq1ijxZMNXnTHRX60DVCZiJsv7LmYQY-nwemyoYEghiz44oHMDhP_KVDw8oKqrhNKiFiseuKPENJU4IzcQKAuMvkhJhIhQjoOL8NRhxpa0LDY49B_TY0_3b-yzTfAfk_EzjaTSHf1PqQltVyMY?purpose=inline)
+
+**iOS وiPadOS**
+
+تطبيق Flutter متوافق مع iPhone وiPad، مع دعم اللمس والقلم على الأجهزة المتوافقة.
+
+[The best free online video editor without watermark | elevate.io](https://images.openai.com/static-rsc-4/xRylPnvXcxzvob1Sf8mZw0yrxfL_eteLEXqJMPPz4WKyMI95aaV1nDo8QnqQ8j7aK9bVyBKrJIWnnqPwD8eCTZlPE5ni61qgK6LLWbco04a0Q6UwxMVmJBaiqeS7v8z-DooEacV7-LUjF00o7YOzJ-USYnLpo3xIds3eyr6EfJo?purpose=inline)
+
+**Web**
+
+محرر يعمل من المتصفح، لإدارة المشاريع وتحريرها ومزامنتها وتصديرها وفق إمكانات المتصفح والخادم.
+
+[Seedance 2.0: The Next-Gen,Cinematic AI Video Generator](https://images.openai.com/static-rsc-4/fTkRZ86lPANpWXeGKpCzyaOVqEDGjGRAwYbOaBaEMXHi0T-N0V83YTsiNvzMw1AExsXPhjjBBYF2e6ra3Pef9rzx7q0FIPRgwZxqSCcVkZoacvjdgC7F4i9NjNlOBEjtLNpOsFTbz3sRQtXwFoe_1pF8Dxl63Q9YMiU3JCY87Dw?purpose=inline)
+
+**Windows Desktop**
+
+النسخة الاحترافية الكاملة، مع مساحة عمل كبيرة، وإدارة ملفات ومكتبات ورندر محلي للمشاريع الثقيلة.
+
+### **كيف تعمل المنصات معاً؟**
+
+مثلاً:
+
+- تبدأ مشروعاً على الكمبيوتر.
+- تفتح المشروع نفسه على الهاتف.
+- تعدّل نصاً أو صورة أو ترتيب مشهد.
+- تحفظ التعديلات.
+- تفتح المشروع من المتصفح.
+- تتابع العمل دون الحاجة إلى إنشاء نسخة منفصلة لكل جهاز.
+
+تحتاج هذه العملية إلى تنسيق موحد للمشاريع، ومزامنة، وإدارة إصدارات، وحل تعارضات التعديلات.
+
+# **3. الواجهات الرئيسية للتطبيق**
+
+هذه هي أقسام البرنامج الأساسية التي يجب أن تكون موجودة في النسخة النهائية.
+
+[10 Melhor software de escrita de script: Crie roteiro incrível com IA](https://images.openai.com/static-rsc-4/6-SLRUylEx6dM3g9ZF6yFKtRiK8iRMAGngAjjN593Vym41RU-4AxcGmuKm93jBi7F-wEk7sowvOSK9X2cg3lGIzv_LNcZnbMFKJtno-G_fokDElSFRC8bljqk7S8_v-DXjh0NXwKL_43np4ttATuzIH5WMp6lZEj2yiBp3MpgHo?purpose=inline)
+
+[SchoolPro](https://images.openai.com/static-rsc-4/io_MEDD2D4waLVDvU6h4xpT6SOuYgBDP02JTWG5x2ovYR94TIRvk4PRT3O5OLWBa2zZYCIxlgcoAXftDPZyTEPbp22TjAEPAc4NksVfY9fa0tfOnt7aqHpZ-CYpm5Qq8w9UtcItSFeqO6wcTH_PwQprsaRTpNxEtJFQGVQup5H0?purpose=inline)
+
+[PhotoShelter for Brands Reviews 2026: Details, Pricing, & Features | G2](https://images.openai.com/static-rsc-4/EGElJV6VvTG5817y29hKR4XIkLlZ8OjYit-Yy-EO7aRjJYAlOkBy_aY2tZS3T6QvC3LpU2Bl7d_QiGlUuOp2euTjcvKbwwESuUOsyYtm7_yt5No_5ose6DpgO75wP3s2gIMImq66UN5XsiNf9vydLp8HSmed6cBsOs7uxJKo6ds?purpose=inline)
+
+13
+
+## **3.1 لوحة التحكم الرئيسية Dashboard**
+
+تظهر بعد تسجيل الدخول، وتحتوي على:
+
+- إنشاء مشروع جديد.
+- متابعة المشاريع الأخيرة.
+- فتح المشاريع المحفوظة.
+- استيراد منهج أو ملف.
+- إنشاء فيديو بالذكاء الاصطناعي.
+- الوصول إلى مكتبة الرسومات.
+- الوصول إلى مكتبة الصوت.
+- متابعة عمليات التصدير.
+- متابعة عمليات المزامنة.
+- حالة مساحة التخزين.
+- إشعارات النظام.
+- الوصول السريع إلى مشاريع Academiyat.
+
+## **3.2 إدارة المشاريع Projects**
+
+كل فيديو أو درس يتم إنتاجه يمثل مشروعاً مستقلاً.
+
+بيانات المشروع:
+
+- اسم المشروع.
+- الوصف.
+- اللغة الأساسية.
+- اللغة الإضافية.
+- اتجاه العرض RTL أو LTR.
+- أبعاد الفيديو.
+- معدل الإطارات.
+- خلفية المشروع.
+- الصور والرسومات.
+- المشاهد.
+- المسارات الصوتية.
+- الخطوط المستخدمة.
+- حالة المشروع.
+- تاريخ الإنشاء والتعديل.
+- مكان التخزين.
+- ارتباطه بالمنهج والدرس في Academiyat.
+
+إجراءات المشروع:
+
+- إنشاء.
+- فتح.
+- تعديل.
+- نسخ.
+- إعادة تسمية.
+- نقل.
+- أرشفة.
+- حذف.
+- استيراد.
+- تصدير.
+- مشاركة.
+- مزامنة.
+
+## **3.3 محرر الفيديو الرئيسي**
+
+[Using VideoScribe | VideoScribe Tutorials | Videoscribe](https://images.openai.com/static-rsc-4/F8MYi3qJstAq1Zd-Jvll9xo6eEbP8I1bIKmqNxVLcRUxYUiTHECgY6wriadQUEk-DwpPhd55me1CxgYL_ra4_cGmlGIbdkOfO-WIaIi6eJbQOPsHx08Ejd6gmFZ2nI1Y_O3I0zPUnLEosRcYUGl6ksXhDux9lbg8cMpx4jchpp4?purpose=inline)
+
+[videoscribe.co](https://www.videoscribe.co/en/using-videoscribe/?utm_source=chatgpt.com)
+
+هذه أهم واجهة في التطبيق، ومنها تتم جميع عمليات إنتاج الفيديو.
+
+تقسم إلى مناطق:
+
+| المنطقة              | الوظيفة                                |
+| -------------------- | -------------------------------------- |
+| شريط الأدوات العلوي  | حفظ، تراجع، إعادة، معاينة، تصدير       |
+| مساحة المشهد         | عرض اللوحة التي سيتم رسم العناصر عليها |
+| لوحة العناصر         | الصور والنصوص والأشكال والشخصيات       |
+| الخط الزمني Timeline | التحكم في توقيت ظهور العناصر           |
+| خصائص العنصر         | الحجم واللون والحركة والشفافية         |
+| قائمة المشاهد        | الانتقال بين مشاهد الفيديو             |
+| لوحة الصوت           | إدارة التعليق والموسيقى والمؤثرات      |
+
+يجب أن تكون الواجهة قابلة لتغيير حجم المناطق وإخفائها وإظهارها، حتى تتناسب مع شاشة الكمبيوتر والهاتف.
+
+# **4. محرك الرسم Whiteboard Engine**
+
+هذا هو الجزء الذي يجعل التطبيق شبيهاً بـ VideoScribe.
+
+[Whiteboard animation - Evolution, Not Obsolescence](https://images.openai.com/static-rsc-4/YqupsCvuUtTu5LLEWDdJV2nFp1APpt98Pu6mUodthv9IzU7OoClmT7BSY8YpInZPE3hRJW3qMX0DeidWcPuF7AIK7wxRFqIs7RGw3n6NszNDGVVjV7S3ufFRgM4gTkw_YxUbh5kkmC7WtymCPdVaT6K-JCMzo3M2Y7XnguhFIjI?purpose=inline)
+
+[idea](https://images.openai.com/static-rsc-4/aa_sDCbxBEoNnrvOSDKQ-dKJ-wKNonQhtUMeI-hh9wWMaoazIrliHErYyd4-Qgz3JBaK7WG7Ntx3H1T6AN3WE4M5KDWT1GAuflSNMHrlpCfz_t1tRz03TLd_sKs6y5BF29NArQhU_Ckwa0i1CvpxRWJrndpkdFZbtS_adQ29qQ-9Q7mZODK1E8HQ3aZ_78CQ?purpose=inline)
+
+[Incredible Whiteboard Animations in USA | AQUA ANIMATIONS](https://images.openai.com/static-rsc-4/B7lzMv_oKHCyBCwl4LMRYeHITffiKQlwXkzsac7OYvkntD9BOwNhT76_-KGUCdmlbLdHWDQYGuyuRLbD8rODiBw74cT5jhxIpeBsMQBy8X0v81cPfBEK936r_pZwMKK7qGs5ydfnX3KpTZLuJEnrIUCN_X5QwmPmZOH-b7ppYzM?purpose=inline)
+
+13
+
+## **4.1 الرسم الحقيقي باستخدام اليد والقلم**
+
+عند إدراج رسمة، يستطيع المستخدم تحديد:
+
+- ظهور اليد اليمنى أو اليسرى.
+- نوع اليد.
+- نوع القلم.
+- لون القلم.
+- سماكة الخط.
+- سرعة الرسم.
+- اتجاه الرسم.
+- ترتيب المسارات.
+- نقطة بداية الرسم.
+- نقطة نهاية الرسم.
+- مدة رسم العنصر.
+
+ويجب أن يحرك المحرك اليد على مسار الرسم الفعلي، بحيث تتبع حركة القلم الخطوط التي تتكون منها الرسمة، وليس مجرد إظهار صورة يد ثابتة بجانبها.
+
+## **4.2 أنماط ظهور العناصر**
+
+يدعم التطبيق:
+
+1. رسم كامل باليد.
+2. ظهور تدريجي دون يد.
+3. رسم جزء ثم ظهور الجزء الآخر.
+4. رسم مع تلوين تدريجي.
+5. رسم ثم تثبيت الصورة.
+6. ظهور مع تكبير.
+7. ظهور مع تحريك.
+8. انتقال من رسمة إلى أخرى.
+
+## **4.3 أنواع أدوات الرسم**
+
+- قلم رصاص.
+- قلم حبر.
+- قلم تحديد Marker.
+- فرشاة.
+- ممحاة.
+- خطوط مستقيمة.
+- أسهم.
+- دوائر.
+- مستطيلات.
+- أشكال هندسية.
+- مسارات حرة.
+
+## **4.4 إدارة مسارات الرسم**
+
+كل رسمة قابلة للتقسيم إلى عدة مسارات.
+
+مثلاً رسمة شجرة:
+
+- الجذع.
+- الأغصان.
+- الأوراق.
+- الثمار.
+- الظلال.
+
+يمكن ترتيب كل مسار وتحديد توقيت رسمه وسرعته، حتى تظهر الشجرة بشكل طبيعي ومتدرج.
+
+**شرط أساسي:** الصور العادية لا تحتوي دائماً على مسارات رسم حقيقية. لذلك يجب أن يتضمن البرنامج آلية تحويل الصور إلى SVG أو مسارات قابلة للرسم، مع إمكانية مراجعة النتيجة وتعديلها، وعدم الادعاء بأن كل صورة مستوردة أصبحت قابلة للرسم تلقائياً دون معالجة.
+
+# **5. مكتبة الرسومات والصور Assets Library**
+
+[Simple Drawing Video Maker - Hand Drawn Animation Tool](https://images.openai.com/static-rsc-4/QVRRJLLJ9MFXkxOfsOhlrQFzgLS_UwnMEwUx4bYd8v6ox-cuHcUSLhqkrvdZIwjFvpPGFJJWBGriDCVKorSrY2RMTOTSC87LQ0vpSaa3h_NILDg--xP1mipALsugdNhv-DeF9wXhIcwU66oQrYMTpK-3PZid3seF07nzaJZ65as?purpose=inline)
+
+[Steplab Illustrations and Character Library :: Behance](https://images.openai.com/static-rsc-4/ZJLz-i0TZbnAxb_H7CldgJOzv67Qm6i7-2It8LdLRe_N12c7tWE2hhbUdp1-vyQ87ne7FnrWFKINyRpDgGWo66bFs0LMSQVEpVqI6Cgn3F0h44AMjFVo6QA9_pKkSftttLF2L5Qql0nVK8-VQcyR-ufeydU2mGZwc61Qcnhy19k?purpose=inline)
+
+[Free Online Storyboard Maker for Teachers & Education | StoryTribe](https://images.openai.com/static-rsc-4/iG24atsyVCVNdStc9Z_yC2LDIv5iYRKXZCPw6czRD9YfKDxt_2pupRuV4O7sGjb9HCj5LHXsZOpzwuc-7zwzqEQ3XdoPK91V6cgV1ChbsKIul4a18S48GLUyRlJhUcQeP3VHqgAMgQXfS-yMkR5l2zDlbGJ4RySXs57Z_1d-_8g?purpose=inline)
+
+13
+
+هذه المكتبة هي مستودع العناصر التي يستخدمها صانع الفيديو.
+
+## **5.1 تصنيفات المكتبة**
+
+- الأشخاص والشخصيات.
+- الوجوه وتعبيراتها.
+- الحيوانات.
+- النباتات.
+- الفواكه والخضروات.
+- المنزل والأثاث.
+- المدرسة والتعليم.
+- المهن والوظائف.
+- العلوم.
+- الرياضيات.
+- التكنولوجيا.
+- الكمبيوتر.
+- البرمجة.
+- المحاسبة.
+- الأعمال والإدارة.
+- المواصلات.
+- الطبيعة والبيئة.
+- الصحة.
+- الرياضة.
+- الخرائط.
+- الرموز والأيقونات.
+- الأسهم والأشكال.
+
+## **5.2 بيانات كل عنصر**
+
+كل رسمة يجب أن تمتلك:
+
+- معرفاً فريداً.
+- الاسم.
+- التصنيف.
+- الكلمات المفتاحية.
+- وصفاً.
+- صورة المعاينة.
+- الملف الأصلي.
+- ملف SVG عند توفره.
+- مسارات الرسم.
+- نقاط بداية ونهاية المسارات.
+- ترتيب المسارات.
+- الألوان.
+- نسخة ملونة.
+- نسخة أبيض وأسود.
+- حقوق الاستخدام ومصدر الأصل.
+- حالة التحقق.
+- اللغات المرتبطة بها.
+
+## **5.3 البحث داخل المكتبة**
+
+يمكن البحث باستخدام:
+
+- الاسم.
+- التصنيف.
+- اللغة.
+- الكلمة.
+- المرادف.
+- الوسوم.
+- نوع الملف.
+- الرسومات التي تدعم الرسم باليد.
+
+ويجب أن يدعم البرنامج استيراد مكتبات خارجية وإضافة عناصر جديدة.
+
+# **6. مكتبة الشخصيات Characters**
+
+[Male businessman: set, variation](https://images.openai.com/static-rsc-4/uyaf5fL_MprkZXhBnb5EQl8_51kS1Szz1tIOrMM50w2oic-uEYq57xQOrLIYVIEJUV3H0gZakuQxH6LrfZKRaW1yzI1n7_VAAJ6UMJ_p0jdC738tcW6SPWpBpMR7TycFXpOzU8ptgWqyFpy-5Cubt98O7QEIdW5EaoLb4ZK1g8-W9tqgJvim9l_vZT5J4PvZ?purpose=inline)
+
+[Illustration of a female teacher (color line drawing) teaching on a white boat using a pointing stick.](https://images.openai.com/static-rsc-4/0yiSVaVdV1WumI40QAIQKsXvP5xRKgJvR_vN6tO78W8mu_bHjz4sMcCwJ6wsf-_48WMfWTNTA1pBLv307mYv25ieOjdRY8sitEN7TLxN9CZgNL2OLzqHQAOyO2Z45BBk8G-qZrMQr5I6kIBA2UQ5NCmNB-6DLWPGE9Wk-y7J6X-N7hDr6b0-L6XSTff0-Pe0?purpose=inline)
+
+[Schoolgirl in front of a white board](https://images.openai.com/static-rsc-4/RlymEhIttckSeeQJmAmFzyL6Tz8Hzy_qYSyN1v7Nqx3ks6Ac7mKq3bA9SNRezBn4ShVL8cQcbES3xg-YSO9LxvJ02qvU8UJfTA13wzIVznoEiY36PUkuznHYU0sP0FWuveoH_4nF1kfqEJVede95pNlpIrLdT74hdYG1YvhZHw7k2pfA5vKlOKazRCRfIzn_?purpose=inline)
+
+17
+
+هذا القسم مسؤول عن الشخصيات المتحركة.
+
+خصائص الشخصية:
+
+- الاسم.
+- الشكل.
+- الجنس أو النمط الرسومي للشخصية كخيار تصميمي.
+- الملابس.
+- لون البشرة والملابس.
+- تعبير الوجه.
+- وضعية الجسم.
+- حركات اليد.
+- المشي.
+- الجلوس.
+- الوقوف.
+- الإشارة.
+- الكتابة.
+- التحدث.
+- حمل الأشياء.
+
+يمكن أن تحتوي الشخصية على مجموعة وضعيات، مع إمكانية الانتقال بينها لإنشاء حركة متصلة.
+
+# **7. النصوص والخطوط Typography**
+
+يدعم محرر النصوص:
+
+- كتابة العناوين.
+- الفقرات.
+- الكلمات المنفردة.
+- القوائم.
+- الجداول.
+- المعادلات.
+- الرموز.
+- النصوص متعددة اللغات.
+
+خصائص النص:
+
+- الخط.
+- الحجم.
+- اللون.
+- المحاذاة.
+- المسافة بين الحروف.
+- المسافة بين الأسطر.
+- الظل.
+- الحدود.
+- الشفافية.
+- اتجاه النص.
+- طريقة الظهور.
+- سرعة الكتابة.
+
+**دعم اللغات:** العربية والتركية والإنجليزية وغيرها، مع معالجة صحيحة لاتجاه النص، وتشكيل العربية، وربط الحروف، وعرض النصوص المختلطة RTL/LTR.
+
+## **تأثيرات ظهور النصوص**
+
+- الكتابة التدريجية.
+- الظهور حرفاً حرفاً.
+- الظهور كلمة كلمة.
+- الظهور سطراً سطراً.
+- الكتابة باليد.
+- التلاشي.
+- التكبير.
+- الانزلاق.
+- التمييز التدريجي للكلمات.
+
+# **8. إدارة المشاهد Storyboard & Scenes**
+
+[How to Storyboard for Animation | Boords](https://images.openai.com/static-rsc-4/6t-nqZ0nYBu0-gJzsoI_4USOt6PpAQqmrN0m6Q7T4CwogmrfVf8q8TwhFcWuz4xGnuqSZCfyaaOtNmrGKcEAX4wyRp0bnEs51SspRnTrGg5_Rbi8VWOquuP6CMxK6HebF2T4q53jhJHhxyHgf-euCxA5LiA05sDYuzNzffB0bf0?purpose=inline)
+
+[boords.com](https://boords.com/how-to-storyboard/animation?utm_source=chatgpt.com)
+
+الفيديو يتكون من مجموعة مشاهد مرتبة.
+
+بيانات كل مشهد:
+
+- رقم المشهد.
+- عنوان المشهد.
+- وصف المشهد.
+- الخلفية.
+- العناصر.
+- النصوص.
+- الرسومات.
+- الصوت.
+- مدة المشهد.
+- حركة الكاميرا.
+- الانتقال إلى المشهد التالي.
+
+إجراءات المشاهد:
+
+- إضافة.
+- حذف.
+- نسخ.
+- إعادة ترتيب.
+- تقسيم.
+- دمج.
+- نقل العناصر.
+- استيراد مشهد.
+- حفظ قالب مشهد.
+
+كما يجب توفير معاينة لكل مشهد ومعاينة للفيديو كاملاً.
+
+# **9. الخط الزمني Timeline**
+
+[What’s New in Vegas Pro | Latest Features & AI Tools](https://images.openai.com/static-rsc-4/8uMaeyKzy_uOJAePTFtj6Q8ctJv9bKO0sgz5EOdQRANegcmxVTI3O6buLGTPA-_Q7-zAlwTrHddnAOI1Ee7UcJqUsdtRNURe_VkXgoxxEXwvg3w8qP4LCdZq7bfVL-4JtF2RG_6xR52BnbseUnmYQfYRFq9d5SgXRGHkKRR5n9c?purpose=inline)
+
+[vegascreativesoftware.com](https://www.vegascreativesoftware.com/vegas-pro/whats-new/?utm_source=chatgpt.com)
+
+الخط الزمني هو المكان الذي يتحكم فيه المستخدم في توقيت كل عنصر.
+
+المسارات المطلوبة:
+
+| المسار  | المحتوى          |
+| ------- | ---------------- |
+| Track 1 | الخلفية          |
+| Track 2 | الرسومات         |
+| Track 3 | النصوص           |
+| Track 4 | الشخصيات         |
+| Track 5 | الصور والفيديو   |
+| Track 6 | التعليق الصوتي   |
+| Track 7 | الموسيقى         |
+| Track 8 | المؤثرات الصوتية |
+| Track 9 | الكاميرا والحركة |
+
+خصائص الخط الزمني:
+
+- سحب العناصر.
+- تغيير البداية والنهاية.
+- تقسيم العناصر.
+- قص العناصر.
+- تمديد مدة الظهور.
+- تكرار العنصر.
+- قفل المسار.
+- إخفاء المسار.
+- كتم الصوت.
+- تكبير وتصغير الخط الزمني.
+- تشغيل وإيقاف المعاينة.
+- تحديد موضع المؤشر.
+- إضافة Keyframes.
+
+# **10. محرك الحركة Animation Engine**
+
+يتيح التحكم في كل عنصر بصورة مستقلة.
+
+أنواع الحركة:
+
+- التحريك الأفقي.
+- التحريك العمودي.
+- الدوران.
+- التكبير والتصغير.
+- الشفافية.
+- تغيير الحجم.
+- تغيير اللون.
+- مسار الحركة.
+- الاهتزاز.
+- الارتداد.
+- التلاشي.
+- التحول بين وضعيتين.
+
+ويمكن تحديد:
+
+- وقت بداية الحركة.
+- وقت نهايتها.
+- السرعة.
+- منحنى الحركة.
+- نقطة الارتكاز.
+- التكرار.
+- التأخير.
+
+كما يدعم Keyframes لتكوين حركات أكثر تعقيداً.
+
+# **11. محرك الكاميرا Camera Engine**
+
+الكاميرا الافتراضية تتحكم في مساحة العرض أثناء الفيديو.
+
+الوظائف:
+
+- التكبير Zoom In.
+- التصغير Zoom Out.
+- التحريك Pan.
+- التركيز على عنصر.
+- الانتقال بين مناطق اللوحة.
+- حركة الكاميرا التلقائية.
+- الحركة اليدوية.
+- حفظ مواضع الكاميرا.
+
+مثال: يبدأ الفيديو بعرض لوحة كاملة، ثم يقترب من كلمة، ثم ينتقل إلى رسم توضيحي، ثم يعود إلى المشهد الكامل.
+
+# **12. إدارة الصوت Audio Studio**
+
+[ADOBE AUDITION](https://images.openai.com/static-rsc-4/ckUoQY1ercE6xjd-dn1itd0LjA8BYEnwfhVyYeXdECHsVVJuPr3AbnE3x7xUodliMM1yWND7YTXv6COvQFMK6XL5wq22dgqyeQi6xmJykHqfGtvUTu_0bapVKfhi5I6kyuaM6BtDk3WDCw9eqgHj3xb55aYhMRXFKNcBvS0IBHU?purpose=inline)
+
+[panthercreekadobe.com](https://www.panthercreekadobe.com/adobe-audition.html?utm_source=chatgpt.com)
+
+هذا القسم مسؤول عن جميع الأصوات داخل الفيديو.
+
+## **12.1 التعليق الصوتي**
+
+- استيراد ملفات صوتية.
+- تسجيل الصوت من الميكروفون.
+- قص الصوت.
+- تقسيم التسجيل.
+- إزالة المقاطع غير المطلوبة.
+- التحكم بمستوى الصوت.
+- تقليل الضوضاء عند توفر المعالجة.
+- مزامنة الصوت مع النصوص.
+- إعادة التسجيل لمشهد معين.
+
+## **12.2 تحويل النص إلى كلام TTS**
+
+- اختيار اللغة.
+- اختيار الصوت المتاح.
+- تحديد السرعة.
+- تحديد طبقة الصوت.
+- إنشاء ملفات صوتية لكل فقرة.
+- ربط الصوت بالنص.
+- إعادة توليد مقطع محدد.
+
+تعتمد الأصوات المتاحة على محرك TTS ومزود الخدمة، ولا ينبغي افتراض توافر كل صوت في كل لغة دون اختبار.
+
+## **12.3 الموسيقى والمؤثرات**
+
+مكتبة تشمل:
+
+- موسيقى خلفية.
+- أصوات الانتقال.
+- أصوات الكتابة.
+- أصوات الرسم.
+- أصوات التنبيه.
+- أصوات البيئة.
+- المؤثرات السينمائية.
+
+مع إدارة حقوق الاستخدام لكل ملف.
+
+# **13. استيراد المناهج والملفات التعليمية**
+
+هذا القسم مهم جداً عند استخدام التطبيق لإنتاج محتوى Academiyat.
+
+[Thinkific Review: Is It Worth Your Time and Money | Attrock](https://images.openai.com/static-rsc-4/z6_SSJoX0f1VDB6hZL4xA7ZFj8mKLQ-VNAZIEOxFOo-CdInYH_xtEy8BJiF_RfYBWYtrQayTSEXhAsVC2v6elwKUv_YZ5cUu81-CMrylLQ0iyscsjTYgJ68LWZyEm8BmuwWPqM_92ZcNjlb9g1NMNP40aZPmVQaOCak1_WsUrC4?purpose=inline)
+
+[attrock.com](https://attrock.com/blog/thinkific-review/?utm_source=chatgpt.com)
+
+أنواع الملفات المدعومة:
+
+- PDF.
+- DOCX.
+- PPTX.
+- TXT.
+- JSON.
+- الصور.
+- ملفات الصوت.
+- ملفات الفيديو.
+- ملفات الترجمة SRT وVTT.
+
+## **آلية العمل**
+
+1. يختار المستخدم ملف المنهج.
+2. يستخرج التطبيق محتواه.
+3. يحلل العناوين والفصول والوحدات والدروس.
+4. يتعرف على النصوص والصور والجداول والملفات الصوتية.
+5. يعرض المحتوى المستخرج للمراجعة.
+6. يتيح اختيار درس أو فصل أو المنهج كاملاً.
+7. يقترح تقسيم المحتوى إلى مشاهد.
+8. يربط النصوص بالرسومات والصوت.
+9. يسمح بتعديل السيناريو قبل إنشاء الفيديو.
+
+### **مثال**
+
+إذا استورد المستخدم درساً في اللغة التركية يتضمن:
+
+- نصاً تركياً.
+- ترجمة عربية.
+- كلمات جديدة.
+- ملفات صوتية.
+- صوراً للكلمات.
+
+يمكن تحويله إلى مشاهد:
+
+1. عنوان الدرس.
+2. عرض النص التركي.
+3. قراءة النص.
+4. عرض الترجمة العربية.
+5. شرح الكلمات.
+6. عرض صورة لكل كلمة.
+7. تشغيل نطق الكلمة.
+8. اختبار قصير.
+9. خاتمة الدرس.
+
+يجب أن يحافظ النظام على ارتباط النصوص والوسائط بالمصدر الأصلي، وألا يحذف أجزاء من المنهج تلقائياً.
+
+# **14. الذكاء الاصطناعي AI Studio**
+
+[How to Make Educational Videos: Step-by-Step Guide (2026) | Anijam Blog](https://images.openai.com/static-rsc-4/pBQX8VNWTz5AMOQHsC7tKrDd0IVAhdxHpKPcZbAkkOfvvP2cRTM4rYj7yQlMbhWLb5o7RL3s1uQwguHHo-WchUbQJmt7_Nyi_Cmzkn1qirH9Fw_X3BVpcaMvL6ofn2N7BGMNwPolJJdod2l_po0enFlKDkV7QTn55KQr2Hch1qM?purpose=inline)
+
+[anijam.ai](https://www.anijam.ai/blog/how-to-make-educational-videos/?utm_source=chatgpt.com)
+
+هذا القسم يجعل إنتاج الفيديو أسرع.
+
+## **14.1 مولد السيناريو Script Generator**
+
+يدخل المستخدم موضوع الفيديو، ويستطيع الذكاء الاصطناعي اقتراح:
+
+- مقدمة.
+- أهداف الدرس.
+- الفقرات.
+- الشرح.
+- الأمثلة.
+- الخاتمة.
+- الأسئلة.
+
+## **14.2 مولد Storyboard**
+
+يحوّل السيناريو إلى مشاهد، ويقترح:
+
+- محتوى المشهد.
+- النص الظاهر.
+- الرسمة المطلوبة.
+- طريقة الرسم.
+- مدة المشهد.
+- التعليق الصوتي.
+- الانتقال.
+
+## **14.3 مساعد اختيار الرسومات**
+
+يقرأ النص ويقترح رسومات من المكتبة.
+
+مثلاً عند وجود كلمة Apple يقترح صورة تفاحة، وعند وجود كلمة School يقترح مدرسة.
+
+## **14.4 مساعد الحركة**
+
+يقترح طريقة عرض كل عنصر:
+
+- رسم باليد.
+- ظهور تدريجي.
+- تكبير.
+- تحريك.
+- انتقال.
+
+## **14.5 تحويل المنهج إلى فيديو**
+
+يمكن للمستخدم تحديد منهج كامل أو وحدة أو درس، ثم يطلب إعداد مشروع فيديو له.
+
+لكن الناتج يظل قابلاً للمراجعة والتعديل قبل التصدير.
+
+## **14.6 مساعد المراجعة**
+
+يفحص:
+
+- أخطاء النص.
+- تكرار المشاهد.
+- نقص الرسومات.
+- عدم تزامن الصوت.
+- تجاوز النصوص مساحة العرض.
+- ضعف التباين.
+- مدة المشهد غير المناسبة.
+
+**ملاحظة تقنية:** يمكن استخدام Gemini عبر API للمهام الذكية، لكن البرنامج يجب أن يمتلك محرك تحرير ورندر مستقل؛ فلا يعتمد على الذكاء الاصطناعي وحده لإنشاء الفيديو.
+
+# **15. نظام القوالب Templates**
+
+[Incredible Whiteboard Animations in USA | AQUA ANIMATIONS](https://images.openai.com/static-rsc-4/B7lzMv_oKHCyBCwl4LMRYeHITffiKQlwXkzsac7OYvkntD9BOwNhT76_-KGUCdmlbLdHWDQYGuyuRLbD8rODiBw74cT5jhxIpeBsMQBy8X0v81cPfBEK936r_pZwMKK7qGs5ydfnX3KpTZLuJEnrIUCN_X5QwmPmZOH-b7ppYzM?purpose=inline)
+
+[Free Presentation Software (With 1000+ animated characters!)](https://images.openai.com/static-rsc-4/NowkzMDPzMrKu_GtTFQDGg4HQzRHhl7WcHhSuMAeOLuoSqMJybUcwGdx1DZ2_es6lieCsU-ArF0nk7k_FHXSKnxwzoMLeWgPg7edJT29_YbIkrD3ZPXcFAglRwfla5b6pqeZUm23KnG4Pbd1rrPV0SedDkEMaw9w-1n4aPvHakI?purpose=inline)
+
+[Motion Graphics Template: Simple Title Reveal Intro – Filmbro](https://images.openai.com/static-rsc-4/MFg6FOXa7C97L2Urwx4UvHVSzXXEIuuVTLSKgjfpDZPXD-4N1QUfHaicDU4P9xUrsTVeGJ4cIMl-iaw6pNJilmfyOj0Qeqgp6ZKsDoDOJmN2CNso4HeHumJKxuFlzwGRuQjs9n6laJQG7q53i1J0xMoFOH8w_egZgJp2QUNoidc?purpose=inline)
+
+15
+
+يحتوي التطبيق على قوالب جاهزة، مثل:
+
+- قالب درس لغات.
+- قالب شرح مفردات.
+- قالب محادثة.
+- قالب قواعد.
+- قالب رياضيات.
+- قالب علوم.
+- قالب عرض تقديمي.
+- قالب شرح تقني.
+- قالب فيديو تعريفي.
+- قالب اختبار تعليمي.
+
+ويمكن للمستخدم:
+
+- إنشاء قالب.
+- تعديل قالب.
+- حفظ مشروع كقالب.
+- استيراد قالب.
+- تصدير قالب.
+- مشاركة القوالب.
+
+# **16. إدارة الفيديو والتصدير Rendering & Export**
+
+هذا القسم يحول المشروع إلى ملف فيديو حقيقي.
+
+[Ignite Ideas with AI Mind Maps](https://images.openai.com/static-rsc-4/7WzWijPiA5bjg5IC3XF68oVHSlJSYRjN6le0_9wtIcjbAzfvyu2h7fZ8CrhOuVTBt4onmA7qdZ4zUA01ALEpGVb3kyE3OXWp_jQPn7aTP3yYWTSh_hYZD9V-jlw9Ehg85rWI7ukmGPuHhldYtEkMxbaSDR6Mc2q2PDiWRh5CaUk?purpose=inline)
+
+[capcut.com](https://www.capcut.com/tools/mind-map?utm_source=chatgpt.com)
+
+## **الصيغ**
+
+- MP4.
+- WebM.
+- GIF.
+- ملفات الصوت المنفصلة.
+- صور المشاهد.
+- مشروع قابل لإعادة التحرير.
+
+## **إعدادات التصدير**
+
+| الإعداد       | الخيارات                        |
+| ------------- | ------------------------------- |
+| الدقة         | 720p، 1080p، 2K، 4K بحسب الجهاز |
+| معدل الإطارات | 24، 25، 30، 50، 60              |
+| الجودة        | منخفضة، متوسطة، عالية           |
+| الصيغة        | MP4، WebM، GIF                  |
+| الصوت         | AAC أو الصيغة المناسبة          |
+| نسبة العرض    | 16:9، 9:16، 1:1، مخصصة          |
+
+## **إدارة عمليات الرندر**
+
+- قائمة مهام التصدير.
+- نسبة الإنجاز.
+- إيقاف مؤقت.
+- استئناف عند الإمكان.
+- إلغاء.
+- سجل الأخطاء.
+- إعادة المحاولة.
+- حفظ الملف النهائي.
+- فتح مجلد الإخراج.
+
+يمكن استخدام FFmpeg لمعالجة وتجميع الفيديو، مع محرك رسم وتحريك ينتج الإطارات.
+
+الرندر المحلي على الجوال يعتمد على إمكانات الجهاز وذاكرته، أما المشاريع الثقيلة فيمكن أن تستخدم خادم رندر مركزي عند تفعيل الخدمة.
+
+# **17. التكامل مع منصة Academiyat**
+
+[Codelingo - Video Courses Platform by Arkadiusz Spiralski for Syngri on Dribbble](https://images.openai.com/static-rsc-4/t98MFfj9Wq-ks-SyYquMrAGK3xHfek8g6KDjo2QV_93k-V-KQ1lhnsKQjj4IUjflxxk9z_1ZHmtyau9X07KNDXCHA7dG1Nb2QpMNmcJ2fNOO99yhvsY_1NZc3DwuR5pI50Rq6cdmdRsH8OxVdLbA0lzVEf_g4k-BlSm-1LO95Zw?purpose=inline)
+
+[dribbble.com](https://dribbble.com/shots/24957127-Codelingo-Video-Courses-Platform?utm_source=chatgpt.com)
+
+هذا القسم يربط الاستوديو بمنصة Academiyat.
+
+## **17.1 الربط بالحساب**
+
+- تسجيل الدخول إلى Academiyat.
+- ربط حساب المستخدم.
+- تحديد الأكاديمية.
+- تحديد المقرر.
+- تحديد الوحدة.
+- تحديد الدرس.
+- التحقق من الصلاحيات.
+
+يجب أن يتم الربط من خلال واجهات API رسمية وآلية مصادقة آمنة، وليس بتخزين كلمة مرور المستخدم داخل التطبيق.
+
+## **17.2 إرسال الفيديو إلى الدرس**
+
+بعد الانتهاء من إنتاج الفيديو:
+
+1. يضغط المستخدم نشر إلى Academiyat.
+2. يختار الأكاديمية.
+3. يختار المقرر.
+4. يختار الوحدة.
+5. يختار الدرس.
+6. يحدد عنوان الفيديو ووصفه.
+7. يحدد هل الفيديو أساسي أم إضافي.
+8. يرفع الفيديو أو يرسل مرجع التخزين.
+9. تتحقق المنصة من نجاح العملية.
+10. يظهر الفيديو داخل الدرس.
+
+## **17.3 المزامنة**
+
+- تحديث بيانات الدرس.
+- تحديث الفيديو.
+- مزامنة العناوين.
+- مزامنة وصف المحتوى.
+- الاحتفاظ بإصدارات الفيديو.
+- معرفة حالة النشر.
+- تسجيل الأخطاء.
+- إعادة المحاولة عند انقطاع الاتصال.
+
+## **17.4 العمل دون اتصال**
+
+يستطيع المستخدم إعداد المشروع وتحريره محلياً، ثم مزامنته عند توفر الإنترنت، مع عرض حالة كل مشروع.
+
+# **18. نظام المستخدمين والصلاحيات**
+
+إذا استُخدم التطبيق من عدة مدرسين أو مؤسسات، يجب أن يحتوي على نظام حسابات وصلاحيات.
+
+الأدوار المقترحة:
+
+| الدور           | الصلاحيات                                 |
+| --------------- | ----------------------------------------- |
+| مدير النظام     | إدارة جميع الإعدادات والمستخدمين          |
+| مدير الأكاديمية | إدارة أعضاء الأكاديمية ومشاريعها          |
+| المدرس          | إنشاء وتحرير الفيديوهات والدروس           |
+| المصمم          | إنشاء الرسومات والقوالب                   |
+| المراجع         | مراجعة الفيديوهات والموافقة عليها         |
+| الطالب          | مشاهدة المحتوى المنشور وفق صلاحيات المنصة |
+
+وتشمل الوظائف:
+
+- تسجيل الدخول.
+- إدارة الحساب.
+- إدارة الفرق.
+- دعوة المستخدمين.
+- صلاحيات المشاريع.
+- مشاركة المشاريع.
+- سجل النشاط.
+- إدارة الجلسات.
+- حماية الملفات.
+
+# **19. التخزين وقواعد البيانات**
+
+يجب أن يكون البرنامج قادراً على العمل محلياً، وألا يكون الإنترنت شرطاً لفتح مشروع محفوظ على الجهاز.
+
+## **التخزين المحلي**
+
+يستخدم SQLite لحفظ:
+
+- المشاريع.
+- المشاهد.
+- العناصر.
+- إعدادات الفيديو.
+- الخط الزمني.
+- بيانات المكتبات المحلية.
+- سجلات العمل.
+
+وتحفظ ملفات الوسائط في مجلدات منظمة.
+
+## **التخزين المركزي**
+
+يستخدم PostgreSQL عندما تكون هناك حاجة إلى:
+
+- الحسابات.
+- المشاريع المشتركة.
+- المزامنة.
+- صلاحيات الفرق.
+- مكتبات مركزية.
+- سجل الإصدارات.
+- عمليات النشر.
+- مهام الرندر المركزية.
+
+## **بنية ملفات المشروع**
+
+يمكن اعتماد حزمة مشروع موحدة تحتوي على:
+
+```
+MyProject/
+├── project.json
+├── scenes/
+│   ├── scene_001.json
+│   ├── scene_002.json
+│   └── scene_003.json
+├── assets/
+│   ├── images/
+│   ├── vectors/
+│   ├── audio/
+│   ├── video/
+│   └── fonts/
+├── thumbnails/
+├── exports/
+└── backups/
+```
+
+هذا التنظيم يجعل نقل المشروع بين المنصات أكثر سهولة.
+
+# **20. الإعدادات العامة**
+
+تتضمن:
+
+- لغة واجهة البرنامج.
+- اللغة الافتراضية للمشاريع.
+- اتجاه الواجهة.
+- الوضع الفاتح والداكن.
+- إعدادات الحفظ التلقائي.
+- مسار التخزين.
+- إعدادات النسخ الاحتياطي.
+- إعدادات المزامنة.
+- إعدادات الصوت.
+- إعدادات الرندر.
+- إعدادات جودة المعاينة.
+- إعدادات الذكاء الاصطناعي.
+- إعدادات Gemini API.
+- إعدادات Academiyat.
+- إدارة الخطوط.
+- إدارة المكتبات.
+- إعدادات الشبكة.
+- معلومات الإصدار.
+- سجلات التشخيص.
+
+# **21. الحماية والنسخ الاحتياطي**
+
+لا بد من تضمين:
+
+- حماية جلسات الدخول.
+- تشفير الاتصالات.
+- تخزين آمن للمفاتيح والرموز.
+- صلاحيات الوصول إلى المشاريع.
+- التحقق من الملفات المستوردة.
+- نسخ احتياطي تلقائي.
+- استعادة المشاريع.
+- سجل العمليات.
+- إدارة الإصدارات.
+- منع الكتابة فوق مشروع دون تنبيه.
+- التحقق من سلامة الملفات.
+
+ويجب ألا تُضمّن مفاتيح Gemini أو مفاتيح الخدمات المركزية داخل تطبيق الجوال أو ملفات الواجهة الأمامية.
+
+# **22. الهيكل التقني المقترح**
+
+حتى لا يصبح لدينا أربعة برامج منفصلة، يجب أن تكون هناك بنية مشتركة ومحركات موحدة.
+
+**تطبيقات المستخدم**
+
+Flutter Android · Flutter iOS · React Web · Windows Desktop
+
+**محرك المشروع المشترك**
+
+Project Model · Scenes · Assets · Timeline · Animation · Audio
+
+**محرك الرسم**
+
+SVG · Canvas · Hand Drawing
+
+**محرك الرندر**
+
+Frames · FFmpeg · Export
+
+**الذكاء الاصطناعي**
+
+Gemini · Script · Storyboard
+
+**التخزين**
+
+SQLite · Files · Sync
+
+**الخدمات الخلفية ASP.NET Core**
+
+Authentication · Projects API · Media API · Render Jobs · Sync · Academiyat Integration
+
+**PostgreSQL + تخزين الوسائط**
+
+بيانات مركزية · ملفات · نسخ احتياطية
+
+### **التقنيات المقترحة**
+
+| الجزء                   | التقنية                              |
+| ----------------------- | ------------------------------------ |
+| Android وiOS            | Flutter                              |
+| Windows                 | Flutter Desktop أو غلاف Desktop مخصص |
+| Web                     | React + TypeScript                   |
+| Backend                 | ASP.NET Core / .NET                  |
+| قاعدة البيانات المحلية  | SQLite                               |
+| قاعدة البيانات المركزية | PostgreSQL                           |
+| الرسم المتجهي           | SVG                                  |
+| المعاينة والتحريك       | Canvas / محرك حركة مشترك             |
+| إنتاج الفيديو           | FFmpeg                               |
+| الذكاء الاصطناعي        | Gemini API                           |
+| المزامنة                | REST API + WebSocket عند الحاجة      |
+
+**ملاحظة معمارية مهمة:** لا يكفي وضع أربعة واجهات أمامية على قاعدة بيانات واحدة. يجب توحيد صيغة المشروع ومحرك تفسير المشاهد والحركة، مع تنفيذ الرندر بما يتناسب مع كل منصة. كما يجب اختبار دعم FFmpeg والرسم والتصدير فعلياً على Android وiOS وWindows والويب، لأن إمكانات المنصات وقيودها مختلفة.
+
+# **23. خريطة جميع أقسام البرنامج**
+
+هذه قائمة مرجعية بالواجهات التي ينبغي أن تظهر في قائمة التنقل الرئيسية:
+
+| القسم            | الواجهات الداخلية                         |
+| ---------------- | ----------------------------------------- |
+| لوحة التحكم      | الرئيسية، المشاريع الأخيرة، الإشعارات     |
+| المشاريع         | جديد، فتح، استيراد، أرشفة، مشاركة         |
+| محرر الفيديو     | اللوحة، الأدوات، العناصر، الخصائص         |
+| المشاهد          | قائمة المشاهد، Storyboard، الانتقالات     |
+| الخط الزمني      | المسارات، Keyframes، القص، التوقيت        |
+| الرسم            | القلم، اليد، المسارات، التحويل إلى SVG    |
+| مكتبة الرسومات   | التصنيفات، البحث، المعاينة، الاستيراد     |
+| الشخصيات         | الشخصيات، الوضعيات، الحركات               |
+| النصوص           | محرر النص، الخطوط، التأثيرات              |
+| الصوت            | التسجيل، TTS، الموسيقى، المؤثرات          |
+| الوسائط          | الصور، الفيديو، الملفات                   |
+| الكاميرا         | التكبير، التحريك، التركيز                 |
+| الذكاء الاصطناعي | السيناريو، Storyboard، الرسومات، المراجعة |
+| القوالب          | القوالب الجاهزة، إنشاء قالب               |
+| التصدير          | الإعدادات، قائمة الرندر، السجل            |
+| Academiyat       | الربط، المقررات، الدروس، النشر            |
+| المستخدمون       | الحسابات، الفرق، الصلاحيات                |
+| التخزين          | الملفات، المزامنة، النسخ الاحتياطي        |
+| الإعدادات        | اللغة، المظهر، الصوت، الأداء، API         |
+| المساعدة         | دليل الاستخدام، الدعم، التشخيص            |
+
+# **24. مراحل بناء البرنامج**
+
+للوصول إلى نسخة نهائية حقيقية، ينبغي تنفيذ المشروع على مراحل مترابطة، وعدم الاكتفاء بواجهات شكلية.
+
+1. **المرحلة الأولى: أساس البرنامج**
+
+   إنشاء المشاريع، حفظها، فتحها، إدارة المشاهد، صيغة المشروع المشتركة، الواجهات الرئيسية.
+2. **المرحلة الثانية: محرر Whiteboard**
+
+   الرسم باليد، المسارات، SVG، مكتبة الرسومات، القلم، إعدادات الرسم.
+3. **المرحلة الثالثة: التحريك والمونتاج**
+
+   Timeline، المسارات، Keyframes، الكاميرا، النصوص، الشخصيات، الانتقالات.
+4. **المرحلة الرابعة: الصوت والوسائط**
+
+   تسجيل الصوت، TTS، الموسيقى، استيراد الوسائط، مزامنة النص والصوت.
+5. **المرحلة الخامسة: الذكاء الاصطناعي**
+
+   السيناريو، Storyboard، اقتراح الرسومات، تحويل الدروس إلى مشاهد.
+6. **المرحلة السادسة: التصدير**
+
+   MP4، WebM، GIF، الرندر المحلي، الرندر المركزي عند الحاجة.
+7. **المرحلة السابعة: منصات التشغيل**
+
+   Android، iOS، Windows، Web، مع توحيد صيغة المشاريع واختبار كل منصة.
+8. **المرحلة الثامنة: Academiyat**
+
+   المصادقة، اختيار المقرر والدرس، نشر الفيديو، المزامنة، إدارة الإصدارات.
+9. **المرحلة التاسعة: الاختبار والتسليم**
+
+   اختبار الوظائف والملفات والرندر والمزامنة والأمان، ثم إنشاء حزم التثبيت النهائية لكل منصة.
+
+# **25. شروط اعتبار التطبيق مكتملاً وجاهزاً للعمل**
+
+لا أعتبر وجود واجهات مرئية كافياً لتسمية البرنامج نهائياً. يجب أن تنجح هذه السيناريوهات عملياً:
+
+- إنشاء مشروع وحفظه وإعادة فتحه.
+- إضافة رسمة وتحريك يد ترسم مساراتها.
+- إضافة نص عربي وتركي وإنجليزي وعرضه بصورة صحيحة.
+- إنشاء عدة مشاهد وربطها.
+- تعديل توقيت العناصر من Timeline.
+- تسجيل صوت ومزامنته مع المشاهد.
+- استيراد منهج واستخراج محتواه.
+- إنشاء Storyboard قابل للتعديل.
+- إنتاج ملف MP4 قابل للتشغيل.
+- فتح المشروع نفسه على جهاز آخر.
+- العمل دون اتصال على المشاريع المحلية.
+- مزامنة التغييرات بعد عودة الاتصال.
+- نشر فيديو داخل درس Academiyat.
+- استعادة مشروع من نسخة احتياطية.
+- اختبار النسخ النهائية على أجهزتها المستهدفة.
+
+## **النتيجة النهائية المستهدفة**
+
+# **Academiyat Video Studio**
+
+استوديو إنتاج الفيديو التعليمي متعدد المنصات
+
+[Image to Hand Drawing Video Converter and Whiteboard Animated Video Maker \_ SpeedPaint Canva App](https://images.openai.com/static-rsc-4/-lzjqN1OoYiqPEzi-R_rMqTylPdlO4Ttsb9r2i-VQyIdYLNITlyJWyowBJORBGxow5kG69Y1hv3SRQJJaXd2AiCtVj3_o2saJwxGLRSzxaT1YNrZCtlLj_-FScVxlzPL8QmoVwmIfi6ghebpYLJUQWGTByeZnckuJKxul--YMTw?purpose=inline)
+
+[speedpaint.co](https://speedpaint.co/?utm_source=chatgpt.com)
+
+**المنتجات التي يجب تسليمها:**
+
+- تطبيق Android بصيغة APK أو AAB.
+- تطبيق iOS جاهز للبناء والتوزيع عبر بيئة Apple المناسبة.
+- تطبيق Windows Desktop قابل للتثبيت.
+- نسخة Web قابلة للنشر.
+- Backend ASP.NET Core.
+- قاعدة بيانات PostgreSQL مع مخططها وترحيلاتها.
+- قاعدة SQLite محلية.
+- محرك الرسم والتحريك والرندر.
+- مكتبة الأصول والقوالب.
+- دليل التثبيت والتشغيل والنسخ الاحتياطي.
+- وثائق الربط مع Academiyat.
+
+**الخلاصة:** الهدف ليس مجرد برنامج يعرض رسومات متحركة، بل استوديو إنتاج متكامل يبدأ من استيراد المنهج أو كتابة النص، ثم إعداد المشاهد والرسومات والصوت والحركة، وينتهي بفيديو تعليمي جاهز للنشر في Academiyat. ويعمل على الهاتف والكمبيوتر والمتصفح من خلال مشاريع موحدة.
+
+ومن المهم أن نميز بين هذه الوثيقة وبين التنفيذ: هذه مواصفات كاملة للمنتج المستهدف، وليست دليلاً على أن البرنامج قد بُني أو اختُبر أو أصبحت له ملفات تثبيت جاهزة.

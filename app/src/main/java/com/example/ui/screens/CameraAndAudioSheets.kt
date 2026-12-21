@@ -1,0 +1,441 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.example.model.AudioClip
+import com.example.model.CameraKeyframe
+import com.example.model.CustomStroke
+import com.example.model.StrokePoint
+import com.example.model.StudioScene
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CameraAndSceneSheet(
+    scene: StudioScene,
+    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe) -> Unit,
+    onDeleteScene: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by remember(scene.id) { mutableStateOf(scene.title) }
+    var narration by remember(scene.id) { mutableStateOf(scene.narration) }
+    var duration by remember(scene.id) { mutableFloatStateOf(scene.durationSec) }
+    var startZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.zoom) }
+    var endZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.zoom) }
+    var startPanX by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.panX) }
+    var endPanX by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.panX) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("إعدادات المشهد والكاميرا", style = MaterialTheme.typography.titleLarge)
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text("اسم المشهد") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = narration,
+                onValueChange = { narration = it },
+                label = { Text("نص التعليق الصوتي (TTS)") },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("مدة المشهد", style = MaterialTheme.typography.titleSmall)
+                Text("${String.format("%.1f", duration)} ثانية", color = MaterialTheme.colorScheme.secondary)
+            }
+            Slider(value = duration, onValueChange = { duration = it }, valueRange = 3f..25f)
+
+            Text("حركة الكاميرا (Zoom & Pan)", style = MaterialTheme.typography.titleSmall)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("تقريب البداية", style = MaterialTheme.typography.labelMedium)
+                Text("${String.format("%.2f", startZoom)}x", style = MaterialTheme.typography.labelMedium)
+            }
+            Slider(value = startZoom, onValueChange = { startZoom = it }, valueRange = 0.7f..1.8f)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("تقريب النهاية", style = MaterialTheme.typography.labelMedium)
+                Text("${String.format("%.2f", endZoom)}x", style = MaterialTheme.typography.labelMedium)
+            }
+            Slider(value = endZoom, onValueChange = { endZoom = it }, valueRange = 0.7f..1.8f)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("إزاحة أفقية (بداية → نهاية)", style = MaterialTheme.typography.labelMedium)
+                TextButton(onClick = { startZoom = 1f; endZoom = 1f; startPanX = 0f; endPanX = 0f }) {
+                    Text("إعادة ضبط")
+                }
+            }
+            Slider(value = startPanX, onValueChange = { startPanX = it }, valueRange = -0.3f..0.3f)
+            Slider(value = endPanX, onValueChange = { endPanX = it }, valueRange = -0.3f..0.3f)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onDeleteScene, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp)) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف المشهد", tint = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        onSave(
+                            title,
+                            narration,
+                            duration,
+                            CameraKeyframe(startZoom, startPanX, 0f),
+                            CameraKeyframe(endZoom, endPanX, 0f),
+                        )
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("حفظ إعدادات المشهد")
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AudioStudioSheet(
+    scene: StudioScene,
+    musicPath: String,
+    musicVolume: Float,
+    isRecording: Boolean,
+    elapsedSec: Float,
+    onStartRecord: () -> Unit,
+    onStopRecord: () -> Unit,
+    onPreviewClip: (AudioClip) -> Unit,
+    onDeleteClip: (String) -> Unit,
+    onPickMusic: () -> Unit,
+    onMusicVolumeChange: (Float) -> Unit,
+    onRemoveMusic: () -> Unit,
+    onPermissionDenied: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onStartRecord() else onPermissionDenied()
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = {
+            if (isRecording) onStopRecord()
+            onDismiss()
+        },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("استوديو الصوت والتعليق", style = MaterialTheme.typography.titleLarge)
+
+            // Microphone Recording Card
+            Surface(
+                color = if (isRecording) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (isRecording) "جاري تسجيل التعليق الصوتي..." else "تسجيل صوتي مباشر لهذا المشهد",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            if (isRecording) "المدة: ${String.format("%.1f", elapsedSec)} ثانية" else "يتزامن تلقائياً مع حركة اليد عند التشغيل.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            if (isRecording) {
+                                onStopRecord()
+                            } else {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context, Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) onStartRecord() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.height(48.dp),
+                    ) {
+                        Icon(if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (isRecording) "إيقاف" else "تسجيل")
+                    }
+                }
+            }
+
+            // Attached clips on this scene
+            if (scene.audioClips.isNotEmpty()) {
+                Text("التسجيلات المرفقة بالمشهد", style = MaterialTheme.typography.titleSmall)
+                scene.audioClips.forEach { clip ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.AudioFile, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                            Spacer(Modifier.width(8.dp))
+                            Text(clip.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { onPreviewClip(clip) }) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "تشغيل المقطع")
+                            }
+                            IconButton(onClick = { onDeleteClip(clip.id) }) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف المقطع", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Background Music Track
+            Text("الموسيقى الخلفية للمشروع", style = MaterialTheme.typography.titleSmall)
+            if (musicPath.isBlank()) {
+                OutlinedButton(
+                    onClick = onPickMusic,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Icon(Icons.Rounded.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("استيراد ملف موسيقى من الجهاز")
+                }
+            } else {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("موسيقى خلفية مفعّلة", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onRemoveMusic) { Text("إزالة") }
+                        }
+                        Text("مستوى الصوت: ${(musicVolume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = musicVolume, onValueChange = onMusicVolumeChange, valueRange = 0f..1f)
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FreehandCreateSheet(
+    onSave: (strokes: List<CustomStroke>, colorHex: Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val completed = remember { mutableStateListOf<CustomStroke>() }
+    val active = remember { mutableStateListOf<StrokePoint>() }
+    var colorHex by remember { mutableStateOf(0xFF14213D) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("رسم حر بإصبعك أو القلم", style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = { completed.clear(); active.clear() }) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("مسح")
+                }
+            }
+            Surface(
+                color = Color(0xFFFBF8F1),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.1f)
+                    .clip(RoundedCornerShape(20.dp)),
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(colorHex) {
+                            detectDragGestures(
+                                onDragStart = { offset: Offset ->
+                                    active.clear()
+                                    active.add(StrokePoint((offset.x / size.width * 100f).coerceIn(0f, 100f), (offset.y / size.height * 100f).coerceIn(0f, 100f)))
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val nx = (change.position.x / size.width * 100f).coerceIn(0f, 100f)
+                                    val ny = (change.position.y / size.height * 100f).coerceIn(0f, 100f)
+                                    val last = active.lastOrNull()
+                                    if (last == null || (nx - last.x) * (nx - last.x) + (ny - last.y) * (ny - last.y) > 1.8f) {
+                                        active.add(StrokePoint(nx, ny))
+                                    }
+                                },
+                                onDragEnd = {
+                                    if (active.size >= 2) {
+                                        completed.add(CustomStroke(active.toList(), colorHex = colorHex, isUserDrawn = true))
+                                    }
+                                    active.clear()
+                                },
+                            )
+                        }
+                ) {
+                    val strokeStyle = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    for (cs in completed) {
+                        val p = Path().apply {
+                            moveTo(cs.points.first().x / 100f * size.width, cs.points.first().y / 100f * size.height)
+                            for (i in 1 until cs.points.size) {
+                                lineTo(cs.points[i].x / 100f * size.width, cs.points[i].y / 100f * size.height)
+                            }
+                        }
+                        drawPath(p, Color(cs.colorHex), style = strokeStyle)
+                    }
+                    if (active.size >= 2) {
+                        val p = Path().apply {
+                            moveTo(active.first().x / 100f * size.width, active.first().y / 100f * size.height)
+                            for (i in 1 until active.size) {
+                                lineTo(active[i].x / 100f * size.width, active[i].y / 100f * size.height)
+                            }
+                        }
+                        drawPath(p, Color(colorHex), style = strokeStyle)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(0xFF14213D, 0xFF0F766E, 0xFFD97706, 0xFFDC4C3E, 0xFF4338CA).forEach { hex ->
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color(hex))
+                            .padding(2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconButton(onClick = { colorHex = hex }) {
+                            if (colorHex == hex) Icon(Icons.Rounded.Check, contentDescription = "اللون المحدد", tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = { onSave(completed.toList(), colorHex) },
+                enabled = completed.isNotEmpty(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+            ) {
+                Text("إضافة الرسمة إلى المشهد")
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}

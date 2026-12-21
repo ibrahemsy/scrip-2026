@@ -1,0 +1,6 @@
+{
+  "name": "Academiyat Video Studio",
+  "description": "محرر فيديو سبورة بيضاء تعليمي متكامل (Whiteboard Animation) مع رسم باليد، خط زمني متعدد المسارات، حركة كاميرا، تسجيل صوتي، ذكاء اصطناعي، وتصدير MP4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
