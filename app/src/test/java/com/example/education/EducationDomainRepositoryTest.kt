@@ -32,6 +32,18 @@ class EducationDomainRepositoryTest {
     }
 
     @Test
+    fun loadsTwoHundredSpecialtiesWithGroupSpecificVisualProfiles() = runBlocking {
+        val domains = repository().loadExpandedDomains()
+
+        assertEquals(200, domains.size)
+        assertEquals(200, domains.map { it.id }.distinct().size)
+        assertEquals(20, domains.map { it.visualizationProfileId }.distinct().size)
+        assertTrue(domains.all { it.visualizationExamplesAr.size >= 6 })
+        assertTrue(domains.all { it.specialtyScopeNoteAr.isNotBlank() })
+        assertEquals("G01", domains.first().visualizationProfileId)
+    }
+
+    @Test
     fun loadsOneFamilyAndReturnsItsTrackMetadata() = runBlocking {
         val repository = repository()
         val tracks = repository.loadFamily("01-medicine")
