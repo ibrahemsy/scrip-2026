@@ -118,6 +118,12 @@ class EducationDomainUniverseRepositoryTest {
 
         val wrongGroup = repository.search(query = "", groupId = "G09")
         assertEquals(listOf("DOM-000002"), wrongGroup.map { it.id })
+
+        val firstPage = repository.search(query = "", limit = 1, offset = 0)
+        val secondPage = repository.search(query = "", limit = 1, offset = 1)
+        assertEquals(1, firstPage.size)
+        assertEquals(1, secondPage.size)
+        assertTrue(firstPage.first().id != secondPage.first().id)
     }
 
     @Test
