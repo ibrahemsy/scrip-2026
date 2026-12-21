@@ -57,7 +57,18 @@ class EducationDomainDrawingRepository(context: Context) {
                 throw IllegalArgumentException("تعذر حفظ صلاحية قراءة الحزمة. أعد اختيارها من مدير الملفات.", failure)
             }
 
+            val previousUri = savedShardUri(domainId)
             preferences.edit().putString(preferenceKey(expectedShard), uri.toString()).apply()
+            if (previousUri != null && previousUri != uri) {
+                try {
+                    appContext.contentResolver.releasePersistableUriPermission(
+                        previousUri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (_: SecurityException) {
+                    // The previous grant may already have been revoked.
+                }
+            }
             expectedShard
         }
 
@@ -73,7 +84,14 @@ class EducationDomainDrawingRepository(context: Context) {
     fun forgetShard(domainId: String) {
         val shard = shardNumber(domainId)
         val uri = savedShardUri(domainId)
-        preferences.edit().remove(preferenceKey(shard)).apply()
+        val cachedShard = preferences.getInt(KEY_CACHED_SHARD, -1)
+        val cachedUri = preferences.getString(KEY_CACHED_URI, null)
+        val editor = preferences.edit().remove(preferenceKey(shard))
+        if (cachedShard == shard && cachedUri == uri?.toString()) {
+            File(appContext.cacheDir, CACHE_FILE_NAME).delete()
+            editor.remove(KEY_CACHED_URI).remove(KEY_CACHED_SHARD)
+        }
+        editor.apply()
         if (uri != null) {
             try {
                 appContext.contentResolver.releasePersistableUriPermission(
@@ -290,7 +308,7 @@ class EducationDomainDrawingRepository(context: Context) {
                 !svg.contains("url(", ignoreCase = true) &&
                 !svg.contains("<!doctype", ignoreCase = true) &&
                 !svg.contains("<!entity", ignoreCase = true) &&
-                !Regex("""\\bon[a-z]+\\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
+                !Regex("""\bon[a-z]+\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
             ) {
                 "تم رفض رسم يحتوي عناصر أو روابط نشطة غير مسموحة."
             }
