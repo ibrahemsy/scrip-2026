@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +41,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -51,6 +54,9 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
@@ -63,6 +69,8 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
@@ -108,6 +116,7 @@ import com.example.model.BoardTheme
 import com.example.model.CameraKeyframe
 import com.example.model.CanvasElement
 import com.example.model.CustomStroke
+import com.example.model.ElementType
 import com.example.model.ExportResolution
 import com.example.model.ExportState
 import com.example.model.HandStyle
@@ -235,7 +244,11 @@ fun EditorScreen(
     val safeIndex = activeSceneIndex.coerceIn(0, project.scenes.lastIndex)
     val scene = project.scenes[safeIndex]
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
+    val orderedLayers = remember(scene.id, scene.elements) {
+        scene.elements.sortedByDescending { it.zIndex }
+    }
 
+    var showLayerPanel by remember(scene.id) { mutableStateOf(false) }
     var showInspector by remember { mutableStateOf(false) }
     var showCameraSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
@@ -517,6 +530,138 @@ fun EditorScreen(
                 item { ToolPill(Icons.Rounded.Brush, "رسم حر") { showFreehandSheet = true } }
                 item { ToolPill(Icons.Rounded.Mic, "صوت") { showAudioSheet = true } }
                 item { ToolPill(Icons.Rounded.Videocam, "كاميرا") { showCameraSheet = true } }
+            }
+
+
+            // Scene layer manager: top-most element is listed first.
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                modifier = Modifier.fillMaxWidth().testTag("editor_layer_manager"),
+            ) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text("طبقات المشهد", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    scene.elements.size.toString() + " عناصر • الأعلى يظهر فوق العناصر الأخرى",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { showLayerPanel = !showLayerPanel },
+                            enabled = !isPlaying,
+                            modifier = Modifier.testTag("editor_layer_toggle"),
+                        ) {
+                            Text(if (showLayerPanel) "إخفاء الطبقات" else "عرض الطبقات")
+                        }
+                    }
+                    AnimatedVisibility(visible = showLayerPanel) {
+                        if (orderedLayers.isEmpty()) {
+                            Text(
+                                "لا توجد عناصر في هذا المشهد بعد. أضف نصاً أو رسمة أو صورة لتظهر هنا.",
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().height(260.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                itemsIndexed(orderedLayers, key = { _, element -> element.id }) { layerIndex, element ->
+                                    val selected = element.id == selectedElementId
+                                    val layerTitle = when (element.type) {
+                                        ElementType.TEXT -> element.text.ifBlank { "نص بدون محتوى" }
+                                        ElementType.IMAGE -> element.text.ifBlank { "صورة مستوردة" }
+                                        ElementType.SKETCH -> "رسمة: " + element.sketchId
+                                        ElementType.SHAPE -> element.shapeKind.labelAr
+                                        ElementType.FREEHAND -> "رسم يدوي"
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(
+                                                if (selected) MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                            )
+                                            .clickable(enabled = !isPlaying) { onSelectElement(element.id) }
+                                            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                                            .testTag("editor_layer_item_" + layerIndex),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                layerTitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                element.type.labelAr + " • Z" + element.zIndex + " • " +
+                                                    String.format("%.1f", element.startTimeSec) + "–" +
+                                                    String.format("%.1f", element.startTimeSec + element.durationSec) + "ث",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onToggleElementVisibility(element.id) },
+                                            enabled = !isPlaying,
+                                            modifier = Modifier.size(36.dp).testTag("editor_layer_visibility_" + layerIndex),
+                                        ) {
+                                            Icon(
+                                                if (element.isVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                                contentDescription = if (element.isVisible) "إخفاء الطبقة" else "إظهار الطبقة",
+                                                tint = if (element.isVisible) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onToggleElementLock(element.id) },
+                                            enabled = !isPlaying,
+                                            modifier = Modifier.size(36.dp).testTag("editor_layer_lock_" + layerIndex),
+                                        ) {
+                                            Icon(
+                                                if (element.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                                contentDescription = if (element.isLocked) "إلغاء قفل الطبقة" else "قفل الطبقة",
+                                                tint = if (element.isLocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onReorderElementZ(element.id, true) },
+                                            enabled = !isPlaying && layerIndex > 0,
+                                            modifier = Modifier.size(36.dp).testTag("editor_layer_forward_" + layerIndex),
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = "تقديم الطبقة", modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { onReorderElementZ(element.id, false) },
+                                            enabled = !isPlaying && layerIndex < orderedLayers.lastIndex,
+                                            modifier = Modifier.size(36.dp).testTag("editor_layer_backward_" + layerIndex),
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = "إرسال الطبقة للخلف", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Multi-Track Timeline Strip
