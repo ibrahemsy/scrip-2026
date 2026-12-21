@@ -106,6 +106,18 @@ class EducationDomainUniverseRepositoryTest {
         val english = repository.search("Electrical Engineering laboratory")
         assertEquals(1, english.size)
         assertEquals("DOM-000001", english.first().id)
+
+        val filtered = repository.search(
+            query = "",
+            groupId = "G08",
+            audienceId = "university",
+            contextId = "laboratory",
+            proficiencyId = "advanced",
+        )
+        assertEquals(listOf("DOM-000001"), filtered.map { it.id })
+
+        val wrongGroup = repository.search(query = "", groupId = "G09")
+        assertEquals(listOf("DOM-000002"), wrongGroup.map { it.id })
     }
 
     @Test
