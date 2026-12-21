@@ -95,6 +95,13 @@ fun DomainUniverseCatalogDialog(
         }
     }
 
+    val forgetTrackDrawings: (EducationUniverseTrack) -> Unit = { track ->
+        drawingRepository.forgetShard(track.id)
+        drawingMessage = "تم إزالة ربط حزمة ${drawingRepository.shardFileName(track.id)}. ستحتاج إلى اختيارها مجدداً عند فتح رسومات مسار ضمن النطاق نفسه."
+        drawingPreviews = emptyMap()
+        showDrawingPreview = false
+    }
+
     val openTrackDrawings: (EducationUniverseTrack) -> Unit = { track ->
         val storedUri = drawingRepository.savedShardUri(track.id)
         if (storedUri == null) {
@@ -332,6 +339,8 @@ fun DomainUniverseCatalogDialog(
                                     },
                                     onInsertTrack = onInsertTrack,
                                     onOpenDrawings = openTrackDrawings,
+                                    onForgetDrawings = forgetTrackDrawings,
+                                    hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
@@ -360,6 +369,8 @@ fun DomainUniverseCatalogDialog(
                                     },
                                     onInsertTrack = onInsertTrack,
                                     onOpenDrawings = openTrackDrawings,
+                                    onForgetDrawings = forgetTrackDrawings,
+                                    hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )
@@ -438,6 +449,8 @@ private fun UniverseTrackDetails(
     onCopy: (String) -> Unit,
     onInsertTrack: (EducationUniverseTrack) -> Unit,
     onOpenDrawings: (EducationUniverseTrack) -> Unit,
+    onForgetDrawings: (EducationUniverseTrack) -> Unit,
+    hasSavedDrawingShard: Boolean,
     drawingBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -500,6 +513,15 @@ private fun UniverseTrackDetails(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("إدراج المسار مباشرة في نص الدرس")
+            }
+            if (hasSavedDrawingShard) {
+                TextButton(
+                    onClick = { onForgetDrawings(selected) },
+                    enabled = !drawingBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("إزالة ربط حزمة الرسومات المحفوظة")
+                }
             }
             OutlinedButton(
                 onClick = { onOpenDrawings(selected) },
