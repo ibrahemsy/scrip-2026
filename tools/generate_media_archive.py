@@ -258,103 +258,147 @@ text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#21324d}}
     return svg.encode("utf-8")
 
 def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes:
-    """Create differentiated glTF 2.0 educational meshes for the three model types."""
-    positions: list[tuple[float, float, float]] = []
-    normals: list[tuple[float, float, float]] = []
-    indices: list[int] = []
+    """Build compact glTF 2.0 meshes with shared vertices and smooth normals."""
+    positions: list[tuple[float,float,float]]=[]
+    normals: list[tuple[float,float,float]]=[]
+    indices: list[int]=[]
 
-    def triangle(a, b, c):
-        ab = (b[0]-a[0], b[1]-a[1], b[2]-a[2])
-        ac = (c[0]-a[0], c[1]-a[1], c[2]-a[2])
-        n = (ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0])
-        length = math.sqrt(sum(v*v for v in n)) or 1.0
-        normal = tuple(v/length for v in n)
-        base = len(positions)
-        positions.extend((a, b, c))
-        normals.extend((normal, normal, normal))
-        indices.extend((base, base+1, base+2))
+    def add_part(local_positions,local_normals,local_indices):
+        base=len(positions)
+        positions.extend(local_positions)
+        normals.extend(local_normals)
+        indices.extend(base+i for i in local_indices)
 
-    def quad(a, b, c, d):
-        triangle(a, b, c)
-        triangle(a, c, d)
-
-    def sphere(cx, cy, cz, rx, ry, rz, latitudes=8, longitudes=12):
-        def point(lat, lon):
-            phi = -math.pi/2 + math.pi*lat/latitudes
-            theta = 2*math.pi*lon/longitudes
-            return (cx+rx*math.cos(phi)*math.cos(theta), cy+ry*math.sin(phi),
-                    cz+rz*math.cos(phi)*math.sin(theta))
+    def sphere(cx,cy,cz,rx,ry,rz,latitudes=12,longitudes=20):
+        local_positions=[]
+        local_normals=[]
+        local_indices=[]
+        for lat in range(latitudes+1):
+            phi=-math.pi/2+math.pi*lat/latitudes
+            for lon in range(longitudes+1):
+                theta=2*math.pi*lon/longitudes
+                cp=math.cos(phi)
+                local_positions.append((cx+rx*cp*math.cos(theta),
+                                        cy+ry*math.sin(phi),
+                                        cz+rz*cp*math.sin(theta)))
+                n=(cp*math.cos(theta)/rx,math.sin(phi)/ry,cp*math.sin(theta)/rz)
+                length=math.sqrt(sum(v*v for v in n)) or 1.0
+                local_normals.append(tuple(v/length for v in n))
+        stride=longitudes+1
         for lat in range(latitudes):
             for lon in range(longitudes):
-                a, b = point(lat, lon), point(lat, lon+1)
-                c, d = point(lat+1, lon+1), point(lat+1, lon)
-                if lat > 0:
-                    triangle(a, b, d)
-                if lat < latitudes-1:
-                    triangle(b, c, d)
+                a=lat*stride+lon
+                b=a+1
+                d=(lat+1)*stride+lon
+                c=d+1
+                if lat>0:
+                    local_indices.extend((a,b,d))
+                if lat<latitudes-1:
+                    local_indices.extend((b,c,d))
+        add_part(local_positions,local_normals,local_indices)
 
-    def cylinder(cx, cy, cz, radius, height, sides=16):
-        y0, y1 = cy-height/2, cy+height/2
-        bottom, top = (cx, y0, cz), (cx, y1, cz)
+    def cylinder(cx,cy,cz,radius,height,sides=28):
+        local_positions=[]
+        local_normals=[]
+        local_indices=[]
+        y0,y1=cy-height/2,cy+height/2
+        for y in (y0,y1):
+            for side in range(sides+1):
+                angle=2*math.pi*side/sides
+                co,si=math.cos(angle),math.sin(angle)
+                local_positions.append((cx+radius*co,y,cz+radius*si))
+                local_normals.append((co,0.0,si))
         for side in range(sides):
-            a0, a1 = 2*math.pi*side/sides, 2*math.pi*(side+1)/sides
-            p0 = (cx+radius*math.cos(a0), y0, cz+radius*math.sin(a0))
-            p1 = (cx+radius*math.cos(a1), y0, cz+radius*math.sin(a1))
-            p2 = (cx+radius*math.cos(a1), y1, cz+radius*math.sin(a1))
-            p3 = (cx+radius*math.cos(a0), y1, cz+radius*math.sin(a0))
-            quad(p0, p1, p2, p3)
-            triangle(top, p3, p2)
-            triangle(bottom, p1, p0)
+            a,b=side,side+1
+            d=(sides+1)+side
+            c=d+1
+            local_indices.extend((a,b,d,b,c,d))
+        # Flat top and bottom cap vertices keep their own normals.
+        base=len(local_positions)
+        local_positions.append((cx,y1,cz));local_normals.append((0.0,1.0,0.0))
+        top_center=base
+        for side in range(sides):
+            angle=2*math.pi*side/sides
+            local_positions.append((cx+radius*math.cos(angle),y1,cz+radius*math.sin(angle)))
+            local_normals.append((0.0,1.0,0.0))
+        for side in range(sides):
+            local_indices.extend((top_center,top_center+1+side,top_center+1+(side+1)%sides))
+        base=len(local_positions)
+        local_positions.append((cx,y0,cz));local_normals.append((0.0,-1.0,0.0))
+        bottom_center=base
+        for side in range(sides):
+            angle=2*math.pi*side/sides
+            local_positions.append((cx+radius*math.cos(angle),y0,cz+radius*math.sin(angle)))
+            local_normals.append((0.0,-1.0,0.0))
+        for side in range(sides):
+            local_indices.extend((bottom_center,bottom_center+1+(side+1)%sides,bottom_center+1+side))
+        add_part(local_positions,local_normals,local_indices)
 
-    def torus(cx, cy, cz, major, minor, rings=16, tubes=6):
-        def point(ring, tube):
-            u, v = 2*math.pi*ring/rings, 2*math.pi*tube/tubes
-            radius = major + minor*math.cos(v)
-            return (cx+radius*math.cos(u), cy+minor*math.sin(v), cz+radius*math.sin(u))
+    def torus(cx,cy,cz,major,minor,rings=28,tubes=10):
+        local_positions=[]
+        local_normals=[]
+        local_indices=[]
+        for ring in range(rings+1):
+            u=2*math.pi*ring/rings
+            for tube in range(tubes+1):
+                v=2*math.pi*tube/tubes
+                radial=major+minor*math.cos(v)
+                local_positions.append((cx+radial*math.cos(u),
+                                        cy+minor*math.sin(v),
+                                        cz+radial*math.sin(u)))
+                local_normals.append((math.cos(u)*math.cos(v),math.sin(v),math.sin(u)*math.cos(v)))
+        stride=tubes+1
         for ring in range(rings):
-            for tube_index in range(tubes):
-                quad(point(ring,tube_index), point(ring+1,tube_index),
-                     point(ring+1,tube_index+1), point(ring,tube_index+1))
+            for tube in range(tubes):
+                a=ring*stride+tube
+                b=a+stride
+                c=b+1
+                d=a+1
+                local_indices.extend((a,b,d,b,c,d))
+        add_part(local_positions,local_normals,local_indices)
 
-    model_type = str(spec.get("type") or "interactive-model")
-    if model_type == "exploded-view":
-        cylinder(0, -0.48, 0, 0.54, 0.20)
-        cylinder(0, 0.00, 0, 0.42, 0.20)
-        cylinder(0, 0.48, 0, 0.29, 0.20)
-        sphere(0, 0.79, 0, 0.13, 0.13, 0.13, 8, 12)
-        shape_label = "Exploded layered assembly"
-    elif model_type == "cross-section-model":
-        torus(0, 0.32, 0, 0.52, 0.10)
-        torus(0, 0.00, 0, 0.38, 0.09)
-        torus(0, -0.32, 0, 0.24, 0.08)
-        cylinder(0, 0, 0, 0.12, 0.90, 20)
-        shape_label = "Layered cross-section rings"
+    model_type=str(spec.get("type") or "interactive-model")
+    if model_type=="exploded-view":
+        cylinder(0,-0.48,0,0.54,0.20)
+        cylinder(0,0.00,0,0.42,0.20)
+        cylinder(0,0.48,0,0.29,0.20)
+        sphere(0,0.79,0,0.13,0.13,0.13,8,12)
+        shape_label="Exploded layered assembly"
+    elif model_type=="cross-section-model":
+        torus(0,0.32,0,0.52,0.10)
+        torus(0,0.00,0,0.38,0.09)
+        torus(0,-0.32,0,0.24,0.08)
+        cylinder(0,0,0,0.12,0.90,20)
+        shape_label="Layered cross-section rings"
     else:
-        sphere(0, 0, 0, 0.52, 0.72, 0.42)
-        torus(0, 0, 0, 0.67, 0.025, 18, 6)
-        shape_label = "Interactive ellipsoid with orbit ring"
+        sphere(0,0,0,0.52,0.72,0.42)
+        torus(0,0,0,0.67,0.025,36,6)
+        shape_label="Interactive ellipsoid with orbit ring"
 
-    vertex_bytes = b"".join(struct.pack("<3f", *v) for v in positions)
-    normal_bytes = b"".join(struct.pack("<3f", *v) for v in normals)
-    index_bytes = b"".join(struct.pack("<H", i) for i in indices)
-    normal_offset = len(vertex_bytes)
-    index_offset = normal_offset + len(normal_bytes)
-    binary = vertex_bytes + normal_bytes + index_bytes
-    binary += b"\0" * ((4-len(binary)%4)%4)
-    mins = [min(v[axis] for v in positions) for axis in range(3)]
-    maxs = [max(v[axis] for v in positions) for axis in range(3)]
-    gltf = {
-        "asset": {"version":"2.0", "generator":"Scrip 2026 offline media generator v2",
-                  "extras":{"trackId":track.get("id"), "familyId":track.get("familyId"),
-                            "mediaType":model_type, "shape":shape_label,
-                            "purposeAr":spec.get("purposeAr"),
-                            "reviewStatus":"illustrative-template-needs-expert-review"}},
-        "scene":0, "scenes":[{"nodes":[0]}],
-        "nodes":[{"mesh":0, "name":str(track.get("titleEn") or track.get("titleAr") or "Learning track"),
+    if not positions or not indices:
+        raise ValueError("GLB generator produced empty geometry")
+    if len(positions)>65535:
+        raise ValueError("GLB mesh exceeded the 16-bit index limit")
+    vertex_bytes=b"".join(struct.pack("<3f",*v) for v in positions)
+    normal_bytes=b"".join(struct.pack("<3f",*v) for v in normals)
+    index_bytes=b"".join(struct.pack("<H",i) for i in indices)
+    normal_offset=len(vertex_bytes)
+    index_offset=normal_offset+len(normal_bytes)
+    binary=vertex_bytes+normal_bytes+index_bytes
+    binary+=b"\0"*((4-len(binary)%4)%4)
+    mins=[min(v[axis] for v in positions) for axis in range(3)]
+    maxs=[max(v[axis] for v in positions) for axis in range(3)]
+    gltf={
+        "asset":{"version":"2.0","generator":"Scrip 2026 offline media generator v2",
+                 "extras":{"trackId":track.get("id"),"familyId":track.get("familyId"),
+                           "mediaType":model_type,"shape":shape_label,"purposeAr":spec.get("purposeAr"),
+                           "reviewStatus":"illustrative-template-needs-expert-review"}},
+        "scene":0,"scenes":[{"nodes":[0]}],
+        "nodes":[{"mesh":0,"name":str(track.get("titleEn") or track.get("titleAr") or "Learning track"),
                   "extras":{"interactions":spec.get("interactions",[]),
                             "annotationRequired":bool(spec.get("annotationRequired",True))}}],
-        "meshes":[{"name":shape_label, "primitives":[{"attributes":{"POSITION":0,"NORMAL":1},
-                   "indices":2,"material":0,"mode":4}]}],
+        "meshes":[{"name":shape_label,"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},
+                  "indices":2,"material":0,"mode":4}]}],
         "materials":[{"name":"Illustrative educational blue",
                       "pbrMetallicRoughness":{"baseColorFactor":[0.26,0.48,0.78,1.0],
                                               "metallicFactor":0.05,"roughnessFactor":0.72}}],
@@ -367,13 +411,14 @@ def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes
             {"bufferView":0,"componentType":5126,"count":len(positions),"type":"VEC3","min":mins,"max":maxs},
             {"bufferView":1,"componentType":5126,"count":len(normals),"type":"VEC3"},
             {"bufferView":2,"componentType":5123,"count":len(indices),"type":"SCALAR","min":[0],"max":[max(indices)]}],
+        "extras":{"trackId":track.get("id"),"specificationType":model_type,"geometryQuality":"compact-shared-vertices"}
     }
-    json_chunk = json.dumps(gltf, ensure_ascii=False, separators=(",",":")).encode("utf-8")
-    json_chunk += b" " * ((4-len(json_chunk)%4)%4)
-    total = 12+8+len(json_chunk)+8+len(binary)
+    json_chunk=json.dumps(gltf,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    json_chunk+=b" "*((4-len(json_chunk)%4)%4)
+    total=12+8+len(json_chunk)+8+len(binary)
     return (struct.pack("<III",0x46546C67,2,total)
-            + struct.pack("<II",len(json_chunk),0x4E4F534A)+json_chunk
-            + struct.pack("<II",len(binary),0x004E4942)+binary)
+            +struct.pack("<II",len(json_chunk),0x4E4F534A)+json_chunk
+            +struct.pack("<II",len(binary),0x004E4942)+binary)
 
 def render_animation(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes:
     raw_steps = spec.get("sequence") or ["context","main-concept","key-labels","recap"]
