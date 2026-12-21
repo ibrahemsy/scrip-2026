@@ -37,6 +37,7 @@ import com.example.education.EducationMediaGenerator
 import com.example.education.EducationMediaArchiveTransfer
 import com.example.education.EducationMediaArchiveImporter
 import com.example.education.EducationDomainTrack
+import com.example.education.EducationDomainUniverseRepository
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -46,6 +47,7 @@ fun EducationDomainsDialog(
 ) {
     val context = LocalContext.current
     val repository = remember(context) { EducationDomainRepository(context) }
+    val universeRepository = remember(context) { EducationDomainUniverseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var families by remember { mutableStateOf<List<EducationDomainFamily>>(emptyList()) }
@@ -65,6 +67,10 @@ fun EducationDomainsDialog(
     var archiveImportBusy by remember { mutableStateOf(false) }
     var archiveImportStatus by remember { mutableStateOf<String?>(null) }
     var showExpandedCatalog by remember { mutableStateOf(false) }
+    var showUniverseCatalog by remember { mutableStateOf(false) }
+    var universeCatalogCount by remember { mutableIntStateOf(0) }
+    var universeImportBusy by remember { mutableStateOf(false) }
+    var universeImportStatus by remember { mutableStateOf<String?>(null) }
 
     val importArchiveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -91,6 +97,31 @@ fun EducationDomainsDialog(
                         (error.localizedMessage ?: "ملف غير صالح أو غير مدعوم.")
                 } finally {
                     archiveImportBusy = false
+                }
+            }
+        }
+    }
+
+    val importUniverseCatalogLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { sourceUri ->
+        if (sourceUri == null) {
+            universeImportStatus = "لم يتم اختيار ملف فهرس للاستيراد."
+        } else {
+            scope.launch {
+                universeImportBusy = true
+                universeImportStatus = "يجري استيراد فهرس المسارات إلى قاعدة البيانات المحلية..."
+                try {
+                    val imported = universeRepository.importCatalog(context, sourceUri)
+                    universeCatalogCount = imported
+                    universeImportStatus = "اكتمل استيراد $imported مساراً. أصبح البحث المحلي متاحاً دون اتصال."
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    universeImportStatus = "تعذر استيراد فهرس المسارات: " +
+                        (failure.localizedMessage ?: "ملف غير صالح أو غير مكتمل.")
+                } finally {
+                    universeImportBusy = false
                 }
             }
         }
@@ -138,6 +169,14 @@ fun EducationDomainsDialog(
             errorMessage = error.localizedMessage ?: "تعذر تحميل فهرس المجالات التعليمية."
         } finally {
             catalogLoading = false
+        }
+    }
+
+    LaunchedEffect(universeRepository) {
+        try {
+            universeCatalogCount = universeRepository.count()
+        } catch (_: Exception) {
+            universeCatalogCount = 0
         }
     }
 
@@ -232,6 +271,42 @@ fun EducationDomainsDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("استعراض المجالات التخصصية الـ200")
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            importUniverseCatalogLauncher.launch(arrayOf("*/*"))
+                        },
+                        enabled = !universeImportBusy && !mediaGenerating && !archiveTransferBusy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (universeImportBusy) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("جارٍ الاستيراد...")
+                        } else {
+                            Text("استيراد فهرس 100 ألف")
+                        }
+                    }
+                    Button(
+                        onClick = { showUniverseCatalog = true },
+                        enabled = universeCatalogCount > 0 && !universeImportBusy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("بحث في الموسوعة (${"%,d".format(universeCatalogCount)})")
+                    }
+                }
+                universeImportStatus?.let { status ->
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (universeImportBusy) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
@@ -549,6 +624,13 @@ fun EducationDomainsDialog(
         ExpandedDomainCatalogDialog(
             repository = repository,
             onDismiss = { showExpandedCatalog = false },
+        )
+    }
+
+    if (showUniverseCatalog) {
+        DomainUniverseCatalogDialog(
+            repository = universeRepository,
+            onDismiss = { showUniverseCatalog = false },
         )
     }
 }
