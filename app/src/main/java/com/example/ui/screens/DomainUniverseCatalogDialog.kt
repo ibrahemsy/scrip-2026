@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 fun DomainUniverseCatalogDialog(
     repository: EducationDomainUniverseRepository,
     onDismiss: () -> Unit,
+    onInsertTrack: (EducationUniverseTrack) -> Unit,
 ) {
     var totalCount by remember { mutableIntStateOf(0) }
     var records by remember { mutableStateOf<List<EducationUniverseTrack>>(emptyList()) }
@@ -290,6 +291,12 @@ private fun UniverseTrackDetails(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (copied) "تم نسخ بطاقة المسار" else "نسخ بطاقة المسار لإعداد الدرس")
+            }
+            OutlinedButton(
+                onClick = { onInsertTrack(selected) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("إدراج المسار مباشرة في نص الدرس")
             }
         }
     }
