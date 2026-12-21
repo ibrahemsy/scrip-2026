@@ -145,6 +145,13 @@ fun ExpandedDomainCatalogDialog(
                                 selected.visualizationPlan.forEach { kind ->
                                     Text("• " + visualizationLabel(kind), style = MaterialTheme.typography.bodySmall)
                                 }
+                                Spacer(Modifier.height(8.dp))
+                                Text("أمثلة رسومات موجهة لهذا التخصص", fontWeight = FontWeight.Bold)
+                                selected.visualizationExamplesAr.forEach { example ->
+                                    Text("• " + example, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text(selected.specialtyScopeNoteAr, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error)
                                 Spacer(Modifier.height(10.dp))
                                 Button(
                                     onClick = {
@@ -157,6 +164,9 @@ fun ExpandedDomainCatalogDialog(
                                             selected.subdomains.forEach { appendLine("- $it") }
                                             appendLine("خطة التمثيل البصري:")
                                             selected.visualizationPlan.forEach { appendLine("- ${visualizationLabel(it)}") }
+                                            appendLine("أمثلة رسومات موجهة للمجموعة:")
+                                            selected.visualizationExamplesAr.forEach { appendLine("- $it") }
+                                            appendLine("تنبيه تخصصي: ${selected.specialtyScopeNoteAr}")
                                             appendLine("ملاحظة: هذه بطاقة تنظيمية وخطة إنتاج أولية، وليست درساً مكتملاً أو رسومات علمية معتمدة.")
                                         }
                                         clipboard.setText(AnnotatedString(outline))
