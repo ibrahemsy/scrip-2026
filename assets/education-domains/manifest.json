@@ -1,17 +1,42 @@
 {
-  "title": "Scrip 2026 Universal Education Domains",
-  "version": "0.1.0",
-  "language": "ar",
-  "repositoryPath": "assets/education-domains/",
+  "title": "Scrip 2026 — Universal Education Domains",
+  "version": "1.0.0",
   "generatedAt": "2026-12-21",
-  "status": "seed_dataset_partial",
+  "language": [
+    "ar",
+    "en"
+  ],
+  "status": "structured-candidate-catalog-complete-review-pending",
   "familyCount": 40,
-  "seedDomainCount": 200,
+  "recordsPerFamily": 250,
+  "domainRecordCount": 10000,
   "targetDomainCount": 10000,
-  "completionNote": "This commit adds a curated seed catalog and schemas. It does not claim that the 10,000-domain target is complete.",
-  "files": {
+  "generationMethod": "40 families × 5 subject areas × 10 competency focuses × 5 learning contexts",
+  "recordType": "composite_learning_track",
+  "perRecordSpecifications": {
+    "drawingSpecs": 8,
+    "threeDSpecs": 3,
+    "animationSpecs": 3,
+    "simulationSpecs": 3
+  },
+  "mediaStatus": {
+    "imagesGenerated": false,
+    "threeDModelsGenerated": false,
+    "animationsRendered": false,
+    "simulationsImplemented": false
+  },
+  "reviewStatus": {
+    "structuralJson": "written",
+    "schemaValidation": "pending-automated-validation",
+    "subjectMatterReview": "pending",
+    "medicalAndSafetyReview": "required"
+  },
+  "noteAr": "تم إنشاء 10,000 سجل لمسارات تعليمية مركبة. لا تمثل جميع السجلات تخصصات مهنية مستقلة معتمدة؛ فهي تركيبات من مجال موضوعي ومحور كفاية وسياق تعلم. مواصفات الرسومات والمجسمات والأنيميشن والمحاكاة خطط إنتاج وليست ملفات وسائط منفذة.",
+  "noteEn": "The 10,000 records are composite learning tracks, not 10,000 independently accredited professions. Each combines a subject area, competency focus and learning context. Visual, 3D, animation and simulation entries are production specifications, not rendered media files.",
+  "paths": {
     "families": "families/*.json",
+    "catalog": "catalog.json",
     "schema": "schema/domain.schema.json",
-    "catalog": "catalog.json"
+    "readme": "README.md"
   }
 }
