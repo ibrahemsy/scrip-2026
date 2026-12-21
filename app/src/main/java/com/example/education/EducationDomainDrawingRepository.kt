@@ -1,0 +1,202 @@
+package com.example.education
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.zip.ZipInputStream
+
+/**
+ * Provides on-demand access to SVG drawings inside one 1,000-track media shard.
+ *
+ * The selected document URI is persisted per shard. Drawings are streamed from
+ * the ZIP entry and are never extracted into the app's files directory.
+ */
+class EducationDomainDrawingRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    fun shardNumber(domainId: String): Int = shardFor(domainId)
+
+    fun shardFileName(domainId: String): String = "domains-%04d.zip".format(shardNumber(domainId))
+
+    fun shardRange(domainId: String): String {
+        val shard = shardNumber(domainId)
+        val first = ((shard - 1) * DOMAINS_PER_SHARD) + 1
+        val last = minOf(shard * DOMAINS_PER_SHARD, TOTAL_DOMAINS)
+        return "DOM-%06d إلى DOM-%06d".format(first, last)
+    }
+
+    fun savedShardUri(domainId: String): Uri? {
+        val shard = shardNumber(domainId)
+        return preferences.getString(preferenceKey(shard), null)?.let(Uri::parse)
+    }
+
+    suspend fun registerShard(uri: Uri, domainId: String): Int =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val expectedShard = shardNumber(domainId)
+            val input = appContext.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("تعذر فتح حزمة الرسومات المحددة.")
+            val actualShard = input.use { readShardNumber(it) }
+            require(actualShard == expectedShard) {
+                "هذه الحزمة رقم $actualShard، بينما المسار يتطلب الحزمة رقم $expectedShard (${shardFileName(domainId)})."
+            }
+
+            try {
+                appContext.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (failure: SecurityException) {
+                throw IllegalArgumentException("تعذر حفظ صلاحية قراءة الحزمة. أعد اختيارها من مدير الملفات.", failure)
+            }
+
+            preferences.edit().putString(preferenceKey(expectedShard), uri.toString()).apply()
+            expectedShard
+        }
+
+    suspend fun loadDrawings(domainId: String): Map<Int, String> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val expectedShard = shardNumber(domainId)
+            val uri = savedShardUri(domainId)
+                ?: throw IllegalStateException("لم تُحدد حزمة الرسومات ${shardFileName(domainId)} بعد.")
+            val input = appContext.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("تعذر فتح حزمة الرسومات المحفوظة. أعد اختيار الحزمة.")
+            input.use { readDrawingsFromZip(it, domainId, expectedShard) }
+        }
+
+    fun forgetShard(domainId: String) {
+        val shard = shardNumber(domainId)
+        val uri = savedShardUri(domainId)
+        preferences.edit().remove(preferenceKey(shard)).apply()
+        if (uri != null) {
+            try {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+                // The provider may already have revoked the persisted grant.
+            }
+        }
+    }
+
+    private fun preferenceKey(shard: Int) = "shard_%04d_uri".format(shard)
+
+    companion object {
+        const val TOTAL_DOMAINS = 100_000
+        const val DOMAINS_PER_SHARD = 1_000
+        const val DRAWING_COUNT = 3
+
+        private const val PREFERENCES_NAME = "education-domain-drawing-shards"
+        private const val MAX_MANIFEST_BYTES = 128 * 1024
+        private const val MAX_SVG_BYTES = 2 * 1024 * 1024
+        private val DOMAIN_ID_PATTERN = Regex("^DOM-[0-9]{6}$")
+
+        /** Reads and verifies the shard manifest from a ZIP stream. Closes the stream. */
+        internal fun readShardNumber(input: InputStream): Int {
+            ZipInputStream(BufferedInputStream(input)).use { archive ->
+                var entry = archive.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == "shard-manifest.json") {
+                        val payload = readBoundedEntry(archive, MAX_MANIFEST_BYTES)
+                        val manifest = JSONObject(payload.toString(Charsets.UTF_8))
+                        val shard = manifest.optInt("shard", -1)
+                        val domains = manifest.optInt("domains", -1)
+                        val drawings = manifest.optInt("drawings", -1)
+                        require(shard in 1..(TOTAL_DOMAINS / DOMAINS_PER_SHARD)) {
+                            "رقم الحزمة غير صالح داخل ملف manifest."
+                        }
+                        require(domains in 1..DOMAINS_PER_SHARD && drawings == domains * DRAWING_COUNT) {
+                            "بيانات الحزمة لا تتطابق مع مواصفات مكتبة الرسومات."
+                        }
+                        return shard
+                    }
+                    archive.closeEntry()
+                    entry = archive.nextEntry
+                }
+            }
+            throw IllegalArgumentException("ملف ZIP لا يحتوي shard-manifest.json؛ اختر إحدى حزم domains-####.zip.")
+        }
+
+        /** Extracts only the three SVG entries for one domain; nothing is extracted to disk. */
+        internal fun readDrawingsFromZip(
+            input: InputStream,
+            domainId: String,
+            expectedShard: Int,
+        ): Map<Int, String> {
+            require(DOMAIN_ID_PATTERN.matches(domainId)) { "معرّف المسار غير صالح." }
+            require(expectedShard == shardFor(domainId)) { "رقم الحزمة لا يطابق معرّف المسار." }
+
+            val drawings = linkedMapOf<Int, String>()
+            ZipInputStream(BufferedInputStream(input)).use { archive ->
+                var manifestVerified = false
+                var entry = archive.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == "shard-manifest.json") {
+                        val manifest = JSONObject(readBoundedEntry(archive, MAX_MANIFEST_BYTES).toString(Charsets.UTF_8))
+                        require(manifest.optInt("shard", -1) == expectedShard) {
+                            "حزمة الرسومات لا تطابق المسار المطلوب."
+                        }
+                        manifestVerified = true
+                    } else if (!entry.isDirectory && entry.name.startsWith("domains/$domainId/drawings/") &&
+                        entry.name.endsWith(".svg", ignoreCase = true)
+                    ) {
+                        val fileName = entry.name.substringAfterLast('/')
+                        val variant = fileName.removeSuffix(".svg").substringAfterLast('-').toIntOrNull()
+                        if (variant != null && variant in 1..DRAWING_COUNT) {
+                            val bytes = readBoundedEntry(archive, MAX_SVG_BYTES)
+                            val svg = bytes.toString(Charsets.UTF_8)
+                            validateSvg(svg, domainId, variant)
+                            drawings[variant] = svg
+                        }
+                    }
+                    archive.closeEntry()
+                    if (drawings.size == DRAWING_COUNT && manifestVerified) break
+                    entry = archive.nextEntry
+                }
+            }
+            require(drawings.keys == (1..DRAWING_COUNT).toSet()) {
+                "لم تكتمل رسومات المسار $domainId داخل الحزمة المحددة."
+            }
+            return drawings.toSortedMap()
+        }
+
+        private fun shardFor(domainId: String): Int {
+            require(DOMAIN_ID_PATTERN.matches(domainId)) { "معرّف المسار غير صالح." }
+            val number = domainId.substringAfter("DOM-").toInt()
+            require(number in 1..TOTAL_DOMAINS) { "معرّف المسار خارج نطاق الموسوعة." }
+            return ((number - 1) / DOMAINS_PER_SHARD) + 1
+        }
+
+        private fun validateSvg(svg: String, domainId: String, variant: Int) {
+            require(svg.trimStart().startsWith("<svg", ignoreCase = true)) {
+                "ملف الرسم $variant للمسار $domainId ليس SVG صالحاً."
+            }
+            require(!svg.contains("<script", ignoreCase = true) &&
+                !svg.contains("javascript:", ignoreCase = true) &&
+                !svg.contains("foreignObject", ignoreCase = true) &&
+                !svg.contains("href=", ignoreCase = true)
+            ) {
+                "تم رفض رسم يحتوي عناصر أو روابط نشطة غير مسموحة."
+            }
+            require(svg.contains(domainId)) { "ملف الرسم لا يطابق معرّف المسار المطلوب." }
+        }
+
+        private fun readBoundedEntry(input: InputStream, maxBytes: Int): ByteArray {
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= maxBytes) {
+                    "حجم أحد ملفات ZIP يتجاوز الحد المسموح."
+                }
+                output.write(buffer, 0, count)
+            }
+            return output.toByteArray()
+        }
+    }
+}
