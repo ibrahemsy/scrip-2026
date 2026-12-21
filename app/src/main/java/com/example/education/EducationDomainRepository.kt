@@ -39,6 +39,9 @@ class EducationDomainRepository(context: Context) {
                         groupTitleEn = item.requiredText("groupTitleEn"),
                         subdomains = item.stringArray("subdomains"),
                         visualizationPlan = item.stringArray("visualizationPlan"),
+                        visualizationProfileId = item.requiredText("visualizationProfileId"),
+                        visualizationExamplesAr = item.stringArray("visualizationExamplesAr"),
+                        specialtyScopeNoteAr = item.requiredText("specialtyScopeNoteAr"),
                     )
                 }
                 require(domains.size == root.getInt("domainCount")) {
@@ -46,6 +49,9 @@ class EducationDomainRepository(context: Context) {
                 }
                 require(domains.map { it.id }.distinct().size == domains.size) {
                     "Expanded domain taxonomy contains duplicate IDs."
+                }
+                require(domains.all { it.visualizationExamplesAr.size >= 6 }) {
+                    "Every specialty must provide at least six group-specific visual examples."
                 }
                 domains.toList().also { expandedDomainCache = it }
             }
@@ -232,6 +238,9 @@ data class EducationSpecialtyDomain(
     val groupTitleEn: String,
     val subdomains: List<String>,
     val visualizationPlan: List<String>,
+    val visualizationProfileId: String,
+    val visualizationExamplesAr: List<String>,
+    val specialtyScopeNoteAr: String,
 )
 
 data class EducationDomainCatalog(
