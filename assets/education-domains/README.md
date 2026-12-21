@@ -47,3 +47,28 @@ python tools/validate_education_domains.py
 ## تحميل البيانات داخل التطبيق
 
 يُنصح بتحميل ملف العائلة المطلوبة فقط عند فتح مجالها بدلاً من تحميل الملفات الأربعين دفعة واحدة. استخدم `catalog.json` لاكتشاف مسار الملف، ثم حمّل سجل المجال المطلوب بالمعرّف. احتفظ بنسخة مخبأة محلياً لتقليل وقت القراءة.
+
+
+## تكامل تطبيق Android / Kotlin
+
+تم ربط مجلد البيانات بمصدر أصول Android من خلال `app/build.gradle.kts`،
+بحيث تُضمّن الملفات نفسها في التطبيق دون نسخها إلى مجلد ثانٍ.
+يوفر التطبيق `com.example.education.EducationDomainRepository` لقراءة الفهرس
+وتحميل ملف العائلة المطلوبة فقط، مع تخزين مؤقت للملفات التي تم فتحها.
+
+مثال الاستدعاء من ViewModel:
+
+```kotlin
+private val domainRepository = EducationDomainRepository(applicationContext)
+
+viewModelScope.launch {
+    val catalog = domainRepository.loadCatalog()
+    val medicine = domainRepository.loadFamily("01-medicine")
+    val track = domainRepository.findTrack("01-001")
+}
+```
+
+تفاصيل واجهة Kotlin وحالات الإرجاع موجودة في
+`ANDROID_INTEGRATION.md`. لا يحتاج المحمّل إلى مكتبة JSON خارجية؛ يستخدم
+`org.json` المضمّنة في Android.
+
