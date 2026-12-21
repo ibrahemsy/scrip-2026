@@ -85,7 +85,7 @@ class EducationDomainUniverseRepositoryTest {
 
     @Test
     fun invalidReplacementRollsBackAndPreservesPreviousCatalog() = runBlocking {
-        assertEquals(1, repository.importCatalog(StringReader(record().toString() + "\n")))
+        assertEquals(1, repository.importCatalog(StringReader(record().toString() + "\n"), expectedRecords = 1))
         val invalid = record(id = "BAD-ID").toString() + "\n"
 
         var rejected = false
@@ -100,7 +100,7 @@ class EducationDomainUniverseRepositoryTest {
         var partialRejected = false
         try {
             repository.importCatalog(
-                StringReader(record().toString() + "\\n"),
+                StringReader(record().toString() + "\n"),
                 expectedRecords = 2,
             )
         } catch (_: IllegalArgumentException) {
