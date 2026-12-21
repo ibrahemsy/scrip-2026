@@ -71,7 +71,8 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
     }
 
     /** Reader overload is also used by unit tests; the import itself stays streaming. */
-    fun importCatalog(source: Reader): Int {
+    fun importCatalog(source: Reader, expectedRecords: Int = EXPECTED_RECORD_COUNT): Int {
+        require(expectedRecords > 0) { "Expected record count must be positive." }
         val reader = if (source is BufferedReader) source else source.buffered()
         val db = writableDatabase
         var imported = 0
@@ -93,7 +94,9 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
                 db.insertOrThrow(TABLE, null, values)
                 imported++
             }
-            require(imported > 0) { "ملف الفهرس فارغ ولا يحتوي على سجلات." }
+            require(imported == expectedRecords) {
+                "عدد السجلات غير مكتمل: المتوقع $expectedRecords، والموجود $imported."
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -244,6 +247,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
 
     companion object {
         const val DATABASE_NAME = "education-domain-universe.db"
+        const val EXPECTED_RECORD_COUNT = 100_000
         private const val DATABASE_VERSION = 1
         private const val TABLE = "domain_catalog"
         private val ID_PATTERN = Regex("^DOM-[0-9]{6}$")
