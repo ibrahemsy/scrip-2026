@@ -2,7 +2,6 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -51,9 +50,9 @@ import java.util.UUID
 import com.example.audio.GeminiVoicePreset
 import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
+import com.example.drawing.EducationDrawingRasterizer
 
 private const val TAG = "StudioViewModel"
-private const val MAX_EDUCATION_DRAWING_PNG_BYTES = 12 * 1024 * 1024
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -676,8 +675,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
      * The PNG is copied into app-private project media so it remains available offline.
      */
     fun addEducationalDrawingFromPng(pngBytes: ByteArray, drawingLabel: String) {
-        if (pngBytes.size !in 8..MAX_EDUCATION_DRAWING_PNG_BYTES) {
-            _toastMessage.value = "ملف الرسم الناتج فارغ أو يتجاوز الحجم المسموح."
+        val imageInfo = try {
+            EducationDrawingRasterizer.validatePng(pngBytes)
+        } catch (failure: IllegalArgumentException) {
+            _toastMessage.value = failure.localizedMessage ?: "ملف PNG الناتج غير صالح."
             return
         }
         if (_activeProject.value == null) createBlankProject()
@@ -700,16 +701,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             output.write(pngBytes)
                             output.fd.sync()
                         }
-                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        BitmapFactory.decodeFile(temporaryFile.absolutePath, bounds)
-                        require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096) {
-                            "أبعاد صورة الرسم غير صالحة أو تتجاوز الحد المسموح."
-                        }
-                        require(bounds.outWidth.toLong() * bounds.outHeight.toLong() <= 12_000_000L) {
-                            "دقة صورة الرسم تتجاوز الحد المسموح."
-                        }
-                        require(bounds.outMimeType == "image/png") {
-                            "ملف الرسم المحوّل ليس صورة PNG صالحة."
+                        require(temporaryFile.length() == pngBytes.size.toLong() &&
+                            imageInfo.byteCount == pngBytes.size
+                        ) {
+                            "لم تُحفظ كل بايتات صورة الرسم."
                         }
                         require(temporaryFile.renameTo(imageFile)) {
                             "تعذر حفظ صورة الرسم داخل مساحة التطبيق."

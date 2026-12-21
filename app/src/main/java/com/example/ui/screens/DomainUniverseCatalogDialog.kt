@@ -3,8 +3,10 @@ package com.example.ui.screens
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
+import android.os.SystemClock
 import android.util.Base64
 import android.view.View
+import com.example.drawing.EducationDrawingRasterizer
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,8 +39,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 @Composable
 fun DomainUniverseCatalogDialog(
@@ -668,6 +673,8 @@ private fun SvgDrawingPreviewDialog(
     val selectedSvg = drawings[selectedVariant]
     var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
+    var capturing by remember(selectedSvg) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val labels = listOf(
         1 to "خريطة المفاهيم",
         2 to "مخطط التدفق",
@@ -737,19 +744,27 @@ private fun SvgDrawingPreviewDialog(
                 ) {
                     Button(
                         onClick = {
-                            try {
-                                val webView = previewWebView ?: error("لم يكتمل تحميل الرسم بعد.")
-                                val pngBytes = captureSvgPreviewAsPng(webView)
-                                onInsertDrawing(selectedVariant, pngBytes)
-                                onDismiss()
-                            } catch (failure: Exception) {
-                                insertError = failure.localizedMessage ?: "تعذر تحويل الرسم إلى صورة PNG."
+                            val webView = previewWebView ?: return@Button
+                            scope.launch {
+                                capturing = true
+                                insertError = null
+                                try {
+                                    val pngBytes = captureSvgPreviewAsPng(webView)
+                                    onInsertDrawing(selectedVariant, pngBytes)
+                                    onDismiss()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    insertError = failure.localizedMessage ?: "تعذر تحويل الرسم إلى صورة PNG."
+                                } finally {
+                                    capturing = false
+                                }
                             }
                         },
-                        enabled = previewWebView != null && selectedSvg != null,
+                        enabled = previewWebView != null && selectedSvg != null && !capturing,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("إدراج الرسم المحدد في المشهد")
+                        Text(if (capturing) "جارٍ تجهيز صورة PNG..." else "إدراج الرسم المحدد في المشهد")
                     }
                     TextButton(onClick = onDismiss) {
                         Text("إغلاق")
@@ -783,7 +798,7 @@ private fun SvgDrawingWebPreview(
                 settings.blockNetworkLoads = true
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
-                        view.post { onReady(view) }
+                        notifyWebViewVisualState(view, onReady)
                     }
                 }
                 setBackgroundColor(AndroidColor.rgb(242, 246, 251))
@@ -793,7 +808,7 @@ private fun SvgDrawingWebPreview(
         update = { webView ->
             webView.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
-                    view.post { onReady(view) }
+                    notifyWebViewVisualState(view, onReady)
                 }
             }
             if (webView.tag != html) {
@@ -805,35 +820,63 @@ private fun SvgDrawingWebPreview(
 }
 
 
-/**
- * Captures the already-rendered, network-isolated SVG preview as a PNG.
- * The editor's renderer consumes bitmap image files, so this bridges the
- * SVG library format to the native scene IMAGE element.
- */
-private fun captureSvgPreviewAsPng(webView: WebView): ByteArray {
-    check(webView.width > 0 && webView.height > 0) {
-        "لم يكتمل تجهيز مساحة معاينة الرسم."
-    }
-    val scale = minOf(
-        1f,
-        1280f / webView.width.toFloat(),
-        720f / webView.height.toFloat(),
-    )
-    val width = (webView.width * scale).toInt().coerceAtLeast(1)
-    val height = (webView.height * scale).toInt().coerceAtLeast(1)
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    try {
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(AndroidColor.rgb(242, 246, 251))
-        canvas.scale(scale, scale)
-        webView.draw(canvas)
-        return ByteArrayOutputStream().use { output ->
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                "تعذر ترميز الرسم بصيغة PNG."
+private fun notifyWebViewVisualState(view: WebView, onReady: (WebView) -> Unit) {
+    view.postVisualStateCallback(
+        SystemClock.uptimeMillis(),
+        object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) {
+                view.post { onReady(view) }
             }
-            output.toByteArray()
-        }
-    } finally {
-        bitmap.recycle()
-    }
+        },
+    )
 }
+
+/**
+ * Wait for the WebView compositor to commit the selected SVG before capturing.
+ * This avoids exporting a blank or partially painted preview.
+ */
+private suspend fun captureSvgPreviewAsPng(webView: WebView): ByteArray =
+    withTimeout(5_000L) {
+        suspendCancellableCoroutine { continuation ->
+            webView.post {
+                try {
+                    check(webView.isAttachedToWindow && webView.width > 0 && webView.height > 0) {
+                        "نافذة معاينة الرسم لم تعد جاهزة."
+                    }
+                    webView.postVisualStateCallback(
+                        SystemClock.uptimeMillis(),
+                        object : WebView.VisualStateCallback() {
+                            override fun onComplete(requestId: Long) {
+                                if (!continuation.isActive) return
+                                try {
+                                    val scale = minOf(
+                                        1f,
+                                        1280f / webView.width.toFloat(),
+                                        720f / webView.height.toFloat(),
+                                    )
+                                    val width = (webView.width * scale).toInt().coerceAtLeast(1)
+                                    val height = (webView.height * scale).toInt().coerceAtLeast(1)
+                                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                                    val png = try {
+                                        val canvas = Canvas(bitmap)
+                                        val background = AndroidColor.rgb(242, 246, 251)
+                                        canvas.drawColor(background)
+                                        canvas.scale(scale, scale)
+                                        webView.draw(canvas)
+                                        EducationDrawingRasterizer.encodeVisiblePng(bitmap, background)
+                                    } finally {
+                                        bitmap.recycle()
+                                    }
+                                    continuation.resume(png)
+                                } catch (failure: Throwable) {
+                                    continuation.resumeWithException(failure)
+                                }
+                            }
+                        },
+                    )
+                } catch (failure: Throwable) {
+                    continuation.resumeWithException(failure)
+                }
+            }
+        }
+    }
