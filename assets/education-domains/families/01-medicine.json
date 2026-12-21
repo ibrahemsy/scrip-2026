@@ -1,0 +1,577 @@
+{
+  "familyId": "01-medicine",
+  "titleAr": "الطب البشري",
+  "titleEn": "Medicine",
+  "domains": [
+    {
+      "id": "01-001",
+      "title": "anatomy",
+      "familyId": "01-medicine",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of anatomy.",
+        "Apply anatomy concepts to a guided case.",
+        "Evaluate a practical task involving anatomy."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of anatomy.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in anatomy.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in anatomy.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in anatomy.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to anatomy.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in anatomy.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for anatomy.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects anatomy.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "01-002",
+      "title": "physiology",
+      "familyId": "01-medicine",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of physiology.",
+        "Apply physiology concepts to a guided case.",
+        "Evaluate a practical task involving physiology."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of physiology.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in physiology.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in physiology.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in physiology.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to physiology.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in physiology.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for physiology.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects physiology.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "01-003",
+      "title": "pathology",
+      "familyId": "01-medicine",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of pathology.",
+        "Apply pathology concepts to a guided case.",
+        "Evaluate a practical task involving pathology."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of pathology.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in pathology.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in pathology.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in pathology.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to pathology.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in pathology.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for pathology.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects pathology.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "01-004",
+      "title": "clinical reasoning",
+      "familyId": "01-medicine",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of clinical reasoning.",
+        "Apply clinical reasoning concepts to a guided case.",
+        "Evaluate a practical task involving clinical reasoning."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of clinical reasoning.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in clinical reasoning.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in clinical reasoning.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in clinical reasoning.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to clinical reasoning.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in clinical reasoning.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for clinical reasoning.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects clinical reasoning.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "01-005",
+      "title": "medical imaging",
+      "familyId": "01-medicine",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of medical imaging.",
+        "Apply medical imaging concepts to a guided case.",
+        "Evaluate a practical task involving medical imaging."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of medical imaging.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in medical imaging.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in medical imaging.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in medical imaging.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to medical imaging.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in medical imaging.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for medical imaging.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects medical imaging.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    }
+  ]
+}
