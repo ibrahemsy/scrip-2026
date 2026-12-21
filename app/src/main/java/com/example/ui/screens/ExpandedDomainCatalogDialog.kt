@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -126,7 +128,7 @@ fun ExpandedDomainCatalogDialog(
                             }
                         }
                         Divider(Modifier.fillMaxHeight().width(1.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                        Column(Modifier.weight(1.15f).fillMaxHeight()) {
+                        Column(Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                             if (selected == null) {
                                 Text("اختر مجالاً لعرض تفاصيله.")
                             } else {
