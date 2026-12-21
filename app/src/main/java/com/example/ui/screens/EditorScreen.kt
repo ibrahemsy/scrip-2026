@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -576,11 +575,11 @@ fun EditorScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxWidth().height(260.dp),
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                itemsIndexed(orderedLayers, key = { _, element -> element.id }) { layerIndex, element ->
+                                orderedLayers.forEachIndexed { layerIndex, element ->
                                     val selected = element.id == selectedElementId
                                     val layerTitle = when (element.type) {
                                         ElementType.TEXT -> element.text.ifBlank { "نص بدون محتوى" }
