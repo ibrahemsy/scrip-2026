@@ -1,5 +1,5 @@
 name: Generate 100k educational domain universe (verified shards)
-run-name: Generate 100k domains and 200k SVG drawings — ${{ github.sha }}
+run-name: Generate 100k domains and 300k SVG drawings — ${{ github.sha }}
 
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate and verify 100,000 domains and 200,000 drawings
+    name: Generate and verify 100,000 domains and 300,000 drawings
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -47,13 +47,13 @@ jobs:
           root = Path("build/domain-universe")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
           assert manifest["generatedDomains"] == 100000, manifest
-          assert manifest["generatedDrawings"] == 200000, manifest
+          assert manifest["generatedDrawings"] == 300000, manifest
           assert manifest["shardCount"] == 100, manifest
           assert manifest["baseSpecialtyCount"] == 200, manifest
           assert manifest["visualizationProfileCount"] == 20, manifest
           assert len(list(root.glob("domains-*.zip"))) == 100
           lines = (root / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()
-          assert len(lines) == 200000, len(lines)
+          assert len(lines) == 300000, len(lines)
           seen = set()
           profile_ids = set()
           for line in lines:
@@ -69,7 +69,7 @@ jobs:
                   assert archive.testzip() is None, path
                   names = archive.namelist()
                   domain_files = [name for name in names if name.endswith("domain.json")]
-                  assert sum(name.endswith(".svg") for name in names) == len(domain_files) * 2
+                  assert sum(name.endswith(".svg") for name in names) == len(domain_files) * 3
                   for name in domain_files:
                       record = json.loads(archive.read(name).decode("utf-8"))
                       assert record["domainKind"] == "composite-learning-track"
@@ -78,13 +78,13 @@ jobs:
                       assert record["visualizationProfileId"] in profile_ids
                       domain_records += 1
           assert domain_records == 100000, domain_records
-          print("Verified 100,000 composite learning tracks, 200,000 SVG drawings, and 20 specialty-specific visual profiles across 100 valid shards.")
+          print("Verified 100,000 composite learning tracks, 300,000 SVG drawings, and 20 specialty-specific visual profiles across 100 valid shards.")
           PY
 
       - name: Upload domain universe
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-100k-domains-200k-drawings
+          name: scrip-2026-100k-domains-300k-drawings
           path: build/domain-universe/
           if-no-files-found: error
           retention-days: 30
