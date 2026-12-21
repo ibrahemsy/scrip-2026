@@ -1,0 +1,577 @@
+{
+  "familyId": "02-dentistry",
+  "titleAr": "طب الأسنان",
+  "titleEn": "Dentistry",
+  "domains": [
+    {
+      "id": "02-001",
+      "title": "oral anatomy",
+      "familyId": "02-dentistry",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of oral anatomy.",
+        "Apply oral anatomy concepts to a guided case.",
+        "Evaluate a practical task involving oral anatomy."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of oral anatomy.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in oral anatomy.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in oral anatomy.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in oral anatomy.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to oral anatomy.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in oral anatomy.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for oral anatomy.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects oral anatomy.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "02-002",
+      "title": "restorative dentistry",
+      "familyId": "02-dentistry",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of restorative dentistry.",
+        "Apply restorative dentistry concepts to a guided case.",
+        "Evaluate a practical task involving restorative dentistry."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of restorative dentistry.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in restorative dentistry.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in restorative dentistry.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in restorative dentistry.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to restorative dentistry.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in restorative dentistry.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for restorative dentistry.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects restorative dentistry.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "02-003",
+      "title": "periodontology",
+      "familyId": "02-dentistry",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of periodontology.",
+        "Apply periodontology concepts to a guided case.",
+        "Evaluate a practical task involving periodontology."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of periodontology.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in periodontology.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in periodontology.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in periodontology.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to periodontology.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in periodontology.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for periodontology.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects periodontology.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "02-004",
+      "title": "orthodontics",
+      "familyId": "02-dentistry",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of orthodontics.",
+        "Apply orthodontics concepts to a guided case.",
+        "Evaluate a practical task involving orthodontics."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of orthodontics.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in orthodontics.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in orthodontics.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in orthodontics.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to orthodontics.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in orthodontics.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for orthodontics.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects orthodontics.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    },
+    {
+      "id": "02-005",
+      "title": "dental radiology",
+      "familyId": "02-dentistry",
+      "levelBands": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "learningObjectives": [
+        "Explain core principles of dental radiology.",
+        "Apply dental radiology concepts to a guided case.",
+        "Evaluate a practical task involving dental radiology."
+      ],
+      "visualAssets": [
+        {
+          "type": "diagram",
+          "purpose": "Explain the structure or workflow of dental radiology.",
+          "style": "clean educational vector",
+          "labels": true
+        },
+        {
+          "type": "infographic",
+          "purpose": "Summarize key concepts in dental radiology.",
+          "style": "modular infographic",
+          "labels": true
+        },
+        {
+          "type": "process_flow",
+          "purpose": "Show the main steps used in dental radiology.",
+          "style": "numbered flow",
+          "labels": true
+        },
+        {
+          "type": "comparison_chart",
+          "purpose": "Compare important methods or categories in dental radiology.",
+          "style": "side-by-side comparison",
+          "labels": true
+        }
+      ],
+      "threeDAssets": [
+        {
+          "type": "interactive_model",
+          "purpose": "Explore a representative structure related to dental radiology.",
+          "interaction": [
+            "rotate",
+            "zoom",
+            "select_parts"
+          ]
+        },
+        {
+          "type": "exploded_view",
+          "purpose": "Inspect components and their relationships in dental radiology.",
+          "interaction": [
+            "toggle_layers",
+            "labels"
+          ]
+        }
+      ],
+      "animationPlans": [
+        {
+          "type": "concept_animation",
+          "durationSeconds": 20,
+          "sequence": [
+            "introduce",
+            "demonstrate",
+            "summarize"
+          ]
+        },
+        {
+          "type": "step_by_step",
+          "durationSeconds": 30,
+          "sequence": [
+            "prepare",
+            "execute",
+            "verify"
+          ]
+        }
+      ],
+      "simulationScenarios": [
+        {
+          "type": "guided_scenario",
+          "purpose": "Practice a safe, simplified scenario for dental radiology.",
+          "controls": [
+            "start",
+            "pause",
+            "reset"
+          ],
+          "feedback": "formative"
+        },
+        {
+          "type": "parameter_exploration",
+          "purpose": "Explore how changing key parameters affects dental radiology.",
+          "controls": [
+            "adjust_parameters",
+            "compare_results"
+          ],
+          "feedback": "即时"
+        }
+      ],
+      "assessmentBlueprint": {
+        "formats": [
+          "multiple_choice",
+          "short_answer",
+          "practical_task"
+        ],
+        "rubric": [
+          "accuracy",
+          "reasoning",
+          "application"
+        ]
+      },
+      "safetyReviewRequired": true
+    }
+  ]
+}
