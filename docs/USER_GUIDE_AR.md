@@ -343,9 +343,10 @@
 تدعم مكتبة المجالات استيراد فهرس موسوعة المسارات المركبة محلياً والبحث فيه دون اتصال.
 
 **الحصول على ملف الفهرس**
-1. افتح صفحة البناء [Generate 100k domains and 300k SVG drawings](https://github.com/ibrahemsy/scrip-2026/actions/runs/50837975894) ونزّل Artifact باسم `scrip-2026-100k-domains-300k-drawings`.
-2. فك ضغط ملف Artifact الخارجي على الجهاز.
-3. اختر الملف `domain-catalog.jsonl` الموجود في المجلد الرئيسي للحزمة. لا تختَر `domain-index.jsonl`؛ فهذا الأخير يحتوي سجلاً لكل رسم وليس سجلاً لكل مسار.
+1. افتح صفحة [سير توليد موسوعة المجالات](https://github.com/ibrahemsy/scrip-2026/actions/workflows/domain-universe.yml) وافتح أحدث تشغيل ناجح.
+2. نزّل Artifact الصغير باسم `scrip-2026-domain-catalog-100k`؛ وهو يحتوي ملف `domain-catalog.jsonl` وحده. لا تحتاج لتنزيل أرشيف الوسائط الكبير كي تستخدم البحث داخل التطبيق.
+3. فك ضغط Artifact الصغير واختر ملف `domain-catalog.jsonl`. لا تختَر `domain-index.jsonl`؛ فهذا الأخير يحتوي سجلاً لكل رسم وليس سجلاً لكل مسار.
+4. عند الحاجة إلى ملفات الرسومات نفسها، نزّل Artifact الآخر باسم `scrip-2026-100k-domains-300k-drawings` الذي يحتوي الحزم المئة.
 
 **الاستيراد داخل التطبيق**
 1. افتح زر الكتاب ثم نافذة **مكتبة المجالات التعليمية**.
