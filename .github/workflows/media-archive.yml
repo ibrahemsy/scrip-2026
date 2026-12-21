@@ -1,11 +1,13 @@
-name: Generate complete education media archive
+name: Generate expanded education media archive
 
 on:
   push:
     branches: [main]
     paths:
       - "tools/generate_media_archive.py"
+      - "tools/generate_expanded_media_archive.py"
       - "tools/tests/test_generate_media_archive.py"
+      - "tools/tests/test_expanded_media_archive.py"
       - "assets/education-domains/**"
       - ".github/workflows/media-archive.yml"
       - "README.md"
@@ -16,7 +18,7 @@ permissions:
 
 jobs:
   generate:
-    name: Generate and verify expanded 190,005-entry media archive
+    name: Generate and verify 200-domain, 270,005-entry media archive
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -28,19 +30,33 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate source catalog
-        run: python tools/validate_education_domains.py
+      - name: Validate source catalog and expanded domain taxonomy
+        run: |
+          python tools/validate_education_domains.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("assets/education-domains/domain-taxonomy-200.json").read_text(encoding="utf-8"))
+          assert p["domainCount"] == 200
+          assert len(p["domains"]) == 200
+          assert len({x["id"] for x in p["domains"]}) == 200
+          assert len({x["titleAr"] for x in p["domains"]}) == 200
+          assert all(len(x["visualizationPlan"]) == 10 for x in p["domains"])
+          print("Validated 200 unique educational domains and 2,000 visualization-plan entries.")
+          PY
 
-      - name: Test media archive generator
-        run: python -m unittest tools.tests.test_generate_media_archive -v
+      - name: Test media archive generators
+        run: |
+          python -m unittest tools.tests.test_generate_media_archive -v
+          python -m unittest tools.tests.test_expanded_media_archive -v
 
-      - name: Generate complete media archive
-        run: python tools/generate_media_archive.py --output build/education-media-library.zip
+      - name: Generate complete expanded media archive
+        run: python tools/generate_expanded_media_archive.py --output build/education-media-library.zip
 
-      - name: Verify ZIP integrity and exact full-catalog counts
+      - name: Verify ZIP integrity and exact expanded counts
         shell: bash
         run: |
-          python tools/generate_media_archive.py --output build/education-media-library.zip --verify
+          python tools/generate_expanded_media_archive.py --output build/education-media-library.zip --verify
           python - <<'PY'
           import json
           import zipfile
@@ -50,11 +66,11 @@ jobs:
               assert manifest["tracks"] == 10000, manifest
               assert manifest["mediaFiles"] == {
                   "animations": 30000,
-                  "drawings": 80000,
+                  "drawings": 160000,
                   "models3d": 30000,
                   "simulations": 30000,
               }, manifest
-              assert manifest["totalMediaFiles"] == 170000, manifest
+              assert manifest["totalMediaFiles"] == 250000, manifest
               assert manifest["supportFiles"] == {
                   "catalogIndexJson": 1,
                   "catalogViewerHtml": 1,
@@ -64,18 +80,18 @@ jobs:
                   "trackMetadataJson": 10000,
               }, manifest
               assert manifest["totalSupportFiles"] == 20004, manifest
-              assert manifest["totalArchiveEntries"] == 190005, manifest
-              assert len(archive.namelist()) == 190005
-          print("Verified: 10,000 tracks, 170,000 media assets and 20,004 support files.")
+              assert manifest["totalArchiveEntries"] == 270005, manifest
+              assert len(archive.namelist()) == 270005
+          print("Verified: 10,000 tracks, 200,000 SVG drawings, 50,000 other media assets, 20,004 support files.")
           PY
 
       - name: Write SHA-256 checksum
         run: sha256sum build/education-media-library.zip > build/education-media-library.zip.sha256
 
-      - name: Upload complete media archive
+      - name: Upload expanded education media archive
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-complete-education-media-library
+          name: scrip-2026-expanded-200-domain-media-library
           path: |
             build/education-media-library.zip
             build/education-media-library.zip.sha256
