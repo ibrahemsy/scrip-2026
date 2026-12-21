@@ -8,6 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -67,6 +68,24 @@ class EducationDomainDrawingRepositoryTest {
             rejected = true
         }
         assertTrue(rejected)
+    }
+
+    @Test
+    fun readsOnlyRequestedTrackFromCachedShardFile() {
+        val bytes = makeShard(1, "DOM-000001")
+        val cached = File.createTempFile("scrip-domain-shard", ".zip")
+        try {
+            cached.writeBytes(bytes)
+            val drawings = EducationDomainDrawingRepository.readDrawingsFromFile(
+                cached,
+                "DOM-000001",
+                expectedShard = 1,
+            )
+            assertEquals(setOf(1, 2, 3), drawings.keys)
+            assertTrue(drawings.values.all { it.contains("DOM-000001") })
+        } finally {
+            cached.delete()
+        }
     }
 
     @Test
