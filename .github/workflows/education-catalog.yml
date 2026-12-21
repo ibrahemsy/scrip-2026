@@ -29,5 +29,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check validator syntax
+        run: python -m py_compile tools/validate_education_domains.py
+
       - name: Validate JSON, schema, identifiers and specification counts
-        run: python tools/validate_education_domains.py
+        shell: bash
+        run: |
+          set -o pipefail
+          python tools/validate_education_domains.py 2>&1 | tee education-catalog-validation.log
+
+      - name: Preserve validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: education-catalog-validation-report
+          path: education-catalog-validation.log
+          if-no-files-found: ignore
+          retention-days: 7
