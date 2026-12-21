@@ -1,0 +1,94 @@
+package com.example.education
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class EducationDomainDrawingRepositoryTest {
+    private fun makeShard(
+        shard: Int,
+        domainId: String,
+        svgOverride: Map<Int, String> = emptyMap(),
+    ): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            for (variant in 1..EducationDomainDrawingRepository.DRAWING_COUNT) {
+                val svg = svgOverride[variant]
+                    ?: """<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" aria-label="$domainId"><text>$domainId - $variant</text></svg>"""
+                zip.putNextEntry(
+                    ZipEntry("domains/$domainId/drawings/$domainId-abcdef123456-$variant.svg"),
+                )
+                zip.write(svg.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            zip.putNextEntry(ZipEntry("shard-manifest.json"))
+            zip.write(
+                """{"shard":$shard,"domains":1,"drawings":3}""".toByteArray(Charsets.UTF_8),
+            )
+            zip.closeEntry()
+        }
+        return bytes.toByteArray()
+    }
+
+    @Test
+    fun readsAllThreeDrawingsForTrackFromItsShard() {
+        val bytes = makeShard(1, "DOM-000001")
+        val drawings = EducationDomainDrawingRepository.readDrawingsFromZip(
+            ByteArrayInputStream(bytes),
+            "DOM-000001",
+            expectedShard = 1,
+        )
+
+        assertEquals(setOf(1, 2, 3), drawings.keys)
+        assertTrue(drawings.values.all { it.contains("DOM-000001") })
+        assertTrue(drawings[3].orEmpty().contains("DOM-000001 - 3"))
+    }
+
+    @Test
+    fun rejectsWrongShardBeforeRendering() {
+        val bytes = makeShard(2, "DOM-001001")
+        var rejected = false
+        try {
+            EducationDomainDrawingRepository.readDrawingsFromZip(
+                ByteArrayInputStream(bytes),
+                "DOM-001001",
+                expectedShard = 1,
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun detectsShardNumberFromManifest() {
+        val bytes = makeShard(37, "DOM-036001")
+        assertEquals(
+            37,
+            EducationDomainDrawingRepository.readShardNumber(ByteArrayInputStream(bytes)),
+        )
+    }
+
+    @Test
+    fun rejectsSvgWithActiveScriptContent() {
+        val unsafe = mapOf(
+            2 to """<svg xmlns="http://www.w3.org/2000/svg" aria-label="DOM-000001"><script>alert(1)</script></svg>""",
+        )
+        val bytes = makeShard(1, "DOM-000001", unsafe)
+        var rejected = false
+        try {
+            EducationDomainDrawingRepository.readDrawingsFromZip(
+                ByteArrayInputStream(bytes),
+                "DOM-000001",
+                expectedShard = 1,
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+}
