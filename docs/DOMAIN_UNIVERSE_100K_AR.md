@@ -60,6 +60,16 @@ python tools/generate_domain_universe.py --output-dir build/domain-universe-smok
 
 كلا الملفين UTF-8 ويدعم القراءة سطراً بسطر لتجنب تحميل البيانات كلها إلى الذاكرة. لا يحتوي الفهرس المختصر على ملفات الوسائط نفسها؛ الملفات الفعلية موزعة في حزم ZIP.
 
+للبحث بعد فك أرشيف GitHub Actions:
+
+```bash
+python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --query "الهندسة الكهربائية" --limit 20
+python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --group G08 --audience university --context laboratory --level advanced
+python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --profile G08 --format json
+```
+
+الخيارات النصية تطابق الكلمات المطلوبة كلها، ويمكن تصفية النتائج بمعرّفات المجموعة والجمهور والسياق والمستوى وملف التوجيه. استخدم `--limit 0` لعرض كل النتائج المطابقة.
+
 ## بيانات نوع السجل
 
 يحمل كل `domain.json` الحقول `domainKind: composite-learning-track` و`isIndependentSpecialty: false` و`taxonomySource` لتوضيح أن السجل مسار تعلم مركب مشتق من التصنيف المرجعي، وليس تخصصاً مستقلاً جديداً. تفرض الاختبارات وجود هذه الحقول حتى لا تختلط أعداد المسارات التعليمية بأعداد التخصصات الحقيقية.
