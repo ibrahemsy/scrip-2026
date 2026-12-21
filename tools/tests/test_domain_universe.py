@@ -38,6 +38,12 @@ class DomainUniverseTests(unittest.TestCase):
             self.assertEqual(39, manifest["generatedDrawings"])
             self.assertEqual(2, manifest["shardCount"])
             self.assertEqual(39, len((output / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()))
+            catalog_lines = (output / "domain-catalog.jsonl").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(13, len(catalog_lines))
+            catalog_records = [json.loads(line) for line in catalog_lines]
+            self.assertEqual(13, len({record["id"] for record in catalog_records}))
+            self.assertTrue(all(record["domainKind"] == "composite-learning-track" for record in catalog_records))
+            self.assertTrue(all(len(record["visualizationExamplesAr"]) >= 6 for record in catalog_records))
             zips = sorted(output.glob("domains-*.zip"))
             self.assertEqual(2, len(zips))
             for path in zips:
