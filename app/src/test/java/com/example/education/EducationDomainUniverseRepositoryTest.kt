@@ -11,7 +11,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.StringReader
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -102,6 +106,32 @@ class EducationDomainUniverseRepositoryTest {
         val english = repository.search("Electrical Engineering laboratory")
         assertEquals(1, english.size)
         assertEquals("DOM-000001", english.first().id)
+    }
+
+    @Test
+    fun importsCompactCatalogueDirectlyFromGitHubArtifactZip() = runBlocking {
+        val second = record(
+            id = "DOM-000002",
+            titleAr = "الهندسة الميكانيكية — طلاب المدارس",
+            titleEn = "Mechanical Engineering — school learners",
+            groupId = "G09",
+        )
+        val jsonl = record().toString() + "\n" + second.toString() + "\n"
+        val bytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("artifact/domain-catalog.jsonl"))
+                zip.write(jsonl.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            output.toByteArray()
+        }
+
+        assertEquals(
+            2,
+            repository.importCatalog(ByteArrayInputStream(bytes), expectedRecords = 2),
+        )
+        assertEquals(2, repository.count())
+        assertEquals("DOM-000001", repository.search("الهندسة الكهربائية").first().id)
     }
 
     @Test
