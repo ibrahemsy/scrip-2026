@@ -82,7 +82,16 @@ class EducationDomainUniverseRepositoryTest {
             )))
 
         val data = record().toString() + "\n" + second.toString() + "\n"
-        assertEquals(2, repository.importCatalog(StringReader(data), expectedRecords = 2))
+        val progress = mutableListOf<Int>()
+        assertEquals(
+            2,
+            repository.importCatalog(
+                StringReader(data),
+                expectedRecords = 2,
+                onProgress = { progress += it },
+            ),
+        )
+        assertEquals(listOf(2), progress)
         assertEquals(2, repository.count())
 
         val arabic = repository.search("الهندسة الكهربائية مخططات الدارات")
