@@ -30,7 +30,7 @@ class DomainUniverseTests(unittest.TestCase):
             self.assertEqual(13, manifest["generatedDomains"])
             self.assertEqual(26, manifest["generatedDrawings"])
             self.assertEqual(2, manifest["shardCount"])
-            self.assertEqual(13, len((output / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual(26, len((output / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()))
             zips = sorted(output.glob("domains-*.zip"))
             self.assertEqual(2, len(zips))
             for path in zips:
