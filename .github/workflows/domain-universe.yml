@@ -49,21 +49,36 @@ jobs:
           assert manifest["generatedDomains"] == 100000, manifest
           assert manifest["generatedDrawings"] == 200000, manifest
           assert manifest["shardCount"] == 100, manifest
+          assert manifest["baseSpecialtyCount"] == 200, manifest
+          assert manifest["visualizationProfileCount"] == 20, manifest
           assert len(list(root.glob("domains-*.zip"))) == 100
           lines = (root / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()
           assert len(lines) == 200000, len(lines)
           seen = set()
+          profile_ids = set()
           for line in lines:
               item = json.loads(line)
-              assert item["domainId"] and item["sha256"]
+              assert item["domainId"] and item["sha256"] and item["visualizationProfileId"]
               seen.add(item["domainId"])
+              profile_ids.add(item["visualizationProfileId"])
           assert len(seen) == 100000
+          assert profile_ids == {f"G{i:02d}" for i in range(1, 21)}, profile_ids
+          domain_records = 0
           for path in root.glob("domains-*.zip"):
               with zipfile.ZipFile(path) as archive:
                   assert archive.testzip() is None, path
                   names = archive.namelist()
-                  assert sum(name.endswith(".svg") for name in names) == sum(name.endswith("domain.json") for name in names) * 2
-          print("Verified 100,000 distinct composite learning domains, 200,000 SVG drawings, 100 shards.")
+                  domain_files = [name for name in names if name.endswith("domain.json")]
+                  assert sum(name.endswith(".svg") for name in names) == len(domain_files) * 2
+                  for name in domain_files:
+                      record = json.loads(archive.read(name).decode("utf-8"))
+                      assert record["domainKind"] == "composite-learning-track"
+                      assert record["isIndependentSpecialty"] is False
+                      assert len(record["visualizationExamplesAr"]) >= 6
+                      assert record["visualizationProfileId"] in profile_ids
+                      domain_records += 1
+          assert domain_records == 100000, domain_records
+          print("Verified 100,000 composite learning tracks, 200,000 SVG drawings, and 20 specialty-specific visual profiles across 100 valid shards.")
           PY
 
       - name: Upload domain universe
