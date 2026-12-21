@@ -1,0 +1,152 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.education.EducationDomainRepository
+import com.example.education.EducationSpecialtyDomain
+import kotlinx.coroutines.CancellationException
+
+@Composable
+fun ExpandedDomainCatalogDialog(
+    repository: EducationDomainRepository,
+    onDismiss: () -> Unit,
+) {
+    var domains by remember { mutableStateOf<List<EducationSpecialtyDomain>>(emptyList()) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(repository) {
+        loading = true
+        try {
+            domains = repository.loadExpandedDomains()
+            selectedId = domains.firstOrNull()?.id
+            error = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = failure.localizedMessage ?: "تعذر تحميل تصنيف المجالات الموسع."
+        } finally {
+            loading = false
+        }
+    }
+
+    val visible = remember(domains, query) {
+        val q = query.trim()
+        if (q.isBlank()) domains else domains.filter {
+            it.titleAr.contains(q, true) ||
+                it.titleEn.contains(q, true) ||
+                it.groupTitleAr.contains(q, true) ||
+                it.groupTitleEn.contains(q, true) ||
+                it.id.contains(q, true) ||
+                it.subdomains.any { sub -> sub.contains(q, true) }
+        }
+    }
+    val selected = domains.firstOrNull { it.id == selectedId }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).widthIn(max = 980.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+        ) {
+            Column(Modifier.fillMaxSize().padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("دليل المجالات التعليمية الموسع", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("200 مجالاً • 20 مجموعة تخصصية • 3 محاور فرعية لكل مجال",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.Close, contentDescription = "إغلاق")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("ابحث باسم المجال أو المجموعة أو المحور الفرعي") },
+                )
+                Spacer(Modifier.height(8.dp))
+                if (loading) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (domains.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(error ?: "لا توجد مجالات متاحة.")
+                    }
+                } else {
+                    Text(visible.size.toString() + " من " + domains.size + " مجال",
+                        style = MaterialTheme.typography.labelMedium)
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            items(visible, key = { it.id }) { domain ->
+                                val active = domain.id == selectedId
+                                Card(
+                                    onClick = { selectedId = domain.id },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                    ),
+                                ) {
+                                    Column(Modifier.padding(9.dp)) {
+                                        Text(domain.titleAr, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                                        Text(domain.groupTitleAr, style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                        Divider(Modifier.fillMaxHeight().width(1.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        Column(Modifier.weight(1.15f).fillMaxHeight()) {
+                            if (selected == null) {
+                                Text("اختر مجالاً لعرض تفاصيله.")
+                            } else {
+                                Text(selected.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(selected.titleEn, style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(6.dp))
+                                Text(selected.groupTitleAr, fontWeight = FontWeight.SemiBold)
+                                Text("المحاور الفرعية", fontWeight = FontWeight.Bold)
+                                selected.subdomains.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+                                Spacer(Modifier.height(8.dp))
+                                Text("أنواع الرسومات المخطط لها", fontWeight = FontWeight.Bold)
+                                selected.visualizationPlan.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+                                Spacer(Modifier.height(8.dp))
+                                Text("هذا الدليل يعرض التصنيف وخطط التمثيل البصري. لا يعني أن كل محور أصبح درساً مكتمل المحتوى أو رسماً علمياً معتمداً.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
