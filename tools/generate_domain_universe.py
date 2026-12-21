@@ -192,13 +192,13 @@ def svg_diagram(domain, variant):
         "reviewStatus": "illustrative-needs-expert-review"
     }, ensure_ascii=False))
     footer = "لوحة خطة إنتاج — ليست رسومات علمية منفذة أو معتمدة" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
-    return f\'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
 <style>text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#203047}}</style>
 <text x="640" y="62" text-anchor="middle" font-size="29" font-weight="700">{title}</text>
 <text x="640" y="105" text-anchor="middle" font-size="21">{subtitle}</text>
 {"".join(shapes)}
-<text x="640" y="685" text-anchor="middle" font-size="16">{footer}</text></svg>\'''.encode("utf-8")
+<text x="640" y="685" text-anchor="middle" font-size="16">{footer}</text></svg>'''.encode("utf-8")
 
 def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = None):
     anchors = load_anchors(taxonomy)
