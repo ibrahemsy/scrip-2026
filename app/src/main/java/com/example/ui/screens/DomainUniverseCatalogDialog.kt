@@ -1,0 +1,221 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.education.EducationDomainUniverseRepository
+import com.example.education.EducationUniverseTrack
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+@Composable
+fun DomainUniverseCatalogDialog(
+    repository: EducationDomainUniverseRepository,
+    onDismiss: () -> Unit,
+) {
+    var totalCount by remember { mutableIntStateOf(0) }
+    var records by remember { mutableStateOf<List<EducationUniverseTrack>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var copied by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+
+    LaunchedEffect(repository) {
+        try {
+            totalCount = repository.count()
+            records = repository.search("", limit = 50)
+            selectedId = records.firstOrNull()?.id
+            error = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = failure.localizedMessage ?: "تعذر فتح فهرس المسارات المحلي."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(query) {
+        delay(250)
+        loading = true
+        try {
+            records = withContext(Dispatchers.IO) {
+                repository.search(query, limit = 50)
+            }
+            if (selectedId !in records.map { it.id }) {
+                selectedId = records.firstOrNull()?.id
+            }
+            copied = false
+            error = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = failure.localizedMessage ?: "تعذر البحث في فهرس المسارات."
+        } finally {
+            loading = false
+        }
+    }
+
+    val selected = records.firstOrNull { it.id == selectedId }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.97f).fillMaxHeight(0.94f).widthIn(max = 1100.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+        ) {
+            Column(Modifier.fillMaxSize().padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("موسوعة المسارات التعليمية", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold)
+                        Text(
+                            "فهرس محلي • ${"%,d".format(totalCount)} مسار • البحث يعمل دون اتصال",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.Close, contentDescription = "إغلاق")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("ابحث بالعربية أو الإنجليزية أو بمعرّف المسار") },
+                    placeholder = { Text("مثال: الهندسة الكهربائية، Electrical Engineering، DOM-000001") },
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${records.size} نتيجة معروضة من أصل ${"%,d".format(totalCount)} مسار؛ اكتب كلمات إضافية لتضييق البحث.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+
+                if (loading && records.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (records.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("لا توجد نتائج مطابقة.")
+                    }
+                } else {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LazyColumn(
+                            modifier = Modifier.weight(0.95f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            items(records, key = { it.id }) { item ->
+                                val active = item.id == selectedId
+                                Card(
+                                    onClick = { selectedId = item.id; copied = false },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                    ),
+                                ) {
+                                    Column(Modifier.padding(9.dp)) {
+                                        Text(item.titleAr, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 2)
+                                        Text(
+                                            item.id + " • " + item.groupTitleAr,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Column(
+                            Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (selected == null) {
+                                Text("اختر مساراً لعرض التفاصيل.")
+                            } else {
+                                Text(selected.titleAr, style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold)
+                                Text(selected.titleEn, style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(selected.id + " • " + selected.anchorId, style = MaterialTheme.typography.labelSmall)
+                                Text("التخصص المرجعي: " + selected.anchorTitleAr, fontWeight = FontWeight.SemiBold)
+                                Text("المجموعة: " + selected.groupTitleAr, style = MaterialTheme.typography.bodySmall)
+                                Text("الجمهور: " + selected.audienceTitleAr, style = MaterialTheme.typography.bodySmall)
+                                Text("السياق: " + selected.contextTitleAr, style = MaterialTheme.typography.bodySmall)
+                                Text("المستوى: " + selected.proficiencyTitleAr, style = MaterialTheme.typography.bodySmall)
+                                Text("المحاور التعليمية", fontWeight = FontWeight.Bold)
+                                selected.learningAxes.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+                                Text("أمثلة الرسومات المقترحة", fontWeight = FontWeight.Bold)
+                                selected.visualizationExamplesAr.forEach {
+                                    Text("• " + it, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text(selected.specialtyScopeNoteAr, color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall)
+                                Button(
+                                    onClick = {
+                                        val card = buildString {
+                                            appendLine("بطاقة مسار تعليمي مركب")
+                                            appendLine("العنوان: ${selected.titleAr}")
+                                            appendLine("English: ${selected.titleEn}")
+                                            appendLine("المعرّف: ${selected.id}")
+                                            appendLine("التخصص المرجعي: ${selected.anchorTitleAr} (${selected.anchorId})")
+                                            appendLine("المجموعة: ${selected.groupTitleAr} (${selected.groupId})")
+                                            appendLine("الجمهور: ${selected.audienceTitleAr} (${selected.audienceId})")
+                                            appendLine("السياق: ${selected.contextTitleAr} (${selected.contextId})")
+                                            appendLine("المستوى: ${selected.proficiencyTitleAr} (${selected.proficiencyId})")
+                                            appendLine("المحاور:")
+                                            selected.learningAxes.forEach { appendLine("- $it") }
+                                            appendLine("أنواع الرسومات المقترحة:")
+                                            selected.visualizationExamplesAr.forEach { appendLine("- $it") }
+                                            appendLine("ملف التوجيه البصري: ${selected.visualizationProfileId}")
+                                            appendLine("تنبيه: هذا مسار تعلم مركب وليس تخصصاً مستقلاً؛ وأمثلة الرسومات خطط إنتاج تحتاج إلى تنفيذ ومراجعة مختصين.")
+                                            appendLine(selected.specialtyScopeNoteAr)
+                                        }
+                                        clipboard.setText(AnnotatedString(card))
+                                        copied = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(if (copied) "تم نسخ بطاقة المسار" else "نسخ بطاقة المسار لإعداد الدرس")
+                                }
+                            }
+                        }
+                    }
+                }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
