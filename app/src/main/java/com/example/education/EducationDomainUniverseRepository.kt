@@ -8,10 +8,12 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.Reader
 import java.util.Locale
+import java.util.zip.ZipInputStream
 
 /**
  * Imports and searches the optional 100k learning-track catalogue.
@@ -67,9 +69,44 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
     ): Int = withContext(Dispatchers.IO) {
         val stream = context.contentResolver.openInputStream(source)
             ?: throw IllegalArgumentException("تعذر فتح ملف الفهرس المحدد.")
-        stream.use {
-            BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { reader ->
-                importCatalog(reader, onProgress = onProgress)
+        stream.use { input ->
+            BufferedInputStream(input).use { buffered ->
+                buffered.mark(4)
+                val signature = ByteArray(4)
+                val signatureLength = buffered.read(signature)
+                buffered.reset()
+                val isZip = signatureLength == 4 &&
+                    signature[0] == 0x50.toByte() &&
+                    signature[1] == 0x4b.toByte() &&
+                    signature[2] == 0x03.toByte() &&
+                    signature[3] == 0x04.toByte()
+
+                if (isZip) {
+                    ZipInputStream(buffered).use { archive ->
+                        var entry = archive.nextEntry
+                        while (entry != null) {
+                            if (!entry.isDirectory &&
+                                entry.name.substringAfterLast('/') == CATALOG_FILE_NAME
+                            ) {
+                                val imported = importCatalog(
+                                    InputStreamReader(archive, Charsets.UTF_8),
+                                    onProgress = onProgress,
+                                )
+                                archive.closeEntry()
+                                return@withContext imported
+                            }
+                            archive.closeEntry()
+                            entry = archive.nextEntry
+                        }
+                    }
+                    throw IllegalArgumentException(
+                        "لم يتم العثور على الملف $CATALOG_FILE_NAME داخل حزمة ZIP."
+                    )
+                } else {
+                    BufferedReader(InputStreamReader(buffered, Charsets.UTF_8)).use { reader ->
+                        importCatalog(reader, onProgress = onProgress)
+                    }
+                }
             }
         }
     }
@@ -303,6 +340,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         private const val TABLE = "domain_catalog"
         private const val MAX_JSON_LINE_CHARS = 256_000
         private const val PROGRESS_INTERVAL = 1_000
+        private const val CATALOG_FILE_NAME = "domain-catalog.jsonl"
         private val ID_PATTERN = Regex("^DOM-[0-9]{6}$")
         private val ANCHOR_ID_PATTERN = Regex("^D[0-9]{3}$")
         private val PROFILE_ID_PATTERN = Regex("^G[0-9]{2}$")
