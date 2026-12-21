@@ -588,7 +588,7 @@ def generate_archive(data_dir: Path, output: Path, family: str | None = None,
             support_counts[kind]+=1
             asset_index_lines.append(json_file_record(member_path,payload,kind))
 
-        asset_index_payload=("\\n".join(asset_index_lines)+"\\n").encode("utf-8")
+        asset_index_payload=("\n".join(asset_index_lines)+"\n").encode("utf-8")
         zip_write(archive,"file-index.jsonl",asset_index_payload)
         support_counts["fileIndexJsonl"]=1
 
