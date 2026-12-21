@@ -1,4 +1,4 @@
-name: Generate 100k educational domain universe
+name: Generate 100k educational domain universe (verified shards)
 
 on:
   push:
