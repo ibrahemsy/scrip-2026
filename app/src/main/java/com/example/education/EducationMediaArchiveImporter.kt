@@ -328,7 +328,7 @@ object EducationMediaArchiveImporter {
         val magic = buffer.int
         val version = buffer.int
         val declaredSize = buffer.int.toLong() and 0xFFFF_FFFFL
-        require(magic == 0x46546C67 && version == 2 && declaredSize == actualSize) {
+        require(actualSize >= 28L && magic == 0x46546C67 && version == 2 && declaredSize == actualSize) {
             "The GLB file has an invalid glTF 2.0 header: $path"
         }
     }
