@@ -50,6 +50,7 @@ class DomainUniverseTests(unittest.TestCase):
             for path in zips:
                 with zipfile.ZipFile(path) as archive:
                     names = archive.namelist()
+                    self.assertEqual("shard-manifest.json", names[0])
                     svg = [name for name in names if name.endswith(".svg")]
                     metadata = [name for name in names if name.endswith("domain.json")]
                     self.assertEqual(len(metadata) * 3, len(svg))
