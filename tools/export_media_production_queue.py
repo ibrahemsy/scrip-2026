@@ -69,7 +69,12 @@ def build_task(
     track_id = str(track["id"])
     family_id = str(family["id"])
     title_ar, title_en = spec_title(spec_type, spec)
-    spec_identifier = str(spec.get("id") or spec.get("type") or f"{spec_type}-{spec_index + 1:02d}")
+    explicit_id = spec.get("id")
+    if explicit_id:
+        spec_identifier = str(explicit_id)
+    else:
+        base_identifier = str(spec.get("type") or spec_type)
+        spec_identifier = f"{base_identifier}-{spec_index + 1:02d}"
     safe_id = safe_component(spec_identifier)
     extension = dict((kind, ext) for _, kind, ext in SPEC_TYPES)[spec_type]
 
