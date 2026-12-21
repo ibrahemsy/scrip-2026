@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.education.EducationDomainFamily
 import com.example.education.EducationDomainRepository
 import com.example.education.EducationDomainTrack
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun EducationDomainsDialog(
@@ -53,6 +54,8 @@ fun EducationDomainsDialog(
             families = catalog.families
             selectedFamilyId = catalog.families.firstOrNull()?.id
             errorMessage = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             errorMessage = error.localizedMessage ?: "تعذر تحميل فهرس المجالات التعليمية."
         } finally {
@@ -69,6 +72,8 @@ fun EducationDomainsDialog(
         try {
             val loaded = repository.loadFamily(familyId)
             if (selectedFamilyId == familyId) tracks = loaded
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             errorMessage = error.localizedMessage ?: "تعذر تحميل مسارات هذا المجال."
         } finally {
@@ -82,7 +87,8 @@ fun EducationDomainsDialog(
         else families.filter {
             it.titleAr.contains(normalizedQuery, ignoreCase = true) ||
                 it.titleEn.contains(normalizedQuery, ignoreCase = true) ||
-                it.id.contains(normalizedQuery, ignoreCase = true)
+                it.id.contains(normalizedQuery, ignoreCase = true) ||
+                it.subjectAreasAr.any { subject -> subject.contains(normalizedQuery, ignoreCase = true) }
         }
     }
     val visibleTracks = remember(tracks, normalizedQuery) {
