@@ -90,7 +90,7 @@ def render_track_page(track: dict[str, Any], paths: dict[str, list[str]]) -> byt
                 ("مشاهد الأنيميشن",paths["animations"]),("المحاكاة التعليمية",paths["simulations"])]
     cards=[]
     for label, items in sections:
-        links="".join('<li><a href="../'+html.escape(p.split("/",2)[-1],quote=True)+'">'+
+        links="".join('<li><a href="'+html.escape(p.split("/",2)[-1],quote=True)+'">'+
                       html.escape(p.rsplit("/",1)[-1])+'</a></li>' for p in items)
         cards.append('<section><h2>'+label+'</h2><ul>'+links+'</ul></section>')
     objectives="".join("<li>"+html.escape(str(x))+"</li>" for x in track.get("learningObjectivesAr",[]))
