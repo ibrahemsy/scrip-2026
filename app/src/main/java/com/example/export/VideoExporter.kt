@@ -33,6 +33,10 @@ private const val MIME_TYPE = MediaFormat.MIMETYPE_VIDEO_AVC
 data class ExportResult(
     val uri: Uri,
     val displayName: String,
+    val hasAudio: Boolean = false,
+    val fileSizeBytes: Long = 0L,
+    val durationMs: Long = 0L,
+    val codecLabel: String = "H.264",
 )
 
 class VideoExporter(private val context: Context) {

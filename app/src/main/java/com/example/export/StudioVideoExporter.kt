@@ -6,11 +6,14 @@ import android.graphics.Color
 import android.graphics.PorterDuff
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.StatFs
 import android.provider.MediaStore
 import android.util.Log
 import com.example.drawing.StudioRenderer
@@ -18,35 +21,147 @@ import com.example.model.ExportResolution
 import com.example.model.StudioProject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.ensureActive
 
 private const val TAG = "StudioVideoExporter"
-private const val MIME_TYPE = MediaFormat.MIMETYPE_VIDEO_AVC
-private const val VIDEO_FPS = 24
+private const val DEFAULT_VIDEO_FPS = 24
+private const val MIN_FREE_HEADROOM_BYTES = 25L * 1024L * 1024L
+
+data class ExportCapabilities(
+    val supportsH264: Boolean,
+    val supportsHevc: Boolean,
+    val maxWidth: Int,
+    val maxHeight: Int,
+    val freeStorageBytes: Long,
+) {
+    val supports1080p: Boolean get() = maxOf(maxWidth, maxHeight) >= 1920
+    val supports1440p: Boolean get() = maxOf(maxWidth, maxHeight) >= 2560
+    val freeStorageMb: Long get() = freeStorageBytes / (1024L * 1024L)
+}
+
+data class ExportVerificationReport(
+    val isValid: Boolean,
+    val hasVideoTrack: Boolean,
+    val hasAudioTrack: Boolean,
+    val durationMs: Long,
+    val fileSizeBytes: Long,
+)
 
 class StudioVideoExporter(private val context: Context) {
+
+    fun inspectCapabilities(): ExportCapabilities {
+        val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+        var hasAvc = false
+        var hasHevc = false
+        var maxW = 1280
+        var maxH = 720
+        for (info in list.codecInfos) {
+            if (!info.isEncoder) continue
+            for (type in info.supportedTypes) {
+                if (type.equals(MediaFormat.MIMETYPE_VIDEO_AVC, ignoreCase = true)) {
+                    hasAvc = true
+                    try {
+                        val caps = info.getCapabilitiesForType(type).videoCapabilities
+                        if (caps != null) {
+                            maxW = maxOf(maxW, caps.supportedWidths.upper)
+                            maxH = maxOf(maxH, caps.supportedHeights.upper)
+                        }
+                    } catch (_: Exception) {}
+                } else if (type.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)) {
+                    hasHevc = true
+                }
+            }
+        }
+        val freeBytes = try {
+            val stat = StatFs(context.cacheDir.absolutePath)
+            stat.availableBytes
+        } catch (_: Exception) {
+            Long.MAX_VALUE
+        }
+        return ExportCapabilities(
+            supportsH264 = hasAvc,
+            supportsHevc = hasHevc,
+            maxWidth = maxW,
+            maxHeight = maxH,
+            freeStorageBytes = freeBytes,
+        )
+    }
+
+    fun verifyExportedMp4(file: File): ExportVerificationReport {
+        if (!file.exists() || file.length() < 512L) {
+            return ExportVerificationReport(false, false, false, 0L, file.length())
+        }
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            var hasVideo = false
+            var hasAudio = false
+            var durationUs = 0L
+            for (i in 0 until extractor.trackCount) {
+                val fmt = extractor.getTrackFormat(i)
+                val mime = fmt.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/")) hasVideo = true
+                if (mime.startsWith("audio/")) hasAudio = true
+                if (fmt.containsKey(MediaFormat.KEY_DURATION)) {
+                    durationUs = maxOf(durationUs, fmt.getLong(MediaFormat.KEY_DURATION))
+                }
+            }
+            ExportVerificationReport(
+                isValid = hasVideo && file.length() > 1024L,
+                hasVideoTrack = hasVideo,
+                hasAudioTrack = hasAudio,
+                durationMs = durationUs / 1000L,
+                fileSizeBytes = file.length(),
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "MP4 validation failed", e)
+            ExportVerificationReport(false, false, false, 0L, file.length())
+        } finally {
+            try { extractor.release() } catch (_: Exception) {}
+        }
+    }
 
     suspend fun exportProject(
         project: StudioProject,
         resolution: ExportResolution = ExportResolution.HD_720P,
+        fps: Int = DEFAULT_VIDEO_FPS,
+        preferHevc: Boolean = false,
         onProgress: (progress: Float, sceneIndex: Int, totalScenes: Int) -> Unit,
     ): ExportResult = withContext(Dispatchers.Default) {
         if (project.scenes.isEmpty()) {
             throw IllegalArgumentException("لا توجد مشاهد للتصدير.")
         }
 
-        val width = if (resolution == ExportResolution.FHD_1080P) project.aspectRatio.width1080 else project.aspectRatio.width720
-        val height = if (resolution == ExportResolution.FHD_1080P) project.aspectRatio.height1080 else project.aspectRatio.height720
-        val bitrate = if (resolution == ExportResolution.FHD_1080P) 5_500_000 else 3_200_000
+        val safeFps = fps.coerceIn(24, 30)
+        val caps = inspectCapabilities()
+        if (caps.freeStorageBytes < MIN_FREE_HEADROOM_BYTES) {
+            throw IllegalStateException("المساحة التخزينية المتاحة غير كافية للتصدير (${caps.freeStorageMb} ميجابايت).")
+        }
+
+        val useHevc = preferHevc && caps.supportsHevc
+        val mimeType = if (useHevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+        val codecLabel = if (useHevc) "H.265 (HEVC)" else "H.264 (AVC)"
+
+        val effectiveRes = if (resolution == ExportResolution.FHD_1080P && !caps.supports1080p) {
+            ExportResolution.HD_720P
+        } else {
+            resolution
+        }
+
+        val width = if (effectiveRes == ExportResolution.FHD_1080P) project.aspectRatio.width1080 else project.aspectRatio.width720
+        val height = if (effectiveRes == ExportResolution.FHD_1080P) project.aspectRatio.height1080 else project.aspectRatio.height720
+        val bitrate = if (effectiveRes == ExportResolution.FHD_1080P) 5_500_000 else 3_200_000
 
         val renderer = StudioRenderer(context)
         val safeName = project.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifBlank { "academiyat_video" }.take(38)
-        val displayName = "${safeName}_${resolution.id}_${System.currentTimeMillis() / 1000}.mp4"
-        val tempFile = File(context.cacheDir, displayName)
+        val stamp = System.currentTimeMillis() / 1000
+        val displayName = "${safeName}_${effectiveRes.id}_${stamp}.mp4"
+        val videoOnlyFile = File(context.cacheDir, "vonly_${stamp}.mp4")
+        val finalMuxedFile = File(context.cacheDir, displayName)
 
         var encoderRef: MediaCodec? = null
         var muxerRef: MediaMuxer? = null
@@ -54,24 +169,24 @@ class StudioVideoExporter(private val context: Context) {
         var trackIndex = -1
 
         try {
-            val format = MediaFormat.createVideoFormat(MIME_TYPE, width, height).apply {
+            val format = MediaFormat.createVideoFormat(mimeType, width, height).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-                setInteger(MediaFormat.KEY_FRAME_RATE, VIDEO_FPS)
+                setInteger(MediaFormat.KEY_FRAME_RATE, safeFps)
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             }
 
-            val activeEncoder = MediaCodec.createEncoderByType(MIME_TYPE)
+            val activeEncoder = MediaCodec.createEncoderByType(mimeType)
             encoderRef = activeEncoder
             activeEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val inputSurface = activeEncoder.createInputSurface()
             activeEncoder.start()
 
-            val activeMuxer = MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val activeMuxer = MediaMuxer(videoOnlyFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxerRef = activeMuxer
             val bufferInfo = MediaCodec.BufferInfo()
 
-            val totalFrames = project.scenes.sumOf { (it.durationSec.coerceIn(2f, 30f) * VIDEO_FPS).toInt() }
+            val totalFrames = project.scenes.sumOf { (it.durationSec.coerceIn(2f, 60f) * safeFps).toInt() }
             var globalFrame = 0
 
             fun drain(endOfStream: Boolean) {
@@ -103,10 +218,10 @@ class StudioVideoExporter(private val context: Context) {
             }
 
             for ((sceneIdx, scene) in project.scenes.withIndex()) {
-                val sceneFrames = (scene.durationSec.coerceIn(2f, 30f) * VIDEO_FPS).toInt().coerceAtLeast(1)
+                val sceneFrames = (scene.durationSec.coerceIn(2f, 60f) * safeFps).toInt().coerceAtLeast(1)
                 for (f in 0 until sceneFrames) {
                     coroutineContext.ensureActive()
-                    val tSec = f.toFloat() / VIDEO_FPS
+                    val tSec = f.toFloat() / safeFps
                     val canvas = inputSurface.lockCanvas(null)
                     try {
                         canvas.drawColor(Color.WHITE, PorterDuff.Mode.SRC)
@@ -131,7 +246,9 @@ class StudioVideoExporter(private val context: Context) {
                     drain(false)
                     globalFrame++
                     if (globalFrame % 4 == 0 || globalFrame == totalFrames) {
-                        onProgress(globalFrame.toFloat() / totalFrames.coerceAtLeast(1), sceneIdx, project.scenes.size)
+                        // Video encoding occupies 0..85%, audio muxing 85..100%
+                        val p = (globalFrame.toFloat() / totalFrames.coerceAtLeast(1)) * 0.85f
+                        onProgress(p, sceneIdx, project.scenes.size)
                     }
                 }
             }
@@ -148,15 +265,46 @@ class StudioVideoExporter(private val context: Context) {
             activeEncoder.release()
             encoderRef = null
 
-            val uri = saveToGallery(tempFile, displayName)
-            tempFile.delete()
-            ExportResult(uri = uri, displayName = displayName)
+            // Real audio track mixing & AAC muxing step
+            coroutineContext.ensureActive()
+            onProgress(0.88f, project.scenes.lastIndex, project.scenes.size)
+            val mixedPcm = StudioAudioMixer.mixProjectAudioToPcm(project)
+            val audioMuxed = if (mixedPcm != null && mixedPcm.isNotEmpty()) {
+                onProgress(0.92f, project.scenes.lastIndex, project.scenes.size)
+                StudioAudioMixer.muxVideoWithPcmAudio(videoOnlyFile, mixedPcm, finalMuxedFile)
+            } else {
+                false
+            }
+
+            val outputFile = if (audioMuxed && finalMuxedFile.exists()) finalMuxedFile else videoOnlyFile
+            onProgress(0.97f, project.scenes.lastIndex, project.scenes.size)
+
+            val report = verifyExportedMp4(outputFile)
+            if (!report.isValid) {
+                throw IllegalStateException("فشل التحقق من سلامة ملف الفيديو المصدر.")
+            }
+
+            val uri = saveToGallery(outputFile, displayName)
+            videoOnlyFile.delete()
+            finalMuxedFile.delete()
+            onProgress(1f, project.scenes.lastIndex, project.scenes.size)
+
+            ExportResult(
+                uri = uri,
+                displayName = displayName,
+                hasAudio = report.hasAudioTrack,
+                fileSizeBytes = report.fileSizeBytes,
+                durationMs = report.durationMs,
+                codecLabel = codecLabel,
+            )
         } catch (e: CancellationException) {
-            tempFile.delete()
+            videoOnlyFile.delete()
+            finalMuxedFile.delete()
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "MP4 export failed", e)
-            tempFile.delete()
+            videoOnlyFile.delete()
+            finalMuxedFile.delete()
             throw e
         } finally {
             try { encoderRef?.stop() } catch (_: Exception) {}

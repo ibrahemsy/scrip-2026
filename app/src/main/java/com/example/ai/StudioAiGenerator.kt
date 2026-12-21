@@ -75,6 +75,26 @@ class StudioAiGenerator {
         properties = mapOf(
             "projectTitle" to Schema.string(description = "Short compelling video title"),
             "summary" to Schema.string(description = "One-sentence lesson summary"),
+            "references" to Schema.array(
+                description = "Authoritative scientific/educational references",
+                items = Schema.obj(
+                    properties = mapOf(
+                        "title" to Schema.string(),
+                        "authorOrSource" to Schema.string(),
+                    )
+                )
+            ),
+            "quiz" to Schema.array(
+                description = "2 to 3 multiple-choice questions to verify understanding",
+                items = Schema.obj(
+                    properties = mapOf(
+                        "question" to Schema.string(),
+                        "options" to Schema.array(items = Schema.string()),
+                        "correctIndex" to Schema.integer(description = "0-based index"),
+                        "explanation" to Schema.string(),
+                    )
+                )
+            ),
             "scenes" to Schema.array(
                 description = "Ordered whiteboard animation scenes",
                 items = Schema.obj(
@@ -105,7 +125,8 @@ class StudioAiGenerator {
                     optionalProperties = listOf("customStrokes", "zoomEffect"),
                 )
             )
-        )
+        ),
+        optionalProperties = listOf("references", "quiz"),
     )
 
     private fun buildConfig(level: ThinkingLevel) = generationConfig {
@@ -128,6 +149,32 @@ class StudioAiGenerator {
             modelName = "gemini-3.5-flash-lite",
             generationConfig = buildConfig(ThinkingLevel.MINIMAL),
             systemInstruction = systemPrompt,
+        )
+    }
+
+    private val explainerPrimary: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = generationConfig {
+                maxOutputTokens = 1200
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+            },
+            systemInstruction = content {
+                text("You are an expert multidisciplinary educator for Academiyat Studio. Explain clearly in the requested language with concrete steps, formulas if relevant, and safety caveats for medical/repair topics.")
+            },
+        )
+    }
+
+    private val explainerFallback: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = generationConfig {
+                maxOutputTokens = 1200
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
+            },
+            systemInstruction = content {
+                text("You are an expert multidisciplinary educator for Academiyat Studio. Explain clearly in the requested language with concrete steps, formulas if relevant, and safety caveats for medical/repair topics.")
+            },
         )
     }
 
@@ -156,9 +203,32 @@ class StudioAiGenerator {
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
     }
 
+    suspend fun explainConcept(
+        topic: String,
+        domain: com.example.model.StudioDomain,
+        levelAr: String,
+        language: AppLanguage,
+    ): String {
+        val prompt = """
+            Language: ${language.label}
+            Domain: ${domain.labelEn} (${domain.labelAr})
+            Depth Level: $levelAr
+            Explain concisely: $topic
+        """.trimIndent()
+        return try {
+            withTimeout(PRIMARY_TIMEOUT_MS) { explainerPrimary.generateContent(prompt).text.orEmpty() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e !is TimeoutCancellationException && !isTransientFailure(e)) throw e
+            withTimeout(FALLBACK_TIMEOUT_MS) { explainerFallback.generateContent(prompt).text.orEmpty() }
+        }
+    }
+
     suspend fun generateStudioProject(
         sourceText: String,
         targetScenes: Int,
+        domain: com.example.model.StudioDomain = com.example.model.StudioDomain.GENERAL,
         language: AppLanguage,
         aspectRatio: AspectRatioPreset,
         boardTheme: BoardTheme,
@@ -170,7 +240,11 @@ class StudioAiGenerator {
         val count = targetScenes.coerceIn(2, 8)
         val prompt = buildString {
             appendLine("Language: ${language.label} (${language.code})")
-            appendLine("Generate exactly $count educational whiteboard scenes for this topic/script:")
+            appendLine("Domain Specialty: ${domain.labelEn} (${domain.labelAr})")
+            if (domain.safetyDisclaimerAr.isNotBlank()) {
+                appendLine("Include appropriate scientific/safety accuracy wording.")
+            }
+            appendLine("Generate exactly $count educational whiteboard scenes, plus 2-3 quiz questions and 1-2 scientific references, for this topic/script:")
             appendLine(sourceText.trim())
         }
 
@@ -188,7 +262,7 @@ class StudioAiGenerator {
                     val now = System.currentTimeMillis()
                     if (now - lastEmit > 160L) {
                         lastEmit = now
-                        onStatus("جاري بناء الطبقات والرسومات والخط الزمني...", "${sb.length} حرف")
+                        onStatus("جاري بناء الطبقات والرسومات والاختبار...", "${sb.length} حرف")
                     }
                 }
             }
@@ -214,8 +288,8 @@ class StudioAiGenerator {
                 }
             }.take(3)
             val accent = SketchAccent.fromId(obj.optString("accent", "navy"))
-            val sketchRaw = obj.optString("sketchId", "lightbulb")
-            val sketchId = if (SketchLibrary.contains(sketchRaw)) sketchRaw else "lightbulb"
+            val sketchRaw = obj.optString("sketchId", domain.defaultSketchId)
+            val sketchId = if (SketchLibrary.contains(sketchRaw)) sketchRaw else domain.defaultSketchId
 
             val customArr = obj.optJSONArray("customStrokes")
             val customStrokes = buildList {
@@ -248,12 +322,55 @@ class StudioAiGenerator {
                 durationSec = obj.optInt("durationSeconds", 8).coerceIn(5, 14).toFloat(),
                 customStrokes = customStrokes,
                 zoomEffect = obj.optBoolean("zoomEffect", idx % 2 == 0),
+                aspectRatio = aspectRatio,
             )
+        }
+
+        val refsArr = root.optJSONArray("references")
+        val references = buildList {
+            if (refsArr != null) {
+                for (i in 0 until refsArr.length()) {
+                    val r = refsArr.optJSONObject(i) ?: continue
+                    val rt = r.optString("title").trim()
+                    if (rt.isNotEmpty()) {
+                        add(
+                            com.example.model.ScientificReference(
+                                title = rt,
+                                authorOrSource = r.optString("authorOrSource", "مرجع تعليمي").trim(),
+                                accuracyTag = com.example.model.SimulationAccuracyTag.ILLUSTRATIVE,
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        val quizArr = root.optJSONArray("quiz")
+        val quizQuestions = buildList {
+            if (quizArr != null) {
+                for (i in 0 until quizArr.length()) {
+                    val q = quizArr.optJSONObject(i) ?: continue
+                    val qText = q.optString("question").trim()
+                    val optsArr = q.optJSONArray("options") ?: continue
+                    val opts = (0 until optsArr.length()).map { optsArr.optString(it).trim() }.filter { it.isNotEmpty() }
+                    if (qText.isNotEmpty() && opts.size >= 2) {
+                        add(
+                            com.example.model.QuizQuestion(
+                                question = qText,
+                                options = opts,
+                                correctIndex = q.optInt("correctIndex", 0).coerceIn(0, opts.lastIndex),
+                                explanation = q.optString("explanation", "").trim(),
+                            )
+                        )
+                    }
+                }
+            }
         }
 
         return StudioProject(
             title = title,
             description = summary,
+            domain = domain,
             language = language,
             aspectRatio = aspectRatio,
             boardTheme = boardTheme,
@@ -261,6 +378,8 @@ class StudioAiGenerator {
             handStyle = handStyle,
             enableVoice = enableVoice,
             scenes = scenes,
+            references = references,
+            quizQuestions = quizQuestions,
         )
     }
 
@@ -292,6 +411,7 @@ class StudioAiGenerator {
                     accent = accents[idx % accents.size],
                     durationSec = (chunk.length / 16f + 5f).coerceIn(5f, 12f),
                     zoomEffect = idx % 2 == 0,
+                    aspectRatio = aspectRatio,
                 )
             }
             return StudioProject(

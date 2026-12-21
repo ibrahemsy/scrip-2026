@@ -4,6 +4,7 @@ data class StudioTemplate(
     val id: String,
     val title: String,
     val category: String,
+    val domain: StudioDomain,
     val sketchId: String,
     val description: String,
     val builder: () -> StudioProject,
@@ -13,17 +14,230 @@ object StudioTemplates {
     val all: List<StudioTemplate> by lazy {
         listOf(
             StudioTemplate(
+                id = "physics_projectile",
+                title = "الفيزياء: حركة المقذوفات",
+                category = "فيزياء",
+                domain = StudioDomain.PHYSICS,
+                sketchId = "rocket",
+                description = "معادلات المدى وأقصى ارتفاع مع توصيل لمختبر الفيزياء.",
+            ) {
+                StudioProject(
+                    title = "فيزياء الحركة: المقذوفات",
+                    description = "شرح تحليلي لحركة الجسم المقذوف بزاوية تحت تأثير الجاذبية",
+                    domain = StudioDomain.PHYSICS,
+                    boardTheme = BoardTheme.BLUEPRINT,
+                    fontStyle = BoardFontStyle.CAIRO,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "تحليل السرعة الابتدائية",
+                            explanation = "تُحلّل السرعة v₀ إلى مركّبة أفقية ثابتة vₓ وعمودية متغيرة vᵧ.",
+                            narration = "عند إطلاق جسم بزاوية، نُحلّل سرعته إلى مركّبة أفقية ثابتة ومركّبة عمودية تخضع للجاذبية.",
+                            sketchId = "rocket",
+                            keyPoints = listOf("vₓ = v₀ cos(θ)", "vᵧ = v₀ sin(θ) - gt", "أقصى مدى عند 45°"),
+                            accent = SketchAccent.AMBER,
+                            durationSec = 8.5f,
+                            zoomEffect = true,
+                        ),
+                    ),
+                    references = listOf(
+                        ScientificReference(
+                            title = "Classical Kinematics — Projectile Motion",
+                            authorOrSource = "معادلات نيوتن التحليلية (بإهمال مقاومة الهواء)",
+                            accuracyTag = SimulationAccuracyTag.ANALYTICAL,
+                        )
+                    ),
+                    quizQuestions = listOf(
+                        QuizQuestion(
+                            question = "عند أي زاوية إطلاق يُحقّق المقذوف أقصى مدى أفقي (من نفس الارتفاع)؟",
+                            options = listOf("15°", "30°", "45°", "75°"),
+                            correctIndex = 2,
+                            explanation = "لأن sin(2θ) يصل إلى قيمته العظمى 1 عندما تكون θ = 45°.",
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "medical_heart",
+                title = "الطب: تشريح القلب والدورة",
+                category = "طب وتشريح",
+                domain = StudioDomain.MEDICAL,
+                sketchId = "heart",
+                description = "حجرات القلب الأربع ومسار الدم مع تحذير تعليمي ومرجع.",
+            ) {
+                StudioProject(
+                    title = "كيف يضخ القلب الدم؟",
+                    description = "درس تشريحي تعليمي مبسّط للدورة الدموية داخل القلب",
+                    domain = StudioDomain.MEDICAL,
+                    boardTheme = BoardTheme.WHITEBOARD,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "الجانب الأيمن والأيسر",
+                            explanation = "يستقبل الأذين الأيمن الدم غير المؤكسج، ويضخ البطين الأيسر الدم المؤكسج للأبهر.",
+                            narration = "يعمل القلب كمضخة مزدوجة تدفع الدم عبر الرئتين ثم إلى كافة أنحاء الجسم.",
+                            sketchId = "heart",
+                            keyPoints = listOf("الأذينان للاستقبال", "البطينان للضخ", "للشرح التعليمي فقط"),
+                            accent = SketchAccent.CORAL,
+                            durationSec = 8.5f,
+                            zoomEffect = true,
+                        )
+                    ),
+                    references = listOf(
+                        ScientificReference(
+                            title = "Human Heart Anatomy Overview",
+                            authorOrSource = "مرجع تشريحي تعليمي مبسّط",
+                            accuracyTag = SimulationAccuracyTag.ILLUSTRATIVE,
+                            licenseNote = "محتوى تعليمي فقط — لا يمثل تشخيصاً طبياً.",
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "repair_phone",
+                title = "صيانة الهاتف: البطارية",
+                category = "صيانة",
+                domain = StudioDomain.REPAIR,
+                sketchId = "wrench",
+                description = "دليل فك البطارية خطوة بخطوة مع إجراءات السلامة ESD.",
+            ) {
+                StudioProject(
+                    title = "صيانة الهاتف: استبدال البطارية",
+                    description = "خطوات آمنة لتشخيص وفحص واستبدال بطارية الهاتف الذكي",
+                    domain = StudioDomain.REPAIR,
+                    boardTheme = BoardTheme.CHALKBOARD,
+                    handStyle = HandStyle.CHALK,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "السلامة وفصل البطارية",
+                            explanation = "أطفئ الجهاز أولاً وافصل موصل البطارية بأداة بلاستيكية قبل لمس اللوحة الأم.",
+                            narration = "في صيانة الهواتف، القاعدة الذهبية الأولى هي فصل البطارية بأداة غير موصلة لمنع القصر.",
+                            sketchId = "wrench",
+                            keyPoints = listOf("لا تثقب بطارية الليثيوم", "استخدم سوار ESD", "قِس الجهد DC 3.7–4.35V"),
+                            accent = SketchAccent.AMBER,
+                            durationSec = 8.5f,
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "electronics_ohm",
+                title = "الإلكترونيات: قانون أوم وLED",
+                category = "إلكترونيات",
+                domain = StudioDomain.ELECTRONICS,
+                sketchId = "cpu",
+                description = "حساب التيار وحماية الدايود الضوئي LED مع راسم الإشارة.",
+            ) {
+                StudioProject(
+                    title = "قانون أوم وحماية LED",
+                    description = "كيف نختار المقاومة المناسبة لدارة LED دون حرقها؟",
+                    domain = StudioDomain.ELECTRONICS,
+                    boardTheme = BoardTheme.BLUEPRINT,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "V = I × R",
+                            explanation = "لمصدر 9V وLED بجهد 2V وتيار آمن 20mA نحتاج مقاومة لا تقل عن 350Ω.",
+                            narration = "باستخدام قانون أوم نحسب المقاومة التي تحمي الدايود الضوئي من التيار الزائد.",
+                            sketchId = "cpu",
+                            keyPoints = listOf("R = (Vs - Vf) / I", "حد LED الآمن 10–20 mA", "جرّبها في مختبر الإلكترونيات"),
+                            accent = SketchAccent.TEAL,
+                            durationSec = 8f,
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "chemistry_water",
+                title = "الكيمياء: جزيء الماء والمعادلات",
+                category = "كيمياء",
+                domain = StudioDomain.CHEMISTRY,
+                sketchId = "flask",
+                description = "الهندسة المنحنية للماء H₂O والكتلة المولية والتفاعلات.",
+            ) {
+                StudioProject(
+                    title = "تركيب جزيء الماء H₂O",
+                    description = "فهم الرابطة التساهمية القطبية وزاوية 104.5°",
+                    domain = StudioDomain.CHEMISTRY,
+                    boardTheme = BoardTheme.WHITEBOARD,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "هندسة جزيء الماء",
+                            explanation = "ذرة أكسجين واحدة مرتبطة بذرتي هيدروجين بزاوية 104.5°، مما يجعله قطبياً.",
+                            narration = "بفضل شكله المنحني، يُعد الماء مذيباً قطبياً ممتازاً وضرورياً للحياة.",
+                            sketchId = "flask",
+                            keyPoints = listOf("الكتلة المولية ≈ 18.015 g/mol", "شكل منحنٍ Bent", "جزيء قطبي"),
+                            accent = SketchAccent.TEAL,
+                            durationSec = 8f,
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "weather_layers",
+                title = "الأرصاد: طبقات الغلاف الجوي",
+                category = "أرصاد ومناخ",
+                domain = StudioDomain.WEATHER,
+                sketchId = "water_cycle",
+                description = "الضغط والحرارة ونقطة الندى وارتفاع قاعدة السحب.",
+            ) {
+                StudioProject(
+                    title = "الغلاف الجوي وتشكّل السحب",
+                    description = "رحلة من التروبوسفير إلى الستراتوسفير وحساب قاعدة السحب",
+                    domain = StudioDomain.WEATHER,
+                    boardTheme = BoardTheme.BLUEPRINT,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "طبقة التروبوسفير",
+                            explanation = "تحدث فيها معظم الظواهر الجوية وتنخفض الحرارة 6.5°C لكل كيلومتر تقريباً.",
+                            narration = "كلما ارتفعنا داخل التروبوسفير انخفض الضغط ودرجة الحرارة فتتكثف السحب.",
+                            sketchId = "water_cycle",
+                            keyPoints = listOf("LCL ≈ 125 × (T - Td) م", "نموذج ISA التعليمي"),
+                            accent = SketchAccent.TEAL,
+                            durationSec = 8f,
+                        )
+                    ),
+                )
+            },
+            StudioTemplate(
+                id = "chalk_math",
+                title = "البرمجة: الخوارزميات والفرز",
+                category = "برمجة",
+                domain = StudioDomain.PROGRAMMING,
+                sketchId = "code",
+                description = "شرح الفرز والبحث الثنائي خطوة بخطوة على السبورة الخضراء.",
+            ) {
+                StudioProject(
+                    title = "أساسيات التفكير البرمجي",
+                    description = "مدخل سريع للخوارزميات والشروط المنطقية",
+                    domain = StudioDomain.PROGRAMMING,
+                    boardTheme = BoardTheme.CHALKBOARD,
+                    fontStyle = BoardFontStyle.READEX,
+                    handStyle = HandStyle.CHALK,
+                    scenes = listOf(
+                        StudioProject.buildEducationalScene(
+                            title = "ما هي الخوارزمية؟",
+                            explanation = "مجموعة خطوات مرتبة وواضحة لحل مشكلة محددة خطوة تلو الأخرى.",
+                            narration = "الخوارزمية ببساطة هي خطة عمل دقيقة يتبعها الحاسوب لحل المسألة.",
+                            sketchId = "arrow_flow",
+                            keyPoints = listOf("مدخلات ← معالجة ← مخرجات", "افتح استوديو البرمجة للتتبع"),
+                            accent = SketchAccent.AMBER,
+                            durationSec = 8f,
+                            zoomEffect = true,
+                        ),
+                    ),
+                )
+            },
+            StudioTemplate(
                 id = "language_lesson",
                 title = "درس لغة تركية / عربية",
                 category = "لغات",
+                domain = StudioDomain.GENERAL,
                 sketchId = "book",
-                description = "قالب جاهز لمفردات ومحادثة قصيرة مع نطق ومقارنة المعاني.",
+                description = "قالب جاهز لمفردات ومحادثة قصيرة مع نطق صوتي.",
             ) {
                 StudioProject(
                     title = "درس لغة تركية: التحية اليومية",
-                    description = "قالب تعليمي جاهز من Academiyat لمفردات اللغة التركية",
+                    description = "قالب تعليمي جاهز لمفردات اللغة التركية",
+                    domain = StudioDomain.GENERAL,
                     boardTheme = BoardTheme.WHITEBOARD,
-                    fontStyle = BoardFontStyle.CAIRO,
                     scenes = listOf(
                         StudioProject.buildEducationalScene(
                             title = "Merhaba — مرحباً",
@@ -35,152 +249,6 @@ object StudioTemplates {
                             durationSec = 8f,
                             zoomEffect = true,
                         ),
-                        StudioProject.buildEducationalScene(
-                            title = "Teşekkür ederim",
-                            explanation = "تعني شكراً لك، ويمكن اختصارها في الحديث اليومي إلى Teşekkürler.",
-                            narration = "وللتعبير عن الشكر نقول تيشيكور إيديريم، أي شكراً لك.",
-                            sketchId = "heart",
-                            keyPoints = listOf("Rica ederim = عفواً", "Lütfen = من فضلك"),
-                            accent = SketchAccent.AMBER,
-                            durationSec = 7.5f,
-                        ),
-                    ),
-                )
-            },
-            StudioTemplate(
-                id = "science_lesson",
-                title = "شرح علوم وتجارب",
-                category = "علوم",
-                sketchId = "atom",
-                description = "مشاهد بصرية للعلوم مع حركة كاميرا وتقسيم منظم للنقاط.",
-            ) {
-                StudioProject(
-                    title = "دورة الماء في الطبيعة",
-                    description = "شرح مبسط لتبخر المياه وتكثفها وهطول الأمطار",
-                    boardTheme = BoardTheme.NOTEBOOK,
-                    fontStyle = BoardFontStyle.CAIRO,
-                    scenes = listOf(
-                        StudioProject.buildEducationalScene(
-                            title = "1. التبخر",
-                            explanation = "تسخن أشعة الشمس مياه البحار والأنهار فتتحول إلى بخار ماء يصعد للسماء.",
-                            narration = "تبدأ دورة الماء بالتبخر حين تسخن الشمس سطح البحار.",
-                            sketchId = "sun",
-                            keyPoints = listOf("طاقة الشمس محرك الدورة", "يتحول السائل إلى بخار"),
-                            accent = SketchAccent.AMBER,
-                            durationSec = 8f,
-                            zoomEffect = true,
-                        ),
-                        StudioProject.buildEducationalScene(
-                            title = "2. التكثف والسحب",
-                            explanation = "عندما يرتفع البخار يبرد في طبقات الجو العليا ويتكثف مكوناً الغيوم.",
-                            narration = "في الأعلى يبرد البخار ويتجمع في قطرات دقيقة تشكل السحب.",
-                            sketchId = "water_cycle",
-                            keyPoints = listOf("البرودة تحول البخار لقطرات", "تتجمع القطرات في سحب"),
-                            accent = SketchAccent.TEAL,
-                            durationSec = 8f,
-                        ),
-                    ),
-                )
-            },
-            StudioTemplate(
-                id = "chalk_math",
-                title = "سبورة رياضيات / تقنية",
-                category = "رياضيات",
-                sketchId = "code",
-                description = "تصميم سبورة خضراء أنيق لشرح المعادلات والبرمجة.",
-            ) {
-                StudioProject(
-                    title = "أساسيات التفكير البرمجي",
-                    description = "مدخل سريع للخوارزميات والشروط المنطقية",
-                    boardTheme = BoardTheme.CHALKBOARD,
-                    fontStyle = BoardFontStyle.READEX,
-                    handStyle = HandStyle.CHALK,
-                    scenes = listOf(
-                        StudioProject.buildEducationalScene(
-                            title = "ما هي الخوارزمية؟",
-                            explanation = "هي مجموعة خطوات مرتبة وواضحة لحل مشكلة محددة خطوة تلو الأخرى.",
-                            narration = "الخوارزمية ببساطة هي خطة عمل دقيقة يمشي عليها الحاسوب.",
-                            sketchId = "arrow_flow",
-                            keyPoints = listOf("مدخلات ← معالجة ← مخرجات", "وضوح كل خطوة"),
-                            accent = SketchAccent.AMBER,
-                            durationSec = 8f,
-                            zoomEffect = true,
-                        ),
-                        StudioProject.buildEducationalScene(
-                            title = "قوة التكرار والشروط",
-                            explanation = "يعتمد الكود على جمل الشرط والتكرار لأتمتة آلاف العمليات بسرعة.",
-                            narration = "بفضل الشروط والتكرار يستطيع البرنامج اتخاذ القرارات بسرعة فائقة.",
-                            sketchId = "code",
-                            keyPoints = listOf("If / Else للقرارات", "Loop لتكرار المهام"),
-                            accent = SketchAccent.TEAL,
-                            durationSec = 8f,
-                        ),
-                    ),
-                )
-            },
-            StudioTemplate(
-                id = "promo_vertical",
-                title = "ريلز تعليمي 9:16",
-                category = "تسويق",
-                sketchId = "rocket",
-                description = "فيديو عمودي سريع جاهز لإنستغرام وتيك توك ويوتيوب شورتس.",
-            ) {
-                StudioProject(
-                    title = "انطلق بمشروعك التعليمي",
-                    description = "قالب عمودي قصير ومؤثر للتعريف بالدروس والدورات",
-                    aspectRatio = AspectRatioPreset.PORTRAIT_9_16,
-                    boardTheme = BoardTheme.BLUEPRINT,
-                    fontStyle = BoardFontStyle.CAIRO,
-                    scenes = listOf(
-                        StudioScene(
-                            title = "ابدأ اليوم",
-                            narration = "تعلم مهارة جديدة كل يوم مع دروسنا المرئية القصيرة.",
-                            durationSec = 6f,
-                            cameraStart = CameraKeyframe(1.06f, 0f, -0.02f),
-                            cameraEnd = CameraKeyframe(1f, 0f, 0f),
-                            elements = listOf(
-                                CanvasElement(
-                                    type = ElementType.SKETCH,
-                                    x = 0.5f,
-                                    y = 0.34f,
-                                    scale = 1.15f,
-                                    startTimeSec = 0.1f,
-                                    durationSec = 2.0f,
-                                    animation = ElementAnimation.DRAW_HAND,
-                                    colorHex = 0xFFFDE047,
-                                    sketchId = "rocket",
-                                    zIndex = 1,
-                                ),
-                                CanvasElement(
-                                    type = ElementType.TEXT,
-                                    x = 0.5f,
-                                    y = 0.62f,
-                                    startTimeSec = 1.5f,
-                                    durationSec = 1.4f,
-                                    animation = ElementAnimation.TYPEWRITER,
-                                    colorHex = 0xFFFDE047,
-                                    text = "ابدأ رحلة التعلّم اليوم",
-                                    fontSizeSp = 40f,
-                                    isBold = true,
-                                    widthNorm = 0.84f,
-                                    zIndex = 2,
-                                ),
-                                CanvasElement(
-                                    type = ElementType.TEXT,
-                                    x = 0.5f,
-                                    y = 0.76f,
-                                    startTimeSec = 2.6f,
-                                    durationSec = 1.4f,
-                                    animation = ElementAnimation.SLIDE_UP,
-                                    colorHex = 0xFFFFFFFF,
-                                    text = "دروس مبسطة • رسوم باليد • تطبيق عملي",
-                                    fontSizeSp = 24f,
-                                    isBold = false,
-                                    widthNorm = 0.84f,
-                                    zIndex = 3,
-                                ),
-                            ),
-                        )
                     ),
                 )
             },

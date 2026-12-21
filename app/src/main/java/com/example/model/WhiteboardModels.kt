@@ -83,14 +83,27 @@ sealed interface GenerationState {
 
 sealed interface ExportState {
     data object Idle : ExportState
-    data class Exporting(val progress: Float, val sceneIndex: Int, val totalScenes: Int) : ExportState
-    data class Success(val uriString: String, val displayName: String) : ExportState
+    data class Exporting(
+        val progress: Float,
+        val sceneIndex: Int,
+        val totalScenes: Int,
+        val statusLabel: String = "",
+    ) : ExportState
+    data class Success(
+        val uriString: String,
+        val displayName: String,
+        val hasAudio: Boolean = false,
+        val fileSizeBytes: Long = 0L,
+        val durationMs: Long = 0L,
+        val codecLabel: String = "H.264",
+    ) : ExportState
     data class Error(val message: String) : ExportState
 }
 
 enum class AppDestination(val route: String, val labelAr: String) {
     CREATE("create", "إنشاء"),
     STUDIO("studio", "الاستوديو"),
+    LABS("labs", "المختبرات"),
     SKETCHES("sketches", "الرسومات"),
     PROJECTS("projects", "مشاريعي"),
 }

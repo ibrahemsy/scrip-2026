@@ -49,10 +49,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.firebase.configureAppCheck
 import com.example.model.AppDestination
 import com.example.ui.StudioViewModel
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.example.ui.screens.CreateStudioScreen
 import com.example.ui.screens.EditorScreen
+import com.example.ui.screens.ProjectKnowledgeSheet
 import com.example.ui.screens.SketchesScreen
 import com.example.ui.screens.StudioProjectsScreen
+import com.example.ui.screens.labs.LabsHubScreen
 import com.example.ui.theme.QalamScribeTheme
 
 class MainActivity : ComponentActivity() {
@@ -88,6 +94,7 @@ private data class NavTab(
 private val navTabs = listOf(
     NavTab(AppDestination.CREATE, "الإنشاء", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     NavTab(AppDestination.STUDIO, "المحرر", Icons.Rounded.VideoSettings, Icons.Outlined.VideoSettings),
+    NavTab(AppDestination.LABS, "المختبرات", Icons.Rounded.Science, Icons.Outlined.Science),
     NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
     NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
 )
@@ -119,8 +126,20 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val recordingElapsedSec by vm.recordingElapsedSec.collectAsStateWithLifecycle()
     val exportState by vm.exportState.collectAsStateWithLifecycle()
     val exportResolution by vm.exportResolution.collectAsStateWithLifecycle()
+    val exportFps by vm.exportFps.collectAsStateWithLifecycle()
+    val preferHevc by vm.preferHevc.collectAsStateWithLifecycle()
+    val canPaste by vm.canPaste.collectAsStateWithLifecycle()
     val savedProjects by vm.savedProjects.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
+    val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
+    val activeLabId by vm.activeLabId.collectAsStateWithLifecycle()
+    val explainAnswer by vm.explainAnswer.collectAsStateWithLifecycle()
+    val isExplaining by vm.isExplaining.collectAsStateWithLifecycle()
+    val selectedGeminiVoice by vm.selectedGeminiVoice.collectAsStateWithLifecycle()
+    val isGeneratingVoice by vm.isGeneratingVoice.collectAsStateWithLifecycle()
+    val voiceStatusText by vm.voiceStatusText.collectAsStateWithLifecycle()
+    val voiceErrorText by vm.voiceErrorText.collectAsStateWithLifecycle()
+    var showKnowledgeSheet by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
@@ -181,6 +200,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                         AppDestination.CREATE -> CreateStudioScreen(
                             scriptInput = scriptInput,
                             targetScenes = targetScenes,
+                            selectedDomain = selectedDomain,
                             language = appLanguage,
                             aspectRatio = selectedAspect,
                             selectedTheme = selectedTheme,
@@ -191,6 +211,8 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             generationState = generationState,
                             onScriptChange = vm::setScriptInput,
                             onTargetScenesChange = vm::setTargetScenes,
+                            onDomainChange = vm::setSelectedDomain,
+                            onOpenDomainLab = vm::openLab,
                             onLanguageChange = vm::setAppLanguage,
                             onAspectChange = vm::setSelectedAspect,
                             onThemeChange = vm::setSelectedTheme,
@@ -203,6 +225,8 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onSplitManual = vm::createFromVerbatimText,
                             onCreateBlank = vm::createBlankProject,
                             onOpenTemplate = { tpl -> vm.openProject(tpl, autoPlay = false) },
+                            selectedGeminiVoice = selectedGeminiVoice,
+                            onSelectGeminiVoice = vm::setGeminiVoice,
                         )
                         AppDestination.STUDIO -> EditorScreen(
                             project = activeProject,
@@ -260,6 +284,33 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onPermissionDenied = { vm.showToast("يرجى السماح بصلاحية الميكروفون لتسجيل التعليق الصوتي") },
                             onCreateBlank = vm::createBlankProject,
                             onGoToCreate = { vm.navigateTo(AppDestination.CREATE) },
+                            onOpenKnowledge = { showKnowledgeSheet = true },
+                            onOpenDomainLab = vm::openLab,
+                            selectedGeminiVoice = selectedGeminiVoice,
+                            isGeneratingVoice = isGeneratingVoice,
+                            voiceStatusText = voiceStatusText,
+                            voiceErrorText = voiceErrorText,
+                            onSelectGeminiVoice = vm::setGeminiVoice,
+                            onGenerateGeminiVoiceScene = vm::generateGeminiVoiceForActiveScene,
+                            onGenerateGeminiVoiceAll = vm::generateGeminiVoiceForAllScenes,
+                            exportFps = exportFps,
+                            preferHevc = preferHevc,
+                            supportsHevc = vm.exportCapabilities.supportsHevc,
+                            supports1080p = vm.exportCapabilities.supports1080p,
+                            freeStorageMb = vm.exportCapabilities.freeStorageMb,
+                            canPaste = canPaste,
+                            onSetExportFps = vm::setExportFps,
+                            onSetPreferHevc = vm::setPreferHevc,
+                            onCopyElement = vm::copyElementToClipboard,
+                            onPasteElement = vm::pasteElementFromClipboard,
+                            onSplitElement = vm::splitElementAtTime,
+                            onToggleElementVisibility = vm::toggleElementVisibility,
+                            onToggleElementLock = vm::toggleElementLock,
+                        )
+                        AppDestination.LABS -> LabsHubScreen(
+                            initialLabId = activeLabId,
+                            onInsertSnapshotToBoard = vm::insertLabSnapshotToBoard,
+                            onNotify = vm::showToast,
                         )
                         AppDestination.SKETCHES -> SketchesScreen(
                             hasActiveProject = activeProject != null,
@@ -276,6 +327,16 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                     }
                 }
             }
+        }
+        val currentProj = activeProject
+        if (showKnowledgeSheet && currentProj != null) {
+            ProjectKnowledgeSheet(
+                project = currentProj,
+                explainAnswer = explainAnswer,
+                isExplaining = isExplaining,
+                onAskExplain = vm::askExplainAnything,
+                onDismiss = { showKnowledgeSheet = false },
+            )
         }
     }
 }

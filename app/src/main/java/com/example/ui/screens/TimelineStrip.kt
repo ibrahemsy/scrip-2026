@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -20,26 +24,54 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.export.StudioAudioMixer
+import com.example.model.AudioClip
 import com.example.model.CanvasElement
 import com.example.model.ElementType
 import com.example.model.StudioScene
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 @Composable
 fun TimelineStrip(
@@ -47,42 +79,154 @@ fun TimelineStrip(
     currentTimeSec: Float,
     selectedElementId: String?,
     onSelectElement: (String) -> Unit,
+    onSeek: (Float) -> Unit = {},
+    onSplitElement: (String, Float) -> Unit = { _, _ -> },
+    onDuplicateElement: (String) -> Unit = {},
+    onDeleteElement: (String) -> Unit = {},
+    onToggleElementVisibility: (String) -> Unit = {},
+    onToggleElementLock: (String) -> Unit = {},
     onEditCamera: () -> Unit,
     onOpenAudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pxPerSec: Dp = 56.dp
-    val totalWidth: Dp = (scene.durationSec.coerceAtLeast(4f) * pxPerSec.value).dp
+    var zoomPxPerSec by remember { mutableFloatStateOf(56f) }
+    var snapToGrid by remember { mutableStateOf(true) }
+    val pxPerSec: Dp = zoomPxPerSec.dp
+    val density = LocalDensity.current
+    val pxPerSecReal = with(density) { pxPerSec.toPx() }.coerceAtLeast(1f)
+    val totalDuration = scene.durationSec.coerceAtLeast(4f)
+    val totalWidth: Dp = (totalDuration * pxPerSec.value).dp
     val scroll = rememberScrollState()
 
     val sketchEls = scene.elements.filter { it.type == ElementType.SKETCH || it.type == ElementType.FREEHAND }
     val textEls = scene.elements.filter { it.type == ElementType.TEXT }
     val mediaEls = scene.elements.filter { it.type == ElementType.IMAGE || it.type == ElementType.SHAPE }
+    val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
+
+    fun applySnap(rawSec: Float): Float {
+        val clamped = rawSec.coerceIn(0f, totalDuration)
+        return if (snapToGrid) (clamped * 2f).roundToInt() / 2f else clamped
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(18.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().testTag("pro_timeline_strip"),
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Header with zoom, snap, and live playhead time
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("الخط الزمني للمشهد (${String.format("%.1f", scene.durationSec)} ث)", style = MaterialTheme.typography.labelLarge)
-                Text(
-                    "المؤشر: ${String.format("%.1f", currentTimeSec)} ث",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "الخط الزمني (${String.format("%.1f", scene.durationSec)} ث)",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(
+                        "المؤشر: ${String.format("%.1f", currentTimeSec)} ث${if (snapToGrid) " • محاذاة 0.5ث" else ""}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = snapToGrid,
+                        onClick = { snapToGrid = !snapToGrid },
+                        label = { Text("شبكة") },
+                        leadingIcon = { Icon(Icons.Rounded.GridOn, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                        modifier = Modifier.testTag("timeline_snap_toggle"),
+                    )
+                    IconButton(
+                        onClick = { zoomPxPerSec = (zoomPxPerSec - 14f).coerceAtLeast(36f) },
+                        modifier = Modifier.testTag("timeline_zoom_out"),
+                    ) {
+                        Icon(Icons.Rounded.ZoomOut, contentDescription = "تصغير الخط الزمني", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(
+                        onClick = { zoomPxPerSec = (zoomPxPerSec + 14f).coerceAtMost(112f) },
+                        modifier = Modifier.testTag("timeline_zoom_in"),
+                    ) {
+                        Icon(Icons.Rounded.ZoomIn, contentDescription = "تكبير الخط الزمني", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            // Selected clip quick actions (Split, Duplicate, Lock, Visibility, Delete)
+            if (selectedElement != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${selectedElement.type.labelAr}: ${String.format("%.1f", selectedElement.startTimeSec)}→${String.format("%.1f", selectedElement.startTimeSec + selectedElement.durationSec)}ث",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { onSplitElement(selectedElement.id, applySnap(currentTimeSec)) },
+                                modifier = Modifier.testTag("timeline_split_btn"),
+                            ) {
+                                Icon(Icons.Rounded.ContentCut, contentDescription = "تقسيم عند المؤشر", modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(
+                                onClick = { onDuplicateElement(selectedElement.id) },
+                                modifier = Modifier.testTag("timeline_duplicate_btn"),
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ العنصر", modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(
+                                onClick = { onToggleElementVisibility(selectedElement.id) },
+                                modifier = Modifier.testTag("timeline_visibility_btn"),
+                            ) {
+                                Icon(
+                                    if (selectedElement.isVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                    contentDescription = "إظهار أو إخفاء العنصر",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { onToggleElementLock(selectedElement.id) },
+                                modifier = Modifier.testTag("timeline_lock_btn"),
+                            ) {
+                                Icon(
+                                    if (selectedElement.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                    contentDescription = "قفل أو فتح العنصر",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { onDeleteElement(selectedElement.id) },
+                                modifier = Modifier.testTag("timeline_delete_btn"),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.DeleteOutline,
+                                    contentDescription = "حذف العنصر",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 // Fixed track headers column
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(66.dp)) {
-                    Spacer(Modifier.height(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(68.dp)) {
+                    Spacer(Modifier.height(22.dp))
                     TrackHeader(Icons.Rounded.Brush, "الرسوم")
                     TrackHeader(Icons.Rounded.TextFields, "النصوص")
                     TrackHeader(Icons.Rounded.Image, "وسائط")
@@ -90,7 +234,7 @@ fun TimelineStrip(
                     TrackHeader(Icons.Rounded.Mic, "الصوت")
                 }
 
-                // Horizontally scrollable tracks & playhead
+                // Horizontally scrollable tracks & interactive playhead
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -100,16 +244,35 @@ fun TimelineStrip(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.width(totalWidth),
                     ) {
-                        // Time ruler
-                        Row(modifier = Modifier.height(16.dp)) {
-                            val secs = scene.durationSec.toInt().coerceAtLeast(4)
-                            for (s in 0..secs) {
-                                Text(
-                                    text = "${s}s",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(pxPerSec),
-                                )
+                        // Interactive Time Ruler (tap or drag to scrub)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .pointerInput(totalDuration, pxPerSecReal, snapToGrid) {
+                                    detectTapGestures { offset ->
+                                        onSeek(applySnap(offset.x / pxPerSecReal))
+                                    }
+                                }
+                                .pointerInput(totalDuration, pxPerSecReal, snapToGrid) {
+                                    detectHorizontalDragGestures { change, _ ->
+                                        change.consume()
+                                        onSeek(applySnap(change.position.x / pxPerSecReal))
+                                    }
+                                },
+                        ) {
+                            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                val secs = totalDuration.toInt().coerceAtLeast(4)
+                                for (s in 0..secs) {
+                                    Text(
+                                        text = "${s}s",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.width(pxPerSec).padding(start = 3.dp),
+                                    )
+                                }
                             }
                         }
 
@@ -158,18 +321,18 @@ fun TimelineStrip(
                             )
                         }
 
-                        // Audio track bar
+                        // Audio track bar with real WAV waveform peak previews
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(30.dp)
+                                .height(32.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFFDC4C3E).copy(alpha = 0.12f))
                                 .clickable { onOpenAudio() },
                         ) {
                             if (scene.audioClips.isEmpty()) {
                                 Text(
-                                    text = if (scene.narration.isNotBlank()) "تعليق صوتي تلقائي (TTS) — اضغط للتسجيل" else "اضغط لتسجيل صوت أو إضافة موسيقى",
+                                    text = if (scene.narration.isNotBlank()) "تعليق صوتي تلقائي — اضغط للتسجيل أو صوت جميني" else "اضغط لتسجيل صوت أو توليد صوت جميني",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFDC4C3E),
                                     maxLines = 1,
@@ -180,34 +343,74 @@ fun TimelineStrip(
                                 )
                             } else {
                                 scene.audioClips.forEach { clip ->
-                                    Box(
-                                        modifier = Modifier
-                                            .offset(x = (clip.startTimeSec * pxPerSec.value).dp)
-                                            .width((clip.durationSec * pxPerSec.value).dp.coerceAtLeast(44.dp))
-                                            .fillMaxHeight()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFFDC4C3E)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(clip.label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                                    AudioClipBar(
+                                        clip = clip,
+                                        pxPerSec = pxPerSec,
+                                    )
                                 }
                             }
                         }
                     }
 
                     // Live red playhead vertical indicator
-                    val playheadOffset = (currentTimeSec.coerceIn(0f, scene.durationSec) * pxPerSec.value).dp
+                    val playheadOffset = (currentTimeSec.coerceIn(0f, totalDuration) * pxPerSec.value).dp
                     Box(
                         modifier = Modifier
                             .offset(x = playheadOffset)
                             .width(2.5.dp)
-                            .height(198.dp)
+                            .height(206.dp)
                             .background(Color(0xFFDC4C3E))
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AudioClipBar(
+    clip: AudioClip,
+    pxPerSec: Dp,
+) {
+    val peaks by produceState(initialValue = emptyList(), key1 = clip.filePath) {
+        value = withContext(Dispatchers.IO) {
+            StudioAudioMixer.readWaveformPeaks(clip.filePath, bucketCount = 32)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .offset(x = (clip.startTimeSec * pxPerSec.value).dp)
+            .width((clip.durationSec * pxPerSec.value).dp.coerceAtLeast(48.dp))
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (clip.isMuted) Color.Gray else Color(0xFFDC4C3E)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (peaks.isNotEmpty()) {
+            Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 4.dp)) {
+                val step = size.width / peaks.size.coerceAtLeast(1)
+                val midY = size.height / 2f
+                peaks.forEachIndexed { idx, amp ->
+                    val half = (size.height * 0.45f * amp).coerceAtLeast(2f)
+                    val x = idx * step + step * 0.5f
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.35f),
+                        start = Offset(x, midY - half),
+                        end = Offset(x, midY + half),
+                        strokeWidth = (step * 0.55f).coerceIn(1.5f, 4f),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+        }
+        Text(
+            clip.label,
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
     }
 }
 
@@ -260,7 +463,15 @@ private fun ElementTrackRow(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onSelectElement(el.id) },
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                ) {
+                    if (el.isLocked) {
+                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                        Spacer(Modifier.width(2.dp))
+                    }
                     Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

@@ -12,16 +12,20 @@ object StudioJsonCodec {
             put("id", project.id)
             put("title", project.title)
             put("description", project.description)
+            put("domain", project.domain.id)
             put("language", project.language.code)
             put("aspectRatio", project.aspectRatio.id)
             put("boardTheme", project.boardTheme.id)
             put("fontStyle", project.fontStyle.id)
             put("handStyle", project.handStyle.id)
             put("enableVoice", project.enableVoice)
+            put("geminiVoiceName", project.geminiVoiceName)
             put("musicPath", project.musicPath)
             put("musicVolume", project.musicVolume.toDouble())
             put("updatedAtMillis", project.updatedAtMillis)
             put("scenes", encodeScenesArray(project.scenes))
+            put("references", encodeReferencesArray(project.references))
+            put("quizQuestions", encodeQuizArray(project.quizQuestions))
         }.toString(2)
     }
 
@@ -29,18 +33,22 @@ object StudioJsonCodec {
         val obj = JSONObject(json)
         return StudioProject(
             id = obj.optString("id", UUID.randomUUID().toString()),
-            schemaVersion = obj.optInt("schemaVersion", 2),
+            schemaVersion = obj.optInt("schemaVersion", 3),
             title = obj.optString("title", "مشروع مستورد"),
             description = obj.optString("description", ""),
+            domain = StudioDomain.fromId(obj.optString("domain", "general")),
             language = AppLanguage.fromCode(obj.optString("language", "ar")),
             aspectRatio = AspectRatioPreset.fromId(obj.optString("aspectRatio", "16_9")),
             boardTheme = BoardTheme.fromId(obj.optString("boardTheme", "whiteboard")),
             fontStyle = BoardFontStyle.fromId(obj.optString("fontStyle", "cairo")),
             handStyle = HandStyle.fromId(obj.optString("handStyle", "marker")),
             enableVoice = obj.optBoolean("enableVoice", true),
+            geminiVoiceName = obj.optString("geminiVoiceName", "Kore"),
             musicPath = obj.optString("musicPath", ""),
             musicVolume = obj.optDouble("musicVolume", 0.25).toFloat().coerceIn(0f, 1f),
             scenes = decodeScenesArray(obj.optJSONArray("scenes") ?: JSONArray()),
+            references = decodeReferencesArray(obj.optJSONArray("references") ?: JSONArray()),
+            quizQuestions = decodeQuizArray(obj.optJSONArray("quizQuestions") ?: JSONArray()),
             updatedAtMillis = obj.optLong("updatedAtMillis", System.currentTimeMillis()),
         )
     }
@@ -230,6 +238,92 @@ object StudioJsonCodec {
                 durationSec = obj.optDouble("durationSec", 4.0).toFloat().coerceAtLeast(0.5f),
                 volume = obj.optDouble("volume", 1.0).toFloat().coerceIn(0f, 1f),
                 isMuted = obj.optBoolean("isMuted", false),
+            )
+        }
+    }
+
+    fun encodeReferences(refs: List<ScientificReference>): String = encodeReferencesArray(refs).toString()
+
+    fun decodeReferences(json: String): List<ScientificReference> {
+        return try {
+            decodeReferencesArray(JSONArray(json))
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun encodeReferencesArray(refs: List<ScientificReference>): JSONArray {
+        val arr = JSONArray()
+        for (r in refs) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", r.id)
+                    put("title", r.title)
+                    put("authorOrSource", r.authorOrSource)
+                    put("url", r.url)
+                    put("accuracyTag", r.accuracyTag.id)
+                    put("licenseNote", r.licenseNote)
+                }
+            )
+        }
+        return arr
+    }
+
+    private fun decodeReferencesArray(arr: JSONArray): List<ScientificReference> {
+        return (0 until arr.length()).mapNotNull { i ->
+            val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+            val title = obj.optString("title", "").trim()
+            if (title.isBlank()) return@mapNotNull null
+            ScientificReference(
+                id = obj.optString("id", UUID.randomUUID().toString()),
+                title = title,
+                authorOrSource = obj.optString("authorOrSource", ""),
+                url = obj.optString("url", ""),
+                accuracyTag = SimulationAccuracyTag.fromId(obj.optString("accuracyTag", "illustrative")),
+                licenseNote = obj.optString("licenseNote", ""),
+            )
+        }
+    }
+
+    fun encodeQuiz(questions: List<QuizQuestion>): String = encodeQuizArray(questions).toString()
+
+    fun decodeQuiz(json: String): List<QuizQuestion> {
+        return try {
+            decodeQuizArray(JSONArray(json))
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun encodeQuizArray(questions: List<QuizQuestion>): JSONArray {
+        val arr = JSONArray()
+        for (q in questions) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", q.id)
+                    put("question", q.question)
+                    put("options", JSONArray(q.options))
+                    put("correctIndex", q.correctIndex)
+                    put("explanation", q.explanation)
+                }
+            )
+        }
+        return arr
+    }
+
+    private fun decodeQuizArray(arr: JSONArray): List<QuizQuestion> {
+        return (0 until arr.length()).mapNotNull { i ->
+            val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+            val qText = obj.optString("question", "").trim()
+            val optsArr = obj.optJSONArray("options") ?: return@mapNotNull null
+            val opts = (0 until optsArr.length()).map { optsArr.optString(it).trim() }.filter { it.isNotEmpty() }
+            if (qText.isBlank() || opts.size < 2) return@mapNotNull null
+            QuizQuestion(
+                id = obj.optString("id", UUID.randomUUID().toString()),
+                question = qText,
+                options = opts,
+                correctIndex = obj.optInt("correctIndex", 0).coerceIn(0, opts.lastIndex),
+                explanation = obj.optString("explanation", ""),
             )
         }
     }

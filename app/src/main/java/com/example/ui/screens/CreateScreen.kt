@@ -93,6 +93,7 @@ private val sampleTopics = listOf(
 fun CreateStudioScreen(
     scriptInput: String,
     targetScenes: Int,
+    selectedDomain: com.example.model.StudioDomain,
     language: AppLanguage,
     aspectRatio: AspectRatioPreset,
     selectedTheme: BoardTheme,
@@ -103,6 +104,8 @@ fun CreateStudioScreen(
     generationState: GenerationState,
     onScriptChange: (String) -> Unit,
     onTargetScenesChange: (Int) -> Unit,
+    onDomainChange: (com.example.model.StudioDomain) -> Unit,
+    onOpenDomainLab: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onAspectChange: (AspectRatioPreset) -> Unit,
     onThemeChange: (BoardTheme) -> Unit,
@@ -115,6 +118,8 @@ fun CreateStudioScreen(
     onSplitManual: () -> Unit,
     onCreateBlank: () -> Unit,
     onOpenTemplate: (StudioProject) -> Unit,
+    selectedGeminiVoice: com.example.audio.GeminiVoicePreset = com.example.audio.GeminiVoicePreset.KORE,
+    onSelectGeminiVoice: (com.example.audio.GeminiVoicePreset) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val isGenerating = generationState is GenerationState.Generating
@@ -188,6 +193,41 @@ fun CreateStudioScreen(
                         }
                         Text("صمّم دروسك كمحترف بدون تعقيد", style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 2)
                         Text("محرر متكامل بمسارات متعددة ومشاريع قابلة للتعديل والتصدير بدقة 720p/1080p.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE2E8F0), maxLines = 2)
+                    }
+                }
+            }
+
+            // Domain Workspace Selector (Unified Studio -> Specialized Workspaces)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختر مجال المشروع (2D + 3D + محاكاة)", style = MaterialTheme.typography.titleMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(com.example.model.StudioDomain.entries, key = { it.id }) { dom ->
+                            FilterChip(
+                                selected = selectedDomain == dom,
+                                onClick = { onDomainChange(dom) },
+                                label = { Text(dom.labelFor(language)) },
+                                modifier = Modifier.testTag("domain_chip_${dom.id}"),
+                            )
+                        }
+                    }
+                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(selectedDomain.taglineAr, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = { onOpenDomainLab(selectedDomain.suggestedLabId) }) {
+                                Text("افتح المختبر")
+                            }
+                        }
                     }
                 }
             }
@@ -288,13 +328,40 @@ fun CreateStudioScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("إعدادات المشروع والإخراج", style = MaterialTheme.typography.titleMedium)
 
-                    // Language & Aspect
+                    // Video Orientation (Prominent Vertical vs Horizontal choice!)
+                    Text("اتجاه ومقاس الفيديو", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AspectRatioPreset.entries.forEach { ar ->
+                            FilterChip(
+                                selected = aspectRatio == ar,
+                                onClick = { onAspectChange(ar) },
+                                label = { Text(ar.orientationLabelAr) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                                modifier = Modifier.weight(1f).testTag("aspect_chip_${ar.id}"),
+                            )
+                        }
+                    }
+
+                    // Crisp Gemini Voice preset selector
+                    Text("صوت جميني الصافي (Gemini HD)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(com.example.audio.GeminiVoicePreset.entries, key = { it.id }) { preset ->
+                            FilterChip(
+                                selected = selectedGeminiVoice == preset,
+                                onClick = { onSelectGeminiVoice(preset) },
+                                label = { Text("${preset.labelAr} (${preset.toneAr})") },
+                                modifier = Modifier.testTag("gemini_voice_${preset.id}"),
+                            )
+                        }
+                    }
+
+                    // Language
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(AppLanguage.entries) { lang ->
                             FilterChip(selected = language == lang, onClick = { onLanguageChange(lang) }, label = { Text(lang.label) })
-                        }
-                        items(AspectRatioPreset.entries) { ar ->
-                            FilterChip(selected = aspectRatio == ar, onClick = { onAspectChange(ar) }, label = { Text(ar.label) })
                         }
                     }
 

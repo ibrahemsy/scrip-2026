@@ -43,8 +43,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Image
@@ -169,6 +172,28 @@ fun EditorScreen(
     onPermissionDenied: () -> Unit,
     onCreateBlank: () -> Unit,
     onGoToCreate: () -> Unit,
+    onOpenKnowledge: () -> Unit = {},
+    onOpenDomainLab: (String) -> Unit = {},
+    selectedGeminiVoice: com.example.audio.GeminiVoicePreset = com.example.audio.GeminiVoicePreset.KORE,
+    isGeneratingVoice: Boolean = false,
+    voiceStatusText: String? = null,
+    voiceErrorText: String? = null,
+    onSelectGeminiVoice: (com.example.audio.GeminiVoicePreset) -> Unit = {},
+    onGenerateGeminiVoiceScene: () -> Unit = {},
+    onGenerateGeminiVoiceAll: () -> Unit = {},
+    exportFps: Int = 24,
+    preferHevc: Boolean = false,
+    supportsHevc: Boolean = false,
+    supports1080p: Boolean = true,
+    freeStorageMb: Long = 0L,
+    canPaste: Boolean = false,
+    onSetExportFps: (Int) -> Unit = {},
+    onSetPreferHevc: (Boolean) -> Unit = {},
+    onCopyElement: (String) -> Unit = {},
+    onPasteElement: () -> Unit = {},
+    onSplitElement: (String, Float) -> Unit = { _, _ -> },
+    onToggleElementVisibility: (String) -> Unit = {},
+    onToggleElementLock: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (project == null || project.scenes.isEmpty()) {
@@ -292,11 +317,22 @@ fun EditorScreen(
                     IconButton(onClick = onRedo, enabled = canRedo) {
                         Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "إعادة")
                     }
+                    if (canPaste) {
+                        IconButton(onClick = onPasteElement, modifier = Modifier.testTag("editor_paste_button")) {
+                            Icon(Icons.Rounded.ContentPaste, contentDescription = "لصق العنصر عند المؤشر")
+                        }
+                    }
                     IconButton(onClick = {
                         val safeTitle = project.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "academiyat_project" }
                         jsonSaveLauncher.launch("$safeTitle.json")
                     }) {
                         Icon(Icons.Rounded.Save, contentDescription = "حفظ نسخه JSON")
+                    }
+                    IconButton(onClick = onOpenKnowledge, modifier = Modifier.testTag("open_knowledge_button")) {
+                        Icon(Icons.Rounded.StarOutline, contentDescription = "اشرح أي شيء والاختبار والمراجع")
+                    }
+                    IconButton(onClick = { onOpenDomainLab(project.domain.suggestedLabId) }, modifier = Modifier.testTag("open_lab_button")) {
+                        Icon(Icons.Rounded.Palette, contentDescription = "فتح المختبر و3D")
                     }
                     IconButton(onClick = { onToggleFullscreen(true) }) {
                         Icon(Icons.Rounded.Fullscreen, contentDescription = "معاينة بملء الشاشة")
@@ -384,7 +420,10 @@ fun EditorScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text("محدد: ${el.type.labelAr} (اسحبه لتحريكه)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Row {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { onCopyElement(el.id) }) {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ العنصر", modifier = Modifier.size(18.dp))
+                                }
                                 TextButton(onClick = { showInspector = true }) {
                                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -482,19 +521,25 @@ fun EditorScreen(
                 selectedElementId = selectedElementId,
                 onSelectElement = { id ->
                     onSelectElement(id)
-                    showInspector = true
                 },
+                onSeek = onSeek,
+                onSplitElement = onSplitElement,
+                onDuplicateElement = onDuplicateElement,
+                onDeleteElement = onDeleteElement,
+                onToggleElementVisibility = onToggleElementVisibility,
+                onToggleElementLock = onToggleElementLock,
                 onEditCamera = { showCameraSheet = true },
                 onOpenAudio = { showAudioSheet = true },
             )
 
-            // Quick Aspect / Theme / Hand chips
+            // Quick Orientation Toggle (Vertical 9:16 / Horizontal 16:9 / Square 1:1)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(AspectRatioPreset.entries) { _, ar ->
                     FilterChip(
                         selected = project.aspectRatio == ar,
                         onClick = { onChangeAspect(ar) },
-                        label = { Text(ar.label) },
+                        label = { Text(ar.orientationLabelAr) },
+                        modifier = Modifier.testTag("editor_aspect_${ar.id}"),
                     )
                 }
                 itemsIndexed(HandStyle.entries) { _, h ->
@@ -555,18 +600,42 @@ fun EditorScreen(
                 }
             }
 
-            // Export Controls (720p / 1080p MP4)
+            // Export Controls (720p / 1080p MP4 with real Audio Muxing & Validation)
             AnimatedVisibility(visible = exportState is ExportState.Exporting) {
                 val st = exportState as? ExportState.Exporting
                 if (st != null) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("جاري تصدير MP4 (${st.sceneIndex + 1}/${st.totalScenes})...", style = MaterialTheme.typography.titleSmall)
+                                Text(st.statusLabel.ifBlank { "جاري تصدير MP4 (${st.sceneIndex + 1}/${st.totalScenes})..." }, style = MaterialTheme.typography.titleSmall)
                                 Text("${(st.progress * 100).toInt()}%", fontWeight = FontWeight.Bold)
                             }
                             LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
                             TextButton(onClick = onCancelExport, modifier = Modifier.align(Alignment.End)) { Text("إلغاء") }
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(visible = exportState is ExportState.Error) {
+                val err = exportState as? ExportState.Error
+                if (err != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("editor_export_error_card"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("تعذر تصدير الفيديو", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                                Text(err.message, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                            TextButton(onClick = onExportMp4) { Text("إعادة المحاولة") }
+                            IconButton(onClick = onDismissExport) { Icon(Icons.Rounded.Close, contentDescription = "إغلاق") }
                         }
                     }
                 }
@@ -580,6 +649,11 @@ fun EditorScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("تم تصدير الفيديو!", style = MaterialTheme.typography.titleSmall)
                                 Text("Movies/AcademiyatStudio/${ok.displayName}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val sizeMb = if (ok.fileSizeBytes > 0L) String.format("%.2f MB", ok.fileSizeBytes / (1024f * 1024f)) else ""
+                                val audioNote = if (ok.hasAudio) "مع الصوت (AAC)" else "بدون صوت"
+                                val durNote = if (ok.durationMs > 0L) "${String.format("%.1f", ok.durationMs / 1000f)}ث" else ""
+                                val summary = listOf(ok.codecLabel, audioNote, durNote, sizeMb).filter { it.isNotBlank() }.joinToString(" • ")
+                                Text(summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
                             }
                             IconButton(onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -594,20 +668,48 @@ fun EditorScreen(
                     }
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ExportResolution.entries.forEach { res ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                itemsIndexed(ExportResolution.entries) { _, res ->
+                    val enabled = res != ExportResolution.FHD_1080P || supports1080p
                     FilterChip(
                         selected = exportResolution == res,
+                        enabled = enabled,
                         onClick = { onSetExportResolution(res) },
-                        label = { Text(res.id) },
+                        label = { Text(if (enabled) res.id else "${res.id} غير مدعوم") },
                     )
                 }
+                itemsIndexed(listOf(24, 25, 30)) { _, fps ->
+                    FilterChip(
+                        selected = exportFps == fps,
+                        onClick = { onSetExportFps(fps) },
+                        label = { Text("${fps}fps") },
+                    )
+                }
+                if (supportsHevc) {
+                    item {
+                        FilterChip(
+                            selected = preferHevc,
+                            onClick = { onSetPreferHevc(!preferHevc) },
+                            label = { Text("H.265") },
+                        )
+                    }
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (freeStorageMb > 0L) {
+                    Text(
+                        "المساحة المتاحة: $freeStorageMb MB",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
                 Button(
                     onClick = onExportMp4,
                     enabled = exportState !is ExportState.Exporting,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                    modifier = Modifier.weight(1f).height(48.dp).testTag("editor_export_mp4"),
+                    modifier = Modifier.height(48.dp).testTag("editor_export_mp4"),
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -672,6 +774,13 @@ fun EditorScreen(
             onRemoveMusic = onRemoveMusic,
             onPermissionDenied = onPermissionDenied,
             onDismiss = { showAudioSheet = false },
+            selectedGeminiVoice = selectedGeminiVoice,
+            isGeneratingVoice = isGeneratingVoice,
+            voiceStatusText = voiceStatusText,
+            voiceErrorText = voiceErrorText,
+            onSelectGeminiVoice = onSelectGeminiVoice,
+            onGenerateGeminiVoiceScene = onGenerateGeminiVoiceScene,
+            onGenerateGeminiVoiceAll = onGenerateGeminiVoiceAll,
         )
     }
 

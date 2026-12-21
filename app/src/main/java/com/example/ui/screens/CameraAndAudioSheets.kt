@@ -66,11 +66,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.audio.GeminiVoicePreset
 import com.example.model.AudioClip
 import com.example.model.CameraKeyframe
 import com.example.model.CustomStroke
 import com.example.model.StrokePoint
 import com.example.model.StudioScene
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,6 +198,13 @@ fun AudioStudioSheet(
     onRemoveMusic: () -> Unit,
     onPermissionDenied: () -> Unit,
     onDismiss: () -> Unit,
+    selectedGeminiVoice: GeminiVoicePreset = GeminiVoicePreset.KORE,
+    isGeneratingVoice: Boolean = false,
+    voiceStatusText: String? = null,
+    voiceErrorText: String? = null,
+    onSelectGeminiVoice: (GeminiVoicePreset) -> Unit = {},
+    onGenerateGeminiVoiceScene: () -> Unit = {},
+    onGenerateGeminiVoiceAll: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val micPermissionLauncher = rememberLauncherForActivityResult(
@@ -214,6 +228,62 @@ fun AudioStudioSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("استوديو الصوت والتعليق", style = MaterialTheme.typography.titleLarge)
+
+            // Crisp Gemini AI Voice Card
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("صوت جميني الصافي (Gemini HD Voice)", style = MaterialTheme.typography.titleSmall)
+                            Text("صوت طبيعي نقي عربي/إنجليزي/تركي يُدمج مباشرة بالمشهد.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(GeminiVoicePreset.entries, key = { it.id }) { preset ->
+                            FilterChip(
+                                selected = selectedGeminiVoice == preset,
+                                onClick = { onSelectGeminiVoice(preset) },
+                                label = { Text("${preset.labelAr} • ${preset.toneAr}") },
+                            )
+                        }
+                    }
+                    if (!voiceErrorText.isNullOrBlank()) {
+                        Text(voiceErrorText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onGenerateGeminiVoiceScene,
+                            enabled = !isGeneratingVoice,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            if (isGeneratingVoice) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                Spacer(Modifier.width(6.dp))
+                                Text(voiceStatusText ?: "جاري التوليد...", maxLines = 1)
+                            } else {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("لهذا المشهد")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onGenerateGeminiVoiceAll,
+                            enabled = !isGeneratingVoice,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(48.dp),
+                        ) {
+                            Text("لكل المشاهد")
+                        }
+                    }
+                }
+            }
 
             // Microphone Recording Card
             Surface(

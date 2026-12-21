@@ -15,15 +15,16 @@ enum class AppLanguage(val code: String, val label: String, val isRtl: Boolean) 
 enum class AspectRatioPreset(
     val id: String,
     val label: String,
+    val orientationLabelAr: String,
     val ratio: Float,
     val width720: Int,
     val height720: Int,
     val width1080: Int,
     val height1080: Int,
 ) {
-    LANDSCAPE_16_9("16_9", "16:9", 16f / 9f, 1280, 720, 1920, 1080),
-    PORTRAIT_9_16("9_16", "9:16", 9f / 16f, 720, 1280, 1080, 1920),
-    SQUARE_1_1("1_1", "1:1", 1f, 720, 720, 1080, 1080);
+    LANDSCAPE_16_9("16_9", "16:9", "بالعرض 16:9", 16f / 9f, 1280, 720, 1920, 1080),
+    PORTRAIT_9_16("9_16", "9:16", "بالطول 9:16", 9f / 16f, 720, 1280, 1080, 1920),
+    SQUARE_1_1("1_1", "1:1", "مربع 1:1", 1f, 720, 720, 1080, 1080);
 
     companion object {
         fun fromId(id: String): AspectRatioPreset = entries.firstOrNull { it.id == id } ?: LANDSCAPE_16_9
@@ -165,18 +166,22 @@ data class StudioScene(
 
 data class StudioProject(
     val id: String = UUID.randomUUID().toString(),
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
     val title: String,
     val description: String = "",
+    val domain: StudioDomain = StudioDomain.GENERAL,
     val language: AppLanguage = AppLanguage.AR,
     val aspectRatio: AspectRatioPreset = AspectRatioPreset.LANDSCAPE_16_9,
     val boardTheme: BoardTheme = BoardTheme.WHITEBOARD,
     val fontStyle: BoardFontStyle = BoardFontStyle.CAIRO,
     val handStyle: HandStyle = HandStyle.MARKER,
     val enableVoice: Boolean = true,
+    val geminiVoiceName: String = "Kore",
     val musicPath: String = "",
     val musicVolume: Float = 0.25f,
     val scenes: List<StudioScene> = emptyList(),
+    val references: List<ScientificReference> = emptyList(),
+    val quizQuestions: List<QuizQuestion> = emptyList(),
     val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {
     val totalDurationSeconds: Float
@@ -197,6 +202,7 @@ data class StudioProject(
             durationSec: Float,
             customStrokes: List<CustomStroke> = emptyList(),
             zoomEffect: Boolean = false,
+            aspectRatio: AspectRatioPreset = AspectRatioPreset.LANDSCAPE_16_9,
         ): StudioScene {
             val elements = mutableListOf<CanvasElement>()
             val drawDur = (durationSec * 0.34f).coerceIn(1.8f, 3.6f)
@@ -204,14 +210,24 @@ data class StudioProject(
             val titleDur = (durationSec * 0.22f).coerceIn(1.2f, 2.2f)
             val bodyStart = (titleStart + titleDur * 0.65f)
             val bodyDur = (durationSec * 0.24f).coerceIn(1.4f, 2.8f)
+            val isPortrait = aspectRatio == AspectRatioPreset.PORTRAIT_9_16
+            val isSquare = aspectRatio == AspectRatioPreset.SQUARE_1_1
 
-            // Main hand-drawn illustration on the left side
+            // Main hand-drawn illustration
             elements.add(
                 CanvasElement(
                     type = ElementType.SKETCH,
-                    x = 0.24f,
-                    y = 0.52f,
-                    scale = 1.05f,
+                    x = if (isPortrait || isSquare) 0.50f else 0.24f,
+                    y = when {
+                        isPortrait -> 0.24f
+                        isSquare -> 0.27f
+                        else -> 0.52f
+                    },
+                    scale = when {
+                        isPortrait -> 0.92f
+                        isSquare -> 0.86f
+                        else -> 1.05f
+                    },
                     startTimeSec = 0.1f,
                     durationSec = drawDur,
                     animation = ElementAnimation.DRAW_HAND,
@@ -222,21 +238,25 @@ data class StudioProject(
                 )
             )
 
-            // Headline text on the right side
+            // Headline text
             elements.add(
                 CanvasElement(
                     type = ElementType.TEXT,
-                    x = 0.68f,
-                    y = 0.28f,
+                    x = if (isPortrait || isSquare) 0.50f else 0.68f,
+                    y = when {
+                        isPortrait -> 0.49f
+                        isSquare -> 0.54f
+                        else -> 0.28f
+                    },
                     scale = 1f,
                     startTimeSec = titleStart,
                     durationSec = titleDur,
                     animation = ElementAnimation.TYPEWRITER,
                     colorHex = accent.colorHex,
                     text = title,
-                    fontSizeSp = 44f,
+                    fontSizeSp = if (isPortrait) 40f else 44f,
                     isBold = true,
-                    widthNorm = 0.52f,
+                    widthNorm = if (isPortrait || isSquare) 0.84f else 0.52f,
                     zIndex = 2,
                 )
             )
@@ -246,17 +266,21 @@ data class StudioProject(
                 elements.add(
                     CanvasElement(
                         type = ElementType.TEXT,
-                        x = 0.68f,
-                        y = 0.51f,
+                        x = if (isPortrait || isSquare) 0.50f else 0.68f,
+                        y = when {
+                            isPortrait -> 0.63f
+                            isSquare -> 0.69f
+                            else -> 0.51f
+                        },
                         scale = 1f,
                         startTimeSec = bodyStart,
                         durationSec = bodyDur,
                         animation = ElementAnimation.TYPEWRITER,
                         colorHex = 0xFF14213D,
                         text = explanation,
-                        fontSizeSp = 25f,
+                        fontSizeSp = if (isPortrait) 26f else 25f,
                         isBold = false,
-                        widthNorm = 0.52f,
+                        widthNorm = if (isPortrait || isSquare) 0.84f else 0.52f,
                         zIndex = 3,
                     )
                 )
@@ -268,17 +292,21 @@ data class StudioProject(
                 elements.add(
                     CanvasElement(
                         type = ElementType.TEXT,
-                        x = 0.68f,
-                        y = 0.71f + idx * 0.085f,
+                        x = if (isPortrait || isSquare) 0.50f else 0.68f,
+                        y = when {
+                            isPortrait -> 0.77f + idx * 0.068f
+                            isSquare -> 0.82f + idx * 0.065f
+                            else -> 0.71f + idx * 0.085f
+                        },
                         scale = 1f,
                         startTimeSec = (bulletStartBase + idx * 0.45f).coerceAtMost(durationSec - 0.6f),
                         durationSec = 1.0f,
-                        animation = ElementAnimation.SLIDE_RIGHT,
+                        animation = if (isPortrait) ElementAnimation.SLIDE_UP else ElementAnimation.SLIDE_RIGHT,
                         colorHex = accent.colorHex,
                         text = "• $point",
-                        fontSizeSp = 22f,
+                        fontSizeSp = if (isPortrait) 23f else 22f,
                         isBold = true,
-                        widthNorm = 0.50f,
+                        widthNorm = if (isPortrait || isSquare) 0.82f else 0.50f,
                         zIndex = 4 + idx,
                     )
                 )
@@ -289,10 +317,74 @@ data class StudioProject(
                 narration = narration.ifBlank { "$title. $explanation" },
                 durationSec = durationSec.coerceIn(4f, 20f),
                 transition = TransitionType.FADE,
-                cameraStart = CameraKeyframe(zoom = if (zoomEffect) 1.08f else 1f, panX = if (zoomEffect) -0.04f else 0f, panY = 0f),
+                cameraStart = CameraKeyframe(zoom = if (zoomEffect) 1.08f else 1f, panX = if (zoomEffect && !isPortrait) -0.04f else 0f, panY = if (zoomEffect && isPortrait) -0.03f else 0f),
                 cameraEnd = CameraKeyframe(zoom = 1f, panX = 0f, panY = 0f),
                 elements = elements,
             )
         }
+    }
+}
+
+/**
+ * Smartly reflows scene elements when the user switches orientation
+ * between Landscape (16:9), Portrait (9:16), and Square (1:1).
+ */
+object StudioLayoutReflow {
+    fun reflowSceneForAspect(scene: StudioScene, target: AspectRatioPreset): StudioScene {
+        val visuals = scene.elements.filter { it.type != ElementType.TEXT }.sortedBy { it.zIndex }
+        val texts = scene.elements.filter { it.type == ElementType.TEXT }.sortedBy { it.zIndex }
+        if (scene.elements.isEmpty()) return scene
+
+        val updatedMap = mutableMapOf<String, CanvasElement>()
+        when (target) {
+            AspectRatioPreset.PORTRAIT_9_16 -> {
+                visuals.forEachIndexed { idx, el ->
+                    val yPos = if (visuals.size == 1) 0.24f else (0.19f + idx * 0.14f).coerceAtMost(0.42f)
+                    updatedMap[el.id] = el.copy(x = 0.50f, y = yPos, scale = el.scale.coerceAtMost(1.0f))
+                }
+                texts.forEachIndexed { idx, el ->
+                    val yPos = when (idx) {
+                        0 -> 0.49f
+                        1 -> 0.63f
+                        else -> (0.76f + (idx - 2) * 0.068f).coerceAtMost(0.92f)
+                    }
+                    updatedMap[el.id] = el.copy(
+                        x = 0.50f,
+                        y = yPos,
+                        widthNorm = 0.84f,
+                        fontSizeSp = if (idx == 0) el.fontSizeSp.coerceAtMost(42f) else el.fontSizeSp.coerceAtMost(28f),
+                    )
+                }
+            }
+            AspectRatioPreset.SQUARE_1_1 -> {
+                visuals.forEachIndexed { idx, el ->
+                    val yPos = if (visuals.size == 1) 0.27f else (0.22f + idx * 0.12f).coerceAtMost(0.44f)
+                    updatedMap[el.id] = el.copy(x = 0.50f, y = yPos, scale = el.scale.coerceAtMost(0.92f))
+                }
+                texts.forEachIndexed { idx, el ->
+                    val yPos = when (idx) {
+                        0 -> 0.53f
+                        1 -> 0.68f
+                        else -> (0.81f + (idx - 2) * 0.065f).coerceAtMost(0.93f)
+                    }
+                    updatedMap[el.id] = el.copy(x = 0.50f, y = yPos, widthNorm = 0.84f)
+                }
+            }
+            AspectRatioPreset.LANDSCAPE_16_9 -> {
+                visuals.forEachIndexed { idx, el ->
+                    val yPos = if (visuals.size == 1) 0.52f else (0.34f + idx * 0.30f).coerceAtMost(0.78f)
+                    updatedMap[el.id] = el.copy(x = 0.24f, y = yPos, scale = el.scale.coerceIn(0.85f, 1.15f))
+                }
+                texts.forEachIndexed { idx, el ->
+                    val yPos = when (idx) {
+                        0 -> 0.28f
+                        1 -> 0.51f
+                        else -> (0.71f + (idx - 2) * 0.085f).coerceAtMost(0.90f)
+                    }
+                    updatedMap[el.id] = el.copy(x = 0.68f, y = yPos, widthNorm = 0.52f)
+                }
+            }
+        }
+        return scene.copy(elements = scene.elements.map { updatedMap[it.id] ?: it })
     }
 }

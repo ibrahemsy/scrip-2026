@@ -46,6 +46,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
+import com.example.audio.GeminiVoicePreset
+import com.example.audio.GeminiVoiceSynthesizer
+import com.example.model.StudioLayoutReflow
+
 private const val TAG = "StudioViewModel"
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
@@ -54,6 +58,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private val aiGenerator = StudioAiGenerator()
     private val exporter = StudioVideoExporter(application)
     private val audio = AudioStudioController(application)
+    private val geminiVoice = GeminiVoiceSynthesizer(application)
 
     val savedProjects: StateFlow<List<StudioProject>> = repository.projects
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -68,6 +73,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
     // Create / AI Studio state
+    private val _selectedDomain = MutableStateFlow(com.example.model.StudioDomain.GENERAL)
+    val selectedDomain: StateFlow<com.example.model.StudioDomain> = _selectedDomain.asStateFlow()
+
+    private val _activeLabId = MutableStateFlow("studio3d")
+    val activeLabId: StateFlow<String> = _activeLabId.asStateFlow()
+
+    private val _explainAnswer = MutableStateFlow("")
+    val explainAnswer: StateFlow<String> = _explainAnswer.asStateFlow()
+
+    private val _isExplaining = MutableStateFlow(false)
+    val isExplaining: StateFlow<Boolean> = _isExplaining.asStateFlow()
+
     private val _scriptInput = MutableStateFlow("")
     val scriptInput: StateFlow<String> = _scriptInput.asStateFlow()
 
@@ -117,6 +134,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private val _isRecordingAudio = MutableStateFlow(false)
     val isRecordingAudio: StateFlow<Boolean> = _isRecordingAudio.asStateFlow()
 
+    private val _selectedGeminiVoice = MutableStateFlow(GeminiVoicePreset.KORE)
+    val selectedGeminiVoice: StateFlow<GeminiVoicePreset> = _selectedGeminiVoice.asStateFlow()
+
+    private val _isGeneratingVoice = MutableStateFlow(false)
+    val isGeneratingVoice: StateFlow<Boolean> = _isGeneratingVoice.asStateFlow()
+
+    private val _voiceStatusText = MutableStateFlow<String?>(null)
+    val voiceStatusText: StateFlow<String?> = _voiceStatusText.asStateFlow()
+
+    private val _voiceErrorText = MutableStateFlow<String?>(null)
+    val voiceErrorText: StateFlow<String?> = _voiceErrorText.asStateFlow()
+
     private val _recordingElapsedSec = MutableStateFlow(0f)
     val recordingElapsedSec: StateFlow<Float> = _recordingElapsedSec.asStateFlow()
 
@@ -125,6 +154,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _exportResolution = MutableStateFlow(ExportResolution.HD_720P)
     val exportResolution: StateFlow<ExportResolution> = _exportResolution.asStateFlow()
+
+    private val _exportFps = MutableStateFlow(24)
+    val exportFps: StateFlow<Int> = _exportFps.asStateFlow()
+
+    private val _preferHevc = MutableStateFlow(false)
+    val preferHevc: StateFlow<Boolean> = _preferHevc.asStateFlow()
+
+    val exportCapabilities = exporter.inspectCapabilities()
+
+    private val _clipboardElement = MutableStateFlow<CanvasElement?>(null)
+    private val _canPaste = MutableStateFlow(false)
+    val canPaste: StateFlow<Boolean> = _canPaste.asStateFlow()
 
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
@@ -167,14 +208,160 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun setTargetScenes(count: Int) { _targetScenes.value = count.coerceIn(2, 8) }
     fun setExportResolution(res: ExportResolution) { _exportResolution.value = res }
 
+    fun setSelectedDomain(domain: com.example.model.StudioDomain) {
+        _selectedDomain.value = domain
+        _selectedTheme.value = domain.defaultTheme
+        _activeLabId.value = domain.suggestedLabId
+        _activeProject.value?.let { mutateProject(pushUndo = true) { p -> p.copy(domain = domain) } }
+    }
+
+    fun openLab(labId: String) {
+        pausePlayback()
+        _activeLabId.value = labId
+        _destination.value = AppDestination.LABS
+    }
+
+    fun insertLabSnapshotToBoard(uri: Uri, title: String) {
+        if (_activeProject.value == null) createBlankProject()
+        addImageElementFromUri(uri)
+        _destination.value = AppDestination.STUDIO
+        _toastMessage.value = "تم إدراج لقطة «$title» داخل مشهد السبورة"
+    }
+
+    fun askExplainAnything(topic: String, levelAr: String) {
+        val domain = _activeProject.value?.domain ?: _selectedDomain.value
+        val lang = _activeProject.value?.language ?: _appLanguage.value
+        viewModelScope.launch {
+            _isExplaining.value = true
+            _explainAnswer.value = ""
+            try {
+                _explainAnswer.value = aiGenerator.explainConcept(topic, domain, levelAr, lang)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _explainAnswer.value = "تعذر الحصول على الشرح الآن: ${e.localizedMessage ?: "تحقق من الشبكة"}"
+            } finally {
+                _isExplaining.value = false
+            }
+        }
+    }
+
     fun setSelectedTheme(theme: BoardTheme) {
         _selectedTheme.value = theme
         _activeProject.value?.let { mutateProject(pushUndo = true) { p -> p.copy(boardTheme = theme) } }
     }
 
     fun setSelectedAspect(aspect: AspectRatioPreset) {
+        val prev = _selectedAspect.value
         _selectedAspect.value = aspect
-        _activeProject.value?.let { mutateProject(pushUndo = true) { p -> p.copy(aspectRatio = aspect) } }
+        _activeProject.value?.let { proj ->
+            if (proj.aspectRatio != aspect) {
+                val reflowed = proj.scenes.map { StudioLayoutReflow.reflowSceneForAspect(it, aspect) }
+                mutateProject(pushUndo = true) { p -> p.copy(aspectRatio = aspect, scenes = reflowed) }
+                if (prev != aspect) {
+                    _toastMessage.value = "تم تحويل الفيديو إلى ${aspect.orientationLabelAr} وإعادة ترتيب العناصر"
+                }
+            }
+        }
+    }
+
+    fun setGeminiVoice(voice: GeminiVoicePreset) {
+        _selectedGeminiVoice.value = voice
+        _voiceErrorText.value = null
+        _activeProject.value?.let {
+            mutateProject(pushUndo = false) { p -> p.copy(geminiVoiceName = voice.id) }
+        }
+    }
+
+    fun clearVoiceError() { _voiceErrorText.value = null }
+
+    fun generateGeminiVoiceForActiveScene() {
+        val scene = activeSceneOrNull() ?: return
+        val proj = _activeProject.value ?: return
+        val text = scene.narration.ifBlank { scene.title }.trim()
+        if (text.isBlank()) {
+            _voiceErrorText.value = "أضف نص تعليق صوتي للمشهد أولاً من إعدادات المشهد."
+            return
+        }
+        val voice = _selectedGeminiVoice.value
+        viewModelScope.launch {
+            pausePlayback()
+            _isGeneratingVoice.value = true
+            _voiceErrorText.value = null
+            _voiceStatusText.value = "جاري توليد صوت جميني الصافي (${voice.labelAr})..."
+            try {
+                val result = geminiVoice.synthesizeToFile(text, voice, proj.language)
+                val clip = AudioClip(
+                    label = "صوت جميني: ${voice.labelAr} (${String.format("%.1f", result.durationSec)}ث)",
+                    kind = AudioKind.VOICEOVER,
+                    filePath = result.filePath,
+                    startTimeSec = 0f,
+                    durationSec = result.durationSec,
+                    volume = 1f,
+                )
+                mutateActiveScene(pushUndo = true) { s ->
+                    val otherClips = s.audioClips.filterNot { it.kind == AudioKind.VOICEOVER && it.label.startsWith("صوت جميني:") }
+                    val newDur = maxOf(s.durationSec, result.durationSec + 0.6f).coerceAtMost(30f)
+                    s.copy(audioClips = otherClips + clip, durationSec = newDur)
+                }
+                audio.playVoiceFile(result.filePath, 1f)
+                _toastMessage.value = "تم توليد صوت جميني الصافي وإرفاقه بالمشهد"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Gemini voice synthesis failed", e)
+                _voiceErrorText.value = e.localizedMessage ?: "تعذر توليد صوت جميني الصافي الآن."
+            } finally {
+                _isGeneratingVoice.value = false
+                _voiceStatusText.value = null
+            }
+        }
+    }
+
+    fun generateGeminiVoiceForAllScenes() {
+        val proj = _activeProject.value ?: return
+        if (proj.scenes.isEmpty()) return
+        val voice = _selectedGeminiVoice.value
+        viewModelScope.launch {
+            pausePlayback()
+            _isGeneratingVoice.value = true
+            _voiceErrorText.value = null
+            var okCount = 0
+            try {
+                val updatedScenes = proj.scenes.toMutableList()
+                for (i in updatedScenes.indices) {
+                    val s = updatedScenes[i]
+                    val text = s.narration.ifBlank { s.title }.trim()
+                    if (text.isBlank()) continue
+                    _voiceStatusText.value = "توليد صوت المشهد ${i + 1} من ${updatedScenes.size}..."
+                    val res = geminiVoice.synthesizeToFile(text, voice, proj.language)
+                    val clip = AudioClip(
+                        label = "صوت جميني: ${voice.labelAr} (${String.format("%.1f", res.durationSec)}ث)",
+                        kind = AudioKind.VOICEOVER,
+                        filePath = res.filePath,
+                        startTimeSec = 0f,
+                        durationSec = res.durationSec,
+                        volume = 1f,
+                    )
+                    val otherClips = s.audioClips.filterNot { it.kind == AudioKind.VOICEOVER && it.label.startsWith("صوت جميني:") }
+                    updatedScenes[i] = s.copy(
+                        audioClips = otherClips + clip,
+                        durationSec = maxOf(s.durationSec, res.durationSec + 0.6f).coerceAtMost(30f),
+                    )
+                    okCount++
+                }
+                mutateProject(pushUndo = true) { it.copy(scenes = updatedScenes, geminiVoiceName = voice.id) }
+                _toastMessage.value = "تم توليد صوت جميني الصافي لـ $okCount مشاهد"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Batch Gemini voice failed", e)
+                _voiceErrorText.value = e.localizedMessage ?: "توقف توليد الصوت: تحقق من الاتصال."
+            } finally {
+                _isGeneratingVoice.value = false
+                _voiceStatusText.value = null
+            }
+        }
     }
 
     fun setSelectedFont(font: BoardFontStyle) {
@@ -261,6 +448,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 val project = aiGenerator.generateStudioProject(
                     sourceText = text,
                     targetScenes = _targetScenes.value,
+                    domain = _selectedDomain.value,
                     language = _appLanguage.value,
                     aspectRatio = _selectedAspect.value,
                     boardTheme = _selectedTheme.value,
@@ -270,7 +458,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     onStatus = { status, preview ->
                         _generationState.value = GenerationState.Generating(status, preview)
                     }
-                )
+                ).copy(geminiVoiceName = _selectedGeminiVoice.value.id)
                 repository.save(project)
                 _generationState.value = GenerationState.Idle
                 openProject(project, autoPlay = true)
@@ -314,13 +502,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun createBlankProject() {
         val project = StudioProject(
-            title = "مشروع سبورة جديد",
+            title = "مشروع ${_selectedDomain.value.labelAr}",
+            domain = _selectedDomain.value,
             language = _appLanguage.value,
             aspectRatio = _selectedAspect.value,
             boardTheme = _selectedTheme.value,
             fontStyle = _selectedFont.value,
             handStyle = _selectedHand.value,
             enableVoice = _enableVoice.value,
+            geminiVoiceName = _selectedGeminiVoice.value.id,
             scenes = listOf(
                 StudioScene(
                     title = "المشهد 1",
@@ -367,12 +557,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _canUndo.value = false
         _canRedo.value = false
         _activeProject.value = project
+        _selectedDomain.value = project.domain
         _appLanguage.value = project.language
         _selectedAspect.value = project.aspectRatio
         _selectedTheme.value = project.boardTheme
         _selectedFont.value = project.fontStyle
         _selectedHand.value = project.handStyle
         _enableVoice.value = project.enableVoice
+        _selectedGeminiVoice.value = GeminiVoicePreset.fromId(project.geminiVoiceName)
         _activeSceneIndex.value = 0
         _selectedElementId.value = null
         _currentTimeSec.value = 0f
@@ -575,6 +767,76 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             scene.copy(elements = scene.elements.filterNot { it.id == id })
         }
         if (_selectedElementId.value == id) _selectedElementId.value = null
+    }
+
+    fun toggleElementVisibility(id: String) {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(elements = scene.elements.map { el -> if (el.id == id) el.copy(isVisible = !el.isVisible) else el })
+        }
+    }
+
+    fun toggleElementLock(id: String) {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(elements = scene.elements.map { el -> if (el.id == id) el.copy(isLocked = !el.isLocked) else el })
+        }
+    }
+
+    fun copyElementToClipboard(id: String) {
+        val el = activeSceneOrNull()?.elements?.firstOrNull { it.id == id } ?: return
+        _clipboardElement.value = el
+        _canPaste.value = true
+        _toastMessage.value = "تم نسخ العنصر"
+    }
+
+    fun pasteElementFromClipboard() {
+        val copied = _clipboardElement.value ?: return
+        val maxZ = (activeSceneOrNull()?.elements?.maxOfOrNull { it.zIndex } ?: 0) + 1
+        val clone = copied.copy(
+            id = java.util.UUID.randomUUID().toString(),
+            x = (copied.x + 0.05f).coerceIn(0.1f, 0.9f),
+            y = (copied.y + 0.05f).coerceIn(0.1f, 0.9f),
+            startTimeSec = _currentTimeSec.value,
+            zIndex = maxZ,
+        )
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(elements = scene.elements + clone)
+        }
+        _selectedElementId.value = clone.id
+        _toastMessage.value = "تم لصق العنصر عند المؤشر الزمني"
+    }
+
+    fun splitElementAtTime(id: String, splitTimeSec: Float) {
+        val scene = activeSceneOrNull() ?: return
+        val el = scene.elements.firstOrNull { it.id == id } ?: return
+        val elEnd = el.startTimeSec + el.durationSec
+        if (splitTimeSec <= el.startTimeSec + 0.35f || splitTimeSec >= elEnd - 0.35f) {
+            _toastMessage.value = "ضع المؤشر داخل مدة العنصر لتقسيمه"
+            return
+        }
+        val firstDur = splitTimeSec - el.startTimeSec
+        val secondDur = elEnd - splitTimeSec
+        val maxZ = (scene.elements.maxOfOrNull { it.zIndex } ?: 0) + 1
+        val second = el.copy(
+            id = java.util.UUID.randomUUID().toString(),
+            startTimeSec = splitTimeSec,
+            durationSec = secondDur,
+            zIndex = maxZ,
+        )
+        mutateActiveScene(pushUndo = true) { sc ->
+            sc.copy(
+                elements = sc.elements.map { if (it.id == id) it.copy(durationSec = firstDur) else it } + second
+            )
+        }
+        _selectedElementId.value = second.id
+        _toastMessage.value = "تم تقسيم العنصر إلى مقطعين"
+    }
+
+    fun setExportFps(fps: Int) {
+        _exportFps.value = if (fps in listOf(24, 25, 30)) fps else 24
+    }
+
+    fun setPreferHevc(enabled: Boolean) {
+        _preferHevc.value = enabled && exportCapabilities.supportsHevc
     }
 
     fun reorderElementZ(id: String, bringForward: Boolean) {
@@ -906,12 +1168,29 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         pausePlayback()
         exportJob?.cancel()
         exportJob = viewModelScope.launch {
-            _exportState.value = ExportState.Exporting(0f, 0, project.scenes.size)
+            _exportState.value = ExportState.Exporting(0f, 0, project.scenes.size, "جاري تجهيز المشاهد...")
             try {
-                val result = exporter.exportProject(project, _exportResolution.value) { p, sIdx, total ->
-                    _exportState.value = ExportState.Exporting(p, sIdx, total)
+                val result = exporter.exportProject(
+                    project = project,
+                    resolution = _exportResolution.value,
+                    fps = _exportFps.value,
+                    preferHevc = _preferHevc.value,
+                ) { p, sIdx, total ->
+                    val status = when {
+                        p >= 0.96f -> "جاري التحقق من سلامة الملف..."
+                        p >= 0.87f -> "جاري دمج المسارات الصوتية (AAC)..."
+                        else -> "جاري ترميز الفيديو (${sIdx + 1}/$total)..."
+                    }
+                    _exportState.value = ExportState.Exporting(p, sIdx, total, status)
                 }
-                _exportState.value = ExportState.Success(result.uri.toString(), result.displayName)
+                _exportState.value = ExportState.Success(
+                    uriString = result.uri.toString(),
+                    displayName = result.displayName,
+                    hasAudio = result.hasAudio,
+                    fileSizeBytes = result.fileSizeBytes,
+                    durationMs = result.durationMs,
+                    codecLabel = result.codecLabel,
+                )
             } catch (e: CancellationException) {
                 _exportState.value = ExportState.Idle
                 throw e
@@ -936,7 +1215,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun saveSilently(project: StudioProject) {
-        viewModelScope.launch { repository.save(project) }
+        viewModelScope.launch {
+            try {
+                repository.save(project)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed persisting project safely", e)
+                _toastMessage.value = "تعذر حفظ التعديل في قاعدة البيانات: ${e.localizedMessage ?: ""}"
+            }
+        }
     }
 
     override fun onCleared() {
