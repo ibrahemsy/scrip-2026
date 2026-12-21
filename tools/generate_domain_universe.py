@@ -116,6 +116,293 @@ def iter_domains(anchors):
                         "expertReviewRequired": True,
                     }
 
+def specialty_schematic(domain, color):
+    """Return a group-specific illustrative SVG schematic, not an engineering/medical drawing."""
+    profile = domain["visualizationProfileId"]
+    shapes = []
+
+    def text(x, y, value, size=18, weight=700):
+        safe = html.escape(str(value))
+        shapes.append(
+            f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{size}" '
+            f'font-weight="{weight}">{safe}</text>'
+        )
+
+    def rect(x, y, w, h, rx=12, fill="#ffffff", stroke=None, width=4):
+        edge = stroke or color
+        shapes.append(
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" '
+            f'fill="{fill}" stroke="{edge}" stroke-width="{width}"/>'
+        )
+
+    def circle(x, y, radius, fill="#ffffff", width=4):
+        shapes.append(
+            f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{fill}" '
+            f'stroke="{color}" stroke-width="{width}"/>'
+        )
+
+    def ellipse(x, y, rx, ry, fill="#ffffff", width=4):
+        shapes.append(
+            f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{fill}" '
+            f'stroke="{color}" stroke-width="{width}"/>'
+        )
+
+    def line(x1, y1, x2, y2, width=5, dash=None):
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+        shapes.append(
+            f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{color}" '
+            f'stroke-width="{width}" fill="none"{dash_attr}/>'
+        )
+
+    def path(d, width=5, fill="none"):
+        shapes.append(
+            f'<path d="{d}" stroke="{color}" stroke-width="{width}" '
+            f'fill="{fill}" stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+
+    def node_box(x, y, w, h, caption, size=18):
+        rect(x, y, w, h, rx=14)
+        text(x + w / 2, y + h / 2 + size / 3, caption, size)
+
+    # A different geometric language is used for each broad academic/professional family.
+    if profile == "G01":  # health and medicine
+        circle(385, 195, 34)
+        path("M385 230 L385 400 M385 270 L285 345 M385 270 L485 345 M385 400 L315 535 M385 400 L455 535", 13)
+        ellipse(385, 315, 55, 85, "#ffffff", 5)
+        circle(365, 300, 16, "#e9f0fa", 3)
+        circle(405, 300, 16, "#e9f0fa", 3)
+        line(250, 350, 300, 350, 3)
+        line(470, 350, 520, 350, 3)
+        text(385, 585, "مخطط تعليمي مبسط لأجهزة الجسم", 20)
+
+    elif profile == "G02":  # dentistry
+        path("M385 205 C310 145 265 205 290 290 C305 345 320 410 345 445 C365 470 375 420 385 390 C395 420 405 470 425 445 C450 410 465 345 480 290 C505 205 460 145 385 205 Z", 7, "#ffffff")
+        path("M385 215 L385 380 M320 270 C350 300 420 300 450 270", 4)
+        line(385, 385, 385, 485, 4)
+        node_box(110, 245, 180, 62, "تاج السن")
+        node_box(480, 245, 180, 62, "الجذر")
+        line(290, 275, 330, 275, 3)
+        line(480, 275, 450, 275, 3)
+        text(385, 565, "مقطع تعليمي توضيحي للسن", 20)
+
+    elif profile == "G03":  # biosciences
+        circle(385, 360, 190, "#ffffff", 7)
+        circle(385, 360, 62, "#e9f0fa", 5)
+        circle(405, 345, 18, "#dbe9f7", 3)
+        ellipse(265, 300, 42, 20, "#ffffff", 4)
+        ellipse(485, 320, 45, 22, "#ffffff", 4)
+        ellipse(300, 430, 34, 18, "#ffffff", 4)
+        ellipse(465, 435, 34, 18, "#ffffff", 4)
+        for x, y in ((340,260),(445,250),(250,390),(520,390),(385,500)):
+            circle(x, y, 10, color, 2)
+        text(385, 595, "نموذج خلوي تخطيطي غير مقياسي", 20)
+
+    elif profile == "G04":  # chemistry and materials
+        bonds = [(250,300,360,230),(360,230,480,295),(480,295,475,430),(475,430,345,485),(345,485,250,390),(250,390,250,300)]
+        for a,b,d,e in bonds:
+            line(a,b,d,e,7)
+        for x,y,r in ((250,300,30),(360,230,36),(480,295,30),(475,430,34),(345,485,28),(250,390,28)):
+            circle(x,y,r,"#ffffff",5)
+        text(360, 565, "شبكة جزيئية تعليمية تخطيطية", 20)
+
+    elif profile == "G05":  # mathematics and physics
+        line(145, 520, 650, 520, 5)
+        line(185, 565, 185, 175, 5)
+        path("M205 420 C255 260 305 260 355 420 S455 580 505 420 S605 260 645 355", 6)
+        path("M185 520 L520 225", 4)
+        circle(520,225,10,color,2)
+        line(520,225,498,255,3)
+        line(520,225,485,223,3)
+        text(390, 600, "محاور ومتجهات ومنحنى توضيحي", 20)
+
+    elif profile == "G06":  # software engineering
+        node_box(90, 250, 180, 92, "واجهة المستخدم", 19)
+        node_box(355, 250, 180, 92, "منطق التطبيق", 19)
+        rect(610, 225, 145, 135, rx=26)
+        ellipse(682, 225, 72, 18, "#ffffff", 4)
+        ellipse(682, 360, 72, 18, "#ffffff", 4)
+        text(682, 300, "قاعدة البيانات", 16)
+        line(270,296,355,296,5)
+        line(535,296,610,296,5)
+        path("M330 285 L355 296 L330 307",4)
+        path("M585 285 L610 296 L585 307",4)
+        node_box(280, 430, 280, 75, "اختبار وتحقق", 20)
+        line(445,342,445,430,4)
+        text(425, 570, "مخطط بنية برمجية مبسط", 20)
+
+    elif profile == "G07":  # AI and cybersecurity
+        node_box(70, 275, 175, 92, "بيانات", 20)
+        node_box(300, 275, 175, 92, "تحليل / نموذج", 19)
+        node_box(530, 275, 175, 92, "تقييم", 20)
+        line(245,321,300,321,5)
+        line(475,321,530,321,5)
+        path("M780 235 L865 270 L850 390 Q825 455 780 475 Q735 455 710 390 L695 270 Z",5,"#ffffff")
+        path("M745 350 L770 378 L820 315",7)
+        text(780, 515, "مراجعة وضوابط", 18)
+        text(390, 565, "مسار تحليلي توضيحي للبيانات", 20)
+
+    elif profile == "G08":  # electrical and electronics
+        path("M180 300 H260 L285 270 L315 330 L345 270 L375 330 L405 270 L435 300 H600 V455 H180 Z",6)
+        line(180,300,180,350,6)
+        line(165,350,195,350,7)
+        line(170,370,190,370,3)
+        circle(600,455,45,"#ffffff",5)
+        path("M570 425 L630 485 M630 425 L570 485",4)
+        node_box(255, 420, 190, 70, "مقاومة / حمل", 18)
+        line(350,330,350,420,4)
+        text(390, 570, "دائرة كهربائية مفاهيمية غير تنفيذية", 19)
+
+    elif profile == "G09":  # mechanical and industrial engineering
+        circle(385, 345, 145, "#ffffff", 8)
+        circle(385, 345, 82, "#e9f0fa", 6)
+        circle(385, 345, 24, "#ffffff", 4)
+        for x1,y1,x2,y2 in ((385,195,385,265),(385,425,385,495),(235,345,305,345),(465,345,535,345),(280,240,330,290),(440,400,490,450),(490,240,440,290),(330,400,280,450)):
+            line(x1,y1,x2,y2,12)
+        node_box(130, 535, 510, 60, "آلية ميكانيكية — شكل تعليمي تقريبي", 18)
+
+    elif profile == "G10":  # civil and environmental engineering
+        line(130, 415, 650, 415, 10)
+        path("M165 415 L270 250 L375 415 L480 250 L615 415",6)
+        rect(180, 415, 70, 160, rx=5, fill="#e9f0fa")
+        rect(530, 415, 70, 160, rx=5, fill="#e9f0fa")
+        for x in (220,375,555):
+            path(f"M{x} 230 L{x} 190",4)
+            path(f"M{x-12} 200 L{x} 185 L{x+12} 200",4)
+        text(390, 610, "جسر تخطيطي لتوضيح عناصر إنشائية", 19)
+
+    elif profile == "G11":  # architecture
+        rect(150, 190, 520, 360, rx=4, fill="#ffffff", width=7)
+        line(410,190,410,430,7)
+        line(150,365,410,365,7)
+        line(410,430,670,430,7)
+        line(290,365,290,550,7)
+        line(530,190,530,430,7)
+        text(280,290,"فراغ 1",20)
+        text(475,300,"فراغ 2",20)
+        text(230,465,"فراغ 3",20)
+        text(455,500,"فراغ 4",20)
+        text(410, 605, "مسقط معماري تصوري غير مقياسي", 19)
+
+    elif profile == "G12":  # agriculture and food
+        line(385, 230, 385, 430, 10)
+        path("M385 280 C300 180 245 220 285 300 C325 325 355 305 385 280",5,"#e9f0fa")
+        path("M385 335 C465 230 545 260 500 345 C460 365 420 350 385 335",5,"#e9f0fa")
+        path("M385 425 C330 485 320 530 285 575 M385 425 C420 485 450 530 480 575 M385 425 C385 500 385 545 385 600",5)
+        line(190,430,590,430,5)
+        path("M185 455 H585 M210 455 V490 M350 455 V490 M490 455 V490",4)
+        text(385, 625, "نبات وتربة وري — رسم توضيحي", 19)
+
+    elif profile == "G13":  # earth, climate and space
+        circle(385, 365, 180, "#ffffff", 7)
+        path("M205 365 A180 180 0 0 0 565 365",5,"#e9f0fa")
+        path("M245 365 Q385 250 525 365",5)
+        path("M250 405 Q385 505 520 405",5)
+        line(385,185,385,545,3,dash="10 8")
+        for x,y in ((300,300),(460,300),(320,430),(450,435)):
+            circle(x,y,12,color,2)
+        text(385, 600, "طبقات ونطاقات أرضية / جوية مبسطة", 19)
+
+    elif profile == "G14":  # business and management
+        node_box(300, 175, 190, 65, "الإدارة", 20)
+        node_box(95, 325, 185, 70, "العمليات", 19)
+        node_box(300, 325, 190, 70, "الموارد", 19)
+        node_box(510, 325, 185, 70, "المخرجات", 19)
+        line(395,240,188,325,4)
+        line(395,240,395,325,4)
+        line(395,240,602,325,4)
+        rect(160, 470, 500, 125, rx=12, fill="#ffffff")
+        for i,h in enumerate((40,75,55,95,65)):
+            rect(210+i*82, 570-h, 42, h, rx=4, fill="#e9f0fa", width=3)
+        line(190,570,635,570,3)
+        text(410, 615, "توزيع موارد ومؤشرات توضيحي", 18)
+
+    elif profile == "G15":  # law, policy and governance
+        node_box(280, 160, 220, 68, "طلب / ملف", 20)
+        node_box(280, 285, 220, 68, "مراجعة", 20)
+        node_box(280, 410, 220, 68, "جلسة / قرار", 20)
+        node_box(280, 535, 220, 68, "نتيجة وإجراء", 19)
+        for y in (228,353,478):
+            line(390,y,390,y+57,4)
+            path(f"M378 {y+45} L390 {y+60} L402 {y+45}",4)
+        text(680, 370, "مراحل إجرائية عامة", 18)
+
+    elif profile == "G16":  # education and language
+        rect(120, 185, 560, 315, rx=14, fill="#ffffff", width=7)
+        text(400, 255, "تعلم • تدريب • تقويم", 25)
+        for i in range(3):
+            line(205,310+i*55,585,310+i*55,5)
+        path("M220 545 Q255 500 300 545 L300 590 L255 575 L220 590 Z",4,"#ffffff")
+        path("M480 545 Q525 500 570 545 L570 590 L525 575 L480 590 Z",4,"#ffffff")
+        text(400, 635, "سبورة ومسار تعلم توضيحي", 19)
+
+    elif profile == "G17":  # humanities and social sciences
+        line(120, 380, 680, 380, 7)
+        for i,(x,y) in enumerate(((170,380),(300,300),(430,430),(560,300),(660,380))):
+            circle(x,y,24,"#ffffff",5)
+            line(x,y+24 if y<380 else y-24,x,380,3)
+            text(x,y-48 if y>=380 else y+72,f"مرحلة {i+1}",17)
+        node_box(230, 165, 330, 65, "سياق • مصادر • تفسيرات", 18)
+        text(400, 575, "خط زمني وشبكة علاقات مفاهيمية", 19)
+
+    elif profile == "G18":  # arts, media and design
+        for i in range(3):
+            x=85+i*220
+            rect(x,220,185,150,rx=8,fill="#ffffff",width=5)
+            circle(x+90,295,32,"#e9f0fa",3)
+            text(x+92,405,f"لقطة {i+1}",18)
+        path("M100 520 L145 520 L165 480 L190 560 L215 500 L250 520 L290 520 L320 470 L350 560 L380 510 L415 520 L455 520 L485 490 L515 545 L545 520 L600 520",5)
+        text(380, 610, "لوحة قصة وموجة صوتية تخطيطية", 19)
+
+    elif profile == "G19":  # crafts and services
+        node_box(90, 260, 180, 95, "اختيار خامة", 18)
+        node_box(325, 260, 180, 95, "أداة / تنفيذ", 18)
+        node_box(560, 260, 180, 95, "فحص جودة", 18)
+        line(270,307,325,307,5)
+        line(505,307,560,307,5)
+        circle(410,470,62,"#ffffff",6)
+        path("M380 470 L400 490 L445 440",6)
+        text(410, 575, "تسلسل مهارة وفحص نهائي", 19)
+
+    elif profile == "G20":  # transport and sports
+        path("M115 465 C220 240 370 510 500 280 S650 230 700 350",8)
+        for i,(x,y) in enumerate(((150,425),(290,380),(430,405),(550,300),(680,335))):
+            circle(x,y,22,"#ffffff",5)
+            text(x,y+7,str(i+1),17)
+        node_box(200, 170, 420, 65, "مسار • محطات • قياس حركة", 20)
+        text(400, 575, "شبكة انتقال ومسار توضيحي", 19)
+
+    else:
+        node_box(220, 260, 320, 100, domain["anchorTitleAr"], 20)
+        node_box(220, 420, 320, 100, domain["context"]["titleAr"], 20)
+
+    return shapes
+
+
+def svg_profile_text(label, x, y, width=365, max_chars=34, font_size=17):
+    words = str(label).split()
+    lines = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if len(candidate) > max_chars and current:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    lines = lines[:2]
+    output = []
+    line_height = font_size + 5
+    start_y = y + (65 - len(lines) * line_height) // 2 + font_size
+    for index, part in enumerate(lines):
+        output.append(
+            f'<text x="{x + width/2}" y="{start_y + index*line_height}" '
+            f'text-anchor="middle" font-size="{font_size}" font-weight="700">{html.escape(part)}</text>'
+        )
+    return "".join(output)
+
+
 def svg_diagram(domain, variant):
     title = html.escape(domain["titleAr"])
     anchor = html.escape(domain["anchorTitleAr"])
