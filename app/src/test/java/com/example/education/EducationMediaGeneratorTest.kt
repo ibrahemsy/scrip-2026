@@ -20,7 +20,8 @@ import org.robolectric.annotation.Config
 class EducationMediaGeneratorTest {
 
     @Test
-    fun generatesAllFourMediaTypesForASelectedTrack() = runBlocking {
+    fun generatesAllFourMediaTypesForASelectedTrack() {
+        runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = EducationDomainRepository(context)
         val track = repository.findTrack("01-001")
@@ -66,5 +67,6 @@ class EducationMediaGeneratorTest {
         }
         archive.delete()
         Unit
+        }
     }
 }
