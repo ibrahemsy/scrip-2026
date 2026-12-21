@@ -101,3 +101,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+      - name: Upload compact searchable catalogue
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrip-2026-domain-catalog-100k
+          path: build/domain-universe/domain-catalog.jsonl
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
