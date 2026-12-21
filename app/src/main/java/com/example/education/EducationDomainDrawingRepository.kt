@@ -198,7 +198,7 @@ class EducationDomainDrawingRepository(context: Context) {
             domainId: String,
             expectedShard: Int,
         ): Map<Int, String> {
-            require(file.isFile && file.length() in 1..MAX_SHARD_ZIP_BYTES) {
+            require(file.isFile && file.length() in 1L..MAX_SHARD_ZIP_BYTES) {
                 "ملف حزمة الرسومات المؤقت غير صالح أو يتجاوز الحجم المسموح."
             }
             require(expectedShard == shardFor(domainId)) { "رقم الحزمة لا يطابق معرّف المسار." }
