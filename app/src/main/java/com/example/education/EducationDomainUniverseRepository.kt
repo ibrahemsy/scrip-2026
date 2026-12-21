@@ -265,8 +265,8 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
             if (next == -1) {
                 return if (line.isEmpty()) null else line.toString()
             }
-            if (next == '\\n'.code) return line.toString()
-            if (next != '\\r'.code) {
+            if (next == '\n'.code) return line.toString()
+            if (next != '\r'.code) {
                 line.append(next.toChar())
                 require(line.length <= MAX_JSON_LINE_CHARS) {
                     "يتجاوز أحد سجلات الفهرس الحد الأقصى المسموح لحجم السطر."
