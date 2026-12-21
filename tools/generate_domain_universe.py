@@ -439,36 +439,21 @@ def svg_diagram(domain, variant):
         kind = "process-flow"
         subtitle = "تسلسل تعلم وتطبيق المجال"
     elif variant == 3:
-        examples = domain["visualizationExamplesAr"]
-        shapes = []
-        for index, label in enumerate(examples[:6]):
-            column = index % 3
-            row = index // 3
-            x = 55 + column * 410
-            y = 160 + row * 225
-            shapes.append(f'<rect x="{x}" y="{y}" width="370" height="175" rx="18" fill="#fff" stroke="{color}" stroke-width="4"/>')
-            words = label.split()
-            lines = []
-            current = ""
-            for word in words:
-                candidate = f"{current} {word}".strip()
-                if len(candidate) > 27 and current:
-                    lines.append(current)
-                    current = word
-                else:
-                    current = candidate
-            if current:
-                lines.append(current)
-            lines = lines[:3]
-            first_y = y + (175 - max(1, len(lines)) * 28) // 2 + 20
-            for line_index, line in enumerate(lines):
-                safe_line = html.escape(line)
-                shapes.append(
-                    f'<text x="{x+185}" y="{first_y+line_index*28}" text-anchor="middle" '
-                    f'font-size="19" font-weight="700">{safe_line}</text>'
-                )
-        kind = "specialty-profile-board"
-        subtitle = "ستة أنواع من الرسومات المقترحة لهذه المجموعة التخصصية"
+        examples = domain["visualizationExamplesAr"][:6]
+        shapes = specialty_schematic(domain, color)
+        for index, label in enumerate(examples):
+            x = 820
+            y = 150 + index * 82
+            shapes.append(
+                f'<rect x="{x}" y="{y}" width="390" height="70" rx="13" '
+                f'fill="#ffffff" stroke="{color}" stroke-width="3"/>'
+            )
+            shapes.append(svg_profile_text(label, x, y, width=390, max_chars=35, font_size=15))
+        kind = "specialty-profile-schematic"
+        subtitle = (
+            html.escape(domain["groupTitleAr"])
+            + " — مخطط بصري أولي وأمثلة الرسومات الموجهة للمجموعة"
+        )
     else:
         raise ValueError(f"Unsupported SVG drawing variant: {variant}")
     meta = html.escape(json.dumps({
@@ -478,7 +463,7 @@ def svg_diagram(domain, variant):
         "specialtyScopeNoteAr": domain["specialtyScopeNoteAr"],
         "reviewStatus": "illustrative-needs-expert-review"
     }, ensure_ascii=False))
-    footer = "لوحة خطة إنتاج — يلزم تدقيق خبير المجال؛ ليست رسومات علمية منفذة أو معتمدة" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
+    footer = "مخطط تصوري أولي وغير مقياسي — لا يُستخدم للتنفيذ أو التشخيص؛ راجع خبير المجال" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
 <style>text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#203047}}</style>
