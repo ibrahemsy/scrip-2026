@@ -1,0 +1,5209 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Scrip 2026 — Expanded 200-domain taxonomy",
+  "domainCount": 200,
+  "groupCount": 20,
+  "description": "200 distinct educational domains grouped into 20 subject families. Each domain defines subdomains and a ten-type visual learning plan.",
+  "domains": [
+    {
+      "id": "D001",
+      "titleAr": "الطب البشري",
+      "titleEn": "Medicine",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "الطب البشري — المفاهيم الأساسية",
+        "الطب البشري — الأدوات والتقنيات",
+        "الطب البشري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D002",
+      "titleAr": "طب القلب",
+      "titleEn": "Cardiology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب القلب — المفاهيم الأساسية",
+        "طب القلب — الأدوات والتقنيات",
+        "طب القلب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D003",
+      "titleAr": "طب الأعصاب",
+      "titleEn": "Neurology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب الأعصاب — المفاهيم الأساسية",
+        "طب الأعصاب — الأدوات والتقنيات",
+        "طب الأعصاب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D004",
+      "titleAr": "طب الأطفال",
+      "titleEn": "Pediatrics",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب الأطفال — المفاهيم الأساسية",
+        "طب الأطفال — الأدوات والتقنيات",
+        "طب الأطفال — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D005",
+      "titleAr": "طب النساء والتوليد",
+      "titleEn": "Obstetrics and Gynecology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب النساء والتوليد — المفاهيم الأساسية",
+        "طب النساء والتوليد — الأدوات والتقنيات",
+        "طب النساء والتوليد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D006",
+      "titleAr": "طب العيون",
+      "titleEn": "Ophthalmology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب العيون — المفاهيم الأساسية",
+        "طب العيون — الأدوات والتقنيات",
+        "طب العيون — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D007",
+      "titleAr": "طب الأنف والأذن والحنجرة",
+      "titleEn": "Otolaryngology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "طب الأنف والأذن والحنجرة — المفاهيم الأساسية",
+        "طب الأنف والأذن والحنجرة — الأدوات والتقنيات",
+        "طب الأنف والأذن والحنجرة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D008",
+      "titleAr": "الأمراض الجلدية",
+      "titleEn": "Dermatology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "الأمراض الجلدية — المفاهيم الأساسية",
+        "الأمراض الجلدية — الأدوات والتقنيات",
+        "الأمراض الجلدية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D009",
+      "titleAr": "الأشعة والتصوير الطبي",
+      "titleEn": "Radiology and Medical Imaging",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "الأشعة والتصوير الطبي — المفاهيم الأساسية",
+        "الأشعة والتصوير الطبي — الأدوات والتقنيات",
+        "الأشعة والتصوير الطبي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D010",
+      "titleAr": "علم الأمراض",
+      "titleEn": "Pathology",
+      "groupId": "G01",
+      "groupTitleAr": "الطب والعلوم الصحية",
+      "groupTitleEn": "Health and Medicine",
+      "subdomains": [
+        "علم الأمراض — المفاهيم الأساسية",
+        "علم الأمراض — الأدوات والتقنيات",
+        "علم الأمراض — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D011",
+      "titleAr": "طب الأسنان العام",
+      "titleEn": "General Dentistry",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "طب الأسنان العام — المفاهيم الأساسية",
+        "طب الأسنان العام — الأدوات والتقنيات",
+        "طب الأسنان العام — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D012",
+      "titleAr": "تقويم الأسنان",
+      "titleEn": "Orthodontics",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "تقويم الأسنان — المفاهيم الأساسية",
+        "تقويم الأسنان — الأدوات والتقنيات",
+        "تقويم الأسنان — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D013",
+      "titleAr": "جراحة الفم والفكين",
+      "titleEn": "Oral and Maxillofacial Surgery",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "جراحة الفم والفكين — المفاهيم الأساسية",
+        "جراحة الفم والفكين — الأدوات والتقنيات",
+        "جراحة الفم والفكين — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D014",
+      "titleAr": "علاج جذور الأسنان",
+      "titleEn": "Endodontics",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "علاج جذور الأسنان — المفاهيم الأساسية",
+        "علاج جذور الأسنان — الأدوات والتقنيات",
+        "علاج جذور الأسنان — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D015",
+      "titleAr": "طب أسنان الأطفال",
+      "titleEn": "Pediatric Dentistry",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "طب أسنان الأطفال — المفاهيم الأساسية",
+        "طب أسنان الأطفال — الأدوات والتقنيات",
+        "طب أسنان الأطفال — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D016",
+      "titleAr": "تركيبات الأسنان",
+      "titleEn": "Prosthodontics",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "تركيبات الأسنان — المفاهيم الأساسية",
+        "تركيبات الأسنان — الأدوات والتقنيات",
+        "تركيبات الأسنان — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D017",
+      "titleAr": "أمراض اللثة",
+      "titleEn": "Periodontology",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "أمراض اللثة — المفاهيم الأساسية",
+        "أمراض اللثة — الأدوات والتقنيات",
+        "أمراض اللثة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D018",
+      "titleAr": "الصحة العامة",
+      "titleEn": "Public Health",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "الصحة العامة — المفاهيم الأساسية",
+        "الصحة العامة — الأدوات والتقنيات",
+        "الصحة العامة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D019",
+      "titleAr": "التمريض السريري",
+      "titleEn": "Clinical Nursing",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "التمريض السريري — المفاهيم الأساسية",
+        "التمريض السريري — الأدوات والتقنيات",
+        "التمريض السريري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D020",
+      "titleAr": "القبالة",
+      "titleEn": "Midwifery",
+      "groupId": "G02",
+      "groupTitleAr": "طب الأسنان والرعاية",
+      "groupTitleEn": "Dentistry and Care",
+      "subdomains": [
+        "القبالة — المفاهيم الأساسية",
+        "القبالة — الأدوات والتقنيات",
+        "القبالة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D021",
+      "titleAr": "علم الأحياء",
+      "titleEn": "Biology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم الأحياء — المفاهيم الأساسية",
+        "علم الأحياء — الأدوات والتقنيات",
+        "علم الأحياء — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D022",
+      "titleAr": "علم الوراثة",
+      "titleEn": "Genetics",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم الوراثة — المفاهيم الأساسية",
+        "علم الوراثة — الأدوات والتقنيات",
+        "علم الوراثة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D023",
+      "titleAr": "الأحياء الدقيقة",
+      "titleEn": "Microbiology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "الأحياء الدقيقة — المفاهيم الأساسية",
+        "الأحياء الدقيقة — الأدوات والتقنيات",
+        "الأحياء الدقيقة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D024",
+      "titleAr": "علم المناعة",
+      "titleEn": "Immunology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم المناعة — المفاهيم الأساسية",
+        "علم المناعة — الأدوات والتقنيات",
+        "علم المناعة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D025",
+      "titleAr": "علم النبات",
+      "titleEn": "Botany",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم النبات — المفاهيم الأساسية",
+        "علم النبات — الأدوات والتقنيات",
+        "علم النبات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D026",
+      "titleAr": "علم الحيوان",
+      "titleEn": "Zoology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم الحيوان — المفاهيم الأساسية",
+        "علم الحيوان — الأدوات والتقنيات",
+        "علم الحيوان — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D027",
+      "titleAr": "علم البيئة",
+      "titleEn": "Ecology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "علم البيئة — المفاهيم الأساسية",
+        "علم البيئة — الأدوات والتقنيات",
+        "علم البيئة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D028",
+      "titleAr": "الأحياء البحرية",
+      "titleEn": "Marine Biology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "الأحياء البحرية — المفاهيم الأساسية",
+        "الأحياء البحرية — الأدوات والتقنيات",
+        "الأحياء البحرية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D029",
+      "titleAr": "التقنية الحيوية",
+      "titleEn": "Biotechnology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "التقنية الحيوية — المفاهيم الأساسية",
+        "التقنية الحيوية — الأدوات والتقنيات",
+        "التقنية الحيوية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D030",
+      "titleAr": "الأحياء الجزيئية",
+      "titleEn": "Molecular Biology",
+      "groupId": "G03",
+      "groupTitleAr": "العلوم الحيوية",
+      "groupTitleEn": "Life Sciences",
+      "subdomains": [
+        "الأحياء الجزيئية — المفاهيم الأساسية",
+        "الأحياء الجزيئية — الأدوات والتقنيات",
+        "الأحياء الجزيئية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D031",
+      "titleAr": "الكيمياء العامة",
+      "titleEn": "General Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء العامة — المفاهيم الأساسية",
+        "الكيمياء العامة — الأدوات والتقنيات",
+        "الكيمياء العامة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D032",
+      "titleAr": "الكيمياء العضوية",
+      "titleEn": "Organic Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء العضوية — المفاهيم الأساسية",
+        "الكيمياء العضوية — الأدوات والتقنيات",
+        "الكيمياء العضوية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D033",
+      "titleAr": "الكيمياء غير العضوية",
+      "titleEn": "Inorganic Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء غير العضوية — المفاهيم الأساسية",
+        "الكيمياء غير العضوية — الأدوات والتقنيات",
+        "الكيمياء غير العضوية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D034",
+      "titleAr": "الكيمياء التحليلية",
+      "titleEn": "Analytical Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء التحليلية — المفاهيم الأساسية",
+        "الكيمياء التحليلية — الأدوات والتقنيات",
+        "الكيمياء التحليلية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D035",
+      "titleAr": "الكيمياء الفيزيائية",
+      "titleEn": "Physical Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء الفيزيائية — المفاهيم الأساسية",
+        "الكيمياء الفيزيائية — الأدوات والتقنيات",
+        "الكيمياء الفيزيائية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D036",
+      "titleAr": "الكيمياء الحيوية",
+      "titleEn": "Biochemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "الكيمياء الحيوية — المفاهيم الأساسية",
+        "الكيمياء الحيوية — الأدوات والتقنيات",
+        "الكيمياء الحيوية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D037",
+      "titleAr": "كيمياء البوليمرات",
+      "titleEn": "Polymer Chemistry",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "كيمياء البوليمرات — المفاهيم الأساسية",
+        "كيمياء البوليمرات — الأدوات والتقنيات",
+        "كيمياء البوليمرات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D038",
+      "titleAr": "علم المواد",
+      "titleEn": "Materials Science",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "علم المواد — المفاهيم الأساسية",
+        "علم المواد — الأدوات والتقنيات",
+        "علم المواد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D039",
+      "titleAr": "هندسة المواد",
+      "titleEn": "Materials Engineering",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "هندسة المواد — المفاهيم الأساسية",
+        "هندسة المواد — الأدوات والتقنيات",
+        "هندسة المواد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D040",
+      "titleAr": "تقنيات المختبرات",
+      "titleEn": "Laboratory Techniques",
+      "groupId": "G04",
+      "groupTitleAr": "الكيمياء والمواد",
+      "groupTitleEn": "Chemistry and Materials",
+      "subdomains": [
+        "تقنيات المختبرات — المفاهيم الأساسية",
+        "تقنيات المختبرات — الأدوات والتقنيات",
+        "تقنيات المختبرات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D041",
+      "titleAr": "الفيزياء الكلاسيكية",
+      "titleEn": "Classical Physics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الفيزياء الكلاسيكية — المفاهيم الأساسية",
+        "الفيزياء الكلاسيكية — الأدوات والتقنيات",
+        "الفيزياء الكلاسيكية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D042",
+      "titleAr": "فيزياء الكم",
+      "titleEn": "Quantum Physics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "فيزياء الكم — المفاهيم الأساسية",
+        "فيزياء الكم — الأدوات والتقنيات",
+        "فيزياء الكم — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D043",
+      "titleAr": "الفيزياء النووية",
+      "titleEn": "Nuclear Physics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الفيزياء النووية — المفاهيم الأساسية",
+        "الفيزياء النووية — الأدوات والتقنيات",
+        "الفيزياء النووية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D044",
+      "titleAr": "البصريات",
+      "titleEn": "Optics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "البصريات — المفاهيم الأساسية",
+        "البصريات — الأدوات والتقنيات",
+        "البصريات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D045",
+      "titleAr": "الفيزياء الفلكية",
+      "titleEn": "Astrophysics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الفيزياء الفلكية — المفاهيم الأساسية",
+        "الفيزياء الفلكية — الأدوات والتقنيات",
+        "الفيزياء الفلكية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D046",
+      "titleAr": "الرياضيات",
+      "titleEn": "Mathematics",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الرياضيات — المفاهيم الأساسية",
+        "الرياضيات — الأدوات والتقنيات",
+        "الرياضيات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D047",
+      "titleAr": "الجبر",
+      "titleEn": "Algebra",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الجبر — المفاهيم الأساسية",
+        "الجبر — الأدوات والتقنيات",
+        "الجبر — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D048",
+      "titleAr": "الهندسة الرياضية",
+      "titleEn": "Mathematical Geometry",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الهندسة الرياضية — المفاهيم الأساسية",
+        "الهندسة الرياضية — الأدوات والتقنيات",
+        "الهندسة الرياضية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D049",
+      "titleAr": "الإحصاء والاحتمالات",
+      "titleEn": "Statistics and Probability",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "الإحصاء والاحتمالات — المفاهيم الأساسية",
+        "الإحصاء والاحتمالات — الأدوات والتقنيات",
+        "الإحصاء والاحتمالات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D050",
+      "titleAr": "التفاضل والتكامل",
+      "titleEn": "Calculus",
+      "groupId": "G05",
+      "groupTitleAr": "الفيزياء والرياضيات",
+      "groupTitleEn": "Physics and Mathematics",
+      "subdomains": [
+        "التفاضل والتكامل — المفاهيم الأساسية",
+        "التفاضل والتكامل — الأدوات والتقنيات",
+        "التفاضل والتكامل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D051",
+      "titleAr": "علوم الحاسوب",
+      "titleEn": "Computer Science",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "علوم الحاسوب — المفاهيم الأساسية",
+        "علوم الحاسوب — الأدوات والتقنيات",
+        "علوم الحاسوب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D052",
+      "titleAr": "هندسة البرمجيات",
+      "titleEn": "Software Engineering",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "هندسة البرمجيات — المفاهيم الأساسية",
+        "هندسة البرمجيات — الأدوات والتقنيات",
+        "هندسة البرمجيات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D053",
+      "titleAr": "تطوير تطبيقات الويب",
+      "titleEn": "Web Development",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "تطوير تطبيقات الويب — المفاهيم الأساسية",
+        "تطوير تطبيقات الويب — الأدوات والتقنيات",
+        "تطوير تطبيقات الويب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D054",
+      "titleAr": "تطوير تطبيقات الهاتف",
+      "titleEn": "Mobile App Development",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "تطوير تطبيقات الهاتف — المفاهيم الأساسية",
+        "تطوير تطبيقات الهاتف — الأدوات والتقنيات",
+        "تطوير تطبيقات الهاتف — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D055",
+      "titleAr": "برمجة الألعاب",
+      "titleEn": "Game Programming",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "برمجة الألعاب — المفاهيم الأساسية",
+        "برمجة الألعاب — الأدوات والتقنيات",
+        "برمجة الألعاب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D056",
+      "titleAr": "قواعد البيانات",
+      "titleEn": "Database Systems",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "قواعد البيانات — المفاهيم الأساسية",
+        "قواعد البيانات — الأدوات والتقنيات",
+        "قواعد البيانات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D057",
+      "titleAr": "أنظمة التشغيل",
+      "titleEn": "Operating Systems",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "أنظمة التشغيل — المفاهيم الأساسية",
+        "أنظمة التشغيل — الأدوات والتقنيات",
+        "أنظمة التشغيل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D058",
+      "titleAr": "شبكات الحاسوب",
+      "titleEn": "Computer Networks",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "شبكات الحاسوب — المفاهيم الأساسية",
+        "شبكات الحاسوب — الأدوات والتقنيات",
+        "شبكات الحاسوب — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D059",
+      "titleAr": "الحوسبة السحابية",
+      "titleEn": "Cloud Computing",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "الحوسبة السحابية — المفاهيم الأساسية",
+        "الحوسبة السحابية — الأدوات والتقنيات",
+        "الحوسبة السحابية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D060",
+      "titleAr": "هندسة البيانات",
+      "titleEn": "Data Engineering",
+      "groupId": "G06",
+      "groupTitleAr": "الحوسبة والبرمجة",
+      "groupTitleEn": "Computing and Programming",
+      "subdomains": [
+        "هندسة البيانات — المفاهيم الأساسية",
+        "هندسة البيانات — الأدوات والتقنيات",
+        "هندسة البيانات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D061",
+      "titleAr": "الذكاء الاصطناعي",
+      "titleEn": "Artificial Intelligence",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "الذكاء الاصطناعي — المفاهيم الأساسية",
+        "الذكاء الاصطناعي — الأدوات والتقنيات",
+        "الذكاء الاصطناعي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D062",
+      "titleAr": "تعلم الآلة",
+      "titleEn": "Machine Learning",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "تعلم الآلة — المفاهيم الأساسية",
+        "تعلم الآلة — الأدوات والتقنيات",
+        "تعلم الآلة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D063",
+      "titleAr": "التعلم العميق",
+      "titleEn": "Deep Learning",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "التعلم العميق — المفاهيم الأساسية",
+        "التعلم العميق — الأدوات والتقنيات",
+        "التعلم العميق — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D064",
+      "titleAr": "معالجة اللغة الطبيعية",
+      "titleEn": "Natural Language Processing",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "معالجة اللغة الطبيعية — المفاهيم الأساسية",
+        "معالجة اللغة الطبيعية — الأدوات والتقنيات",
+        "معالجة اللغة الطبيعية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D065",
+      "titleAr": "الرؤية الحاسوبية",
+      "titleEn": "Computer Vision",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "الرؤية الحاسوبية — المفاهيم الأساسية",
+        "الرؤية الحاسوبية — الأدوات والتقنيات",
+        "الرؤية الحاسوبية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D066",
+      "titleAr": "الروبوتات",
+      "titleEn": "Robotics",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "الروبوتات — المفاهيم الأساسية",
+        "الروبوتات — الأدوات والتقنيات",
+        "الروبوتات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D067",
+      "titleAr": "الأمن السيبراني",
+      "titleEn": "Cybersecurity",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "الأمن السيبراني — المفاهيم الأساسية",
+        "الأمن السيبراني — الأدوات والتقنيات",
+        "الأمن السيبراني — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D068",
+      "titleAr": "أمن الشبكات",
+      "titleEn": "Network Security",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "أمن الشبكات — المفاهيم الأساسية",
+        "أمن الشبكات — الأدوات والتقنيات",
+        "أمن الشبكات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D069",
+      "titleAr": "التحقيق الجنائي الرقمي",
+      "titleEn": "Digital Forensics",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "التحقيق الجنائي الرقمي — المفاهيم الأساسية",
+        "التحقيق الجنائي الرقمي — الأدوات والتقنيات",
+        "التحقيق الجنائي الرقمي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D070",
+      "titleAr": "خصوصية البيانات",
+      "titleEn": "Data Privacy",
+      "groupId": "G07",
+      "groupTitleAr": "الذكاء والأمن الرقمي",
+      "groupTitleEn": "AI and Digital Security",
+      "subdomains": [
+        "خصوصية البيانات — المفاهيم الأساسية",
+        "خصوصية البيانات — الأدوات والتقنيات",
+        "خصوصية البيانات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D071",
+      "titleAr": "الهندسة الكهربائية",
+      "titleEn": "Electrical Engineering",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "الهندسة الكهربائية — المفاهيم الأساسية",
+        "الهندسة الكهربائية — الأدوات والتقنيات",
+        "الهندسة الكهربائية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D072",
+      "titleAr": "هندسة الإلكترونيات",
+      "titleEn": "Electronics Engineering",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "هندسة الإلكترونيات — المفاهيم الأساسية",
+        "هندسة الإلكترونيات — الأدوات والتقنيات",
+        "هندسة الإلكترونيات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D073",
+      "titleAr": "هندسة الاتصالات",
+      "titleEn": "Telecommunications Engineering",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "هندسة الاتصالات — المفاهيم الأساسية",
+        "هندسة الاتصالات — الأدوات والتقنيات",
+        "هندسة الاتصالات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D074",
+      "titleAr": "أنظمة القدرة",
+      "titleEn": "Power Systems",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "أنظمة القدرة — المفاهيم الأساسية",
+        "أنظمة القدرة — الأدوات والتقنيات",
+        "أنظمة القدرة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D075",
+      "titleAr": "الطاقة المتجددة",
+      "titleEn": "Renewable Energy",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "الطاقة المتجددة — المفاهيم الأساسية",
+        "الطاقة المتجددة — الأدوات والتقنيات",
+        "الطاقة المتجددة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D076",
+      "titleAr": "أنظمة التحكم",
+      "titleEn": "Control Systems",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "أنظمة التحكم — المفاهيم الأساسية",
+        "أنظمة التحكم — الأدوات والتقنيات",
+        "أنظمة التحكم — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D077",
+      "titleAr": "الأجهزة والقياس",
+      "titleEn": "Instrumentation",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "الأجهزة والقياس — المفاهيم الأساسية",
+        "الأجهزة والقياس — الأدوات والتقنيات",
+        "الأجهزة والقياس — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D078",
+      "titleAr": "الميكاترونكس",
+      "titleEn": "Mechatronics",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "الميكاترونكس — المفاهيم الأساسية",
+        "الميكاترونكس — الأدوات والتقنيات",
+        "الميكاترونكس — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D079",
+      "titleAr": "تصميم الدارات",
+      "titleEn": "Circuit Design",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "تصميم الدارات — المفاهيم الأساسية",
+        "تصميم الدارات — الأدوات والتقنيات",
+        "تصميم الدارات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D080",
+      "titleAr": "الأنظمة المضمنة",
+      "titleEn": "Embedded Systems",
+      "groupId": "G08",
+      "groupTitleAr": "الهندسة الكهربائية والإلكترونية",
+      "groupTitleEn": "Electrical and Electronics Engineering",
+      "subdomains": [
+        "الأنظمة المضمنة — المفاهيم الأساسية",
+        "الأنظمة المضمنة — الأدوات والتقنيات",
+        "الأنظمة المضمنة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D081",
+      "titleAr": "الهندسة الميكانيكية",
+      "titleEn": "Mechanical Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "الهندسة الميكانيكية — المفاهيم الأساسية",
+        "الهندسة الميكانيكية — الأدوات والتقنيات",
+        "الهندسة الميكانيكية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D082",
+      "titleAr": "هندسة التصنيع",
+      "titleEn": "Manufacturing Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة التصنيع — المفاهيم الأساسية",
+        "هندسة التصنيع — الأدوات والتقنيات",
+        "هندسة التصنيع — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D083",
+      "titleAr": "هندسة الإنتاج",
+      "titleEn": "Production Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة الإنتاج — المفاهيم الأساسية",
+        "هندسة الإنتاج — الأدوات والتقنيات",
+        "هندسة الإنتاج — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D084",
+      "titleAr": "هندسة الطيران",
+      "titleEn": "Aerospace Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة الطيران — المفاهيم الأساسية",
+        "هندسة الطيران — الأدوات والتقنيات",
+        "هندسة الطيران — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D085",
+      "titleAr": "هندسة السيارات",
+      "titleEn": "Automotive Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة السيارات — المفاهيم الأساسية",
+        "هندسة السيارات — الأدوات والتقنيات",
+        "هندسة السيارات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D086",
+      "titleAr": "هندسة التبريد والتكييف",
+      "titleEn": "HVAC Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة التبريد والتكييف — المفاهيم الأساسية",
+        "هندسة التبريد والتكييف — الأدوات والتقنيات",
+        "هندسة التبريد والتكييف — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D087",
+      "titleAr": "ميكانيكا الموائع",
+      "titleEn": "Fluid Mechanics",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "ميكانيكا الموائع — المفاهيم الأساسية",
+        "ميكانيكا الموائع — الأدوات والتقنيات",
+        "ميكانيكا الموائع — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D088",
+      "titleAr": "الديناميكا الحرارية",
+      "titleEn": "Thermodynamics",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "الديناميكا الحرارية — المفاهيم الأساسية",
+        "الديناميكا الحرارية — الأدوات والتقنيات",
+        "الديناميكا الحرارية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D089",
+      "titleAr": "هندسة الصيانة",
+      "titleEn": "Maintenance Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "هندسة الصيانة — المفاهيم الأساسية",
+        "هندسة الصيانة — الأدوات والتقنيات",
+        "هندسة الصيانة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D090",
+      "titleAr": "الهندسة الصناعية",
+      "titleEn": "Industrial Engineering",
+      "groupId": "G09",
+      "groupTitleAr": "الهندسة الميكانيكية والصناعية",
+      "groupTitleEn": "Mechanical and Industrial Engineering",
+      "subdomains": [
+        "الهندسة الصناعية — المفاهيم الأساسية",
+        "الهندسة الصناعية — الأدوات والتقنيات",
+        "الهندسة الصناعية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D091",
+      "titleAr": "الهندسة المدنية",
+      "titleEn": "Civil Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "الهندسة المدنية — المفاهيم الأساسية",
+        "الهندسة المدنية — الأدوات والتقنيات",
+        "الهندسة المدنية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D092",
+      "titleAr": "الهندسة الإنشائية",
+      "titleEn": "Structural Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "الهندسة الإنشائية — المفاهيم الأساسية",
+        "الهندسة الإنشائية — الأدوات والتقنيات",
+        "الهندسة الإنشائية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D093",
+      "titleAr": "هندسة الجسور",
+      "titleEn": "Bridge Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة الجسور — المفاهيم الأساسية",
+        "هندسة الجسور — الأدوات والتقنيات",
+        "هندسة الجسور — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D094",
+      "titleAr": "هندسة الطرق",
+      "titleEn": "Road Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة الطرق — المفاهيم الأساسية",
+        "هندسة الطرق — الأدوات والتقنيات",
+        "هندسة الطرق — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D095",
+      "titleAr": "هندسة النقل",
+      "titleEn": "Transportation Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة النقل — المفاهيم الأساسية",
+        "هندسة النقل — الأدوات والتقنيات",
+        "هندسة النقل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D096",
+      "titleAr": "هندسة المياه",
+      "titleEn": "Water Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة المياه — المفاهيم الأساسية",
+        "هندسة المياه — الأدوات والتقنيات",
+        "هندسة المياه — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D097",
+      "titleAr": "الهندسة الجيوتقنية",
+      "titleEn": "Geotechnical Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "الهندسة الجيوتقنية — المفاهيم الأساسية",
+        "الهندسة الجيوتقنية — الأدوات والتقنيات",
+        "الهندسة الجيوتقنية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D098",
+      "titleAr": "هندسة المساحة",
+      "titleEn": "Surveying Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة المساحة — المفاهيم الأساسية",
+        "هندسة المساحة — الأدوات والتقنيات",
+        "هندسة المساحة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D099",
+      "titleAr": "هندسة البيئة",
+      "titleEn": "Environmental Engineering",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "هندسة البيئة — المفاهيم الأساسية",
+        "هندسة البيئة — الأدوات والتقنيات",
+        "هندسة البيئة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D100",
+      "titleAr": "إدارة التشييد",
+      "titleEn": "Construction Management",
+      "groupId": "G10",
+      "groupTitleAr": "الهندسة المدنية والبيئية",
+      "groupTitleEn": "Civil and Environmental Engineering",
+      "subdomains": [
+        "إدارة التشييد — المفاهيم الأساسية",
+        "إدارة التشييد — الأدوات والتقنيات",
+        "إدارة التشييد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D101",
+      "titleAr": "العمارة",
+      "titleEn": "Architecture",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "العمارة — المفاهيم الأساسية",
+        "العمارة — الأدوات والتقنيات",
+        "العمارة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D102",
+      "titleAr": "التصميم الداخلي",
+      "titleEn": "Interior Design",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "التصميم الداخلي — المفاهيم الأساسية",
+        "التصميم الداخلي — الأدوات والتقنيات",
+        "التصميم الداخلي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D103",
+      "titleAr": "التخطيط الحضري",
+      "titleEn": "Urban Planning",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "التخطيط الحضري — المفاهيم الأساسية",
+        "التخطيط الحضري — الأدوات والتقنيات",
+        "التخطيط الحضري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D104",
+      "titleAr": "تنسيق المواقع",
+      "titleEn": "Landscape Architecture",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "تنسيق المواقع — المفاهيم الأساسية",
+        "تنسيق المواقع — الأدوات والتقنيات",
+        "تنسيق المواقع — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D105",
+      "titleAr": "الترميم المعماري",
+      "titleEn": "Architectural Restoration",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "الترميم المعماري — المفاهيم الأساسية",
+        "الترميم المعماري — الأدوات والتقنيات",
+        "الترميم المعماري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D106",
+      "titleAr": "نمذجة معلومات البناء",
+      "titleEn": "Building Information Modeling",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "نمذجة معلومات البناء — المفاهيم الأساسية",
+        "نمذجة معلومات البناء — الأدوات والتقنيات",
+        "نمذجة معلومات البناء — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D107",
+      "titleAr": "التصميم المستدام",
+      "titleEn": "Sustainable Design",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "التصميم المستدام — المفاهيم الأساسية",
+        "التصميم المستدام — الأدوات والتقنيات",
+        "التصميم المستدام — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D108",
+      "titleAr": "تاريخ العمارة",
+      "titleEn": "Architectural History",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "تاريخ العمارة — المفاهيم الأساسية",
+        "تاريخ العمارة — الأدوات والتقنيات",
+        "تاريخ العمارة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D109",
+      "titleAr": "الإضاءة المعمارية",
+      "titleEn": "Architectural Lighting",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "الإضاءة المعمارية — المفاهيم الأساسية",
+        "الإضاءة المعمارية — الأدوات والتقنيات",
+        "الإضاءة المعمارية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D110",
+      "titleAr": "التصميم الصناعي",
+      "titleEn": "Industrial Design",
+      "groupId": "G11",
+      "groupTitleAr": "العمارة والتصميم المكاني",
+      "groupTitleEn": "Architecture and Spatial Design",
+      "subdomains": [
+        "التصميم الصناعي — المفاهيم الأساسية",
+        "التصميم الصناعي — الأدوات والتقنيات",
+        "التصميم الصناعي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D111",
+      "titleAr": "الزراعة",
+      "titleEn": "Agriculture",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "الزراعة — المفاهيم الأساسية",
+        "الزراعة — الأدوات والتقنيات",
+        "الزراعة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D112",
+      "titleAr": "الهندسة الزراعية",
+      "titleEn": "Agricultural Engineering",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "الهندسة الزراعية — المفاهيم الأساسية",
+        "الهندسة الزراعية — الأدوات والتقنيات",
+        "الهندسة الزراعية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D113",
+      "titleAr": "علوم المحاصيل",
+      "titleEn": "Crop Science",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "علوم المحاصيل — المفاهيم الأساسية",
+        "علوم المحاصيل — الأدوات والتقنيات",
+        "علوم المحاصيل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D114",
+      "titleAr": "البستنة",
+      "titleEn": "Horticulture",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "البستنة — المفاهيم الأساسية",
+        "البستنة — الأدوات والتقنيات",
+        "البستنة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D115",
+      "titleAr": "وقاية النبات",
+      "titleEn": "Plant Protection",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "وقاية النبات — المفاهيم الأساسية",
+        "وقاية النبات — الأدوات والتقنيات",
+        "وقاية النبات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D116",
+      "titleAr": "علوم التربة",
+      "titleEn": "Soil Science",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "علوم التربة — المفاهيم الأساسية",
+        "علوم التربة — الأدوات والتقنيات",
+        "علوم التربة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D117",
+      "titleAr": "إدارة الري",
+      "titleEn": "Irrigation Management",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "إدارة الري — المفاهيم الأساسية",
+        "إدارة الري — الأدوات والتقنيات",
+        "إدارة الري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D118",
+      "titleAr": "الزراعة الدقيقة",
+      "titleEn": "Precision Agriculture",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "الزراعة الدقيقة — المفاهيم الأساسية",
+        "الزراعة الدقيقة — الأدوات والتقنيات",
+        "الزراعة الدقيقة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D119",
+      "titleAr": "علوم الأغذية",
+      "titleEn": "Food Science",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "علوم الأغذية — المفاهيم الأساسية",
+        "علوم الأغذية — الأدوات والتقنيات",
+        "علوم الأغذية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D120",
+      "titleAr": "سلامة الغذاء",
+      "titleEn": "Food Safety",
+      "groupId": "G12",
+      "groupTitleAr": "الزراعة والغذاء",
+      "groupTitleEn": "Agriculture and Food",
+      "subdomains": [
+        "سلامة الغذاء — المفاهيم الأساسية",
+        "سلامة الغذاء — الأدوات والتقنيات",
+        "سلامة الغذاء — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D121",
+      "titleAr": "علوم البيئة",
+      "titleEn": "Environmental Science",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علوم البيئة — المفاهيم الأساسية",
+        "علوم البيئة — الأدوات والتقنيات",
+        "علوم البيئة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D122",
+      "titleAr": "تغير المناخ",
+      "titleEn": "Climate Change",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "تغير المناخ — المفاهيم الأساسية",
+        "تغير المناخ — الأدوات والتقنيات",
+        "تغير المناخ — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D123",
+      "titleAr": "علم الجيولوجيا",
+      "titleEn": "Geology",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علم الجيولوجيا — المفاهيم الأساسية",
+        "علم الجيولوجيا — الأدوات والتقنيات",
+        "علم الجيولوجيا — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D124",
+      "titleAr": "علم المعادن",
+      "titleEn": "Mineralogy",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علم المعادن — المفاهيم الأساسية",
+        "علم المعادن — الأدوات والتقنيات",
+        "علم المعادن — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D125",
+      "titleAr": "علم الزلازل",
+      "titleEn": "Seismology",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علم الزلازل — المفاهيم الأساسية",
+        "علم الزلازل — الأدوات والتقنيات",
+        "علم الزلازل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D126",
+      "titleAr": "علم المحيطات",
+      "titleEn": "Oceanography",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علم المحيطات — المفاهيم الأساسية",
+        "علم المحيطات — الأدوات والتقنيات",
+        "علم المحيطات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D127",
+      "titleAr": "الهيدرولوجيا",
+      "titleEn": "Hydrology",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "الهيدرولوجيا — المفاهيم الأساسية",
+        "الهيدرولوجيا — الأدوات والتقنيات",
+        "الهيدرولوجيا — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D128",
+      "titleAr": "الأرصاد الجوية",
+      "titleEn": "Meteorology",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "الأرصاد الجوية — المفاهيم الأساسية",
+        "الأرصاد الجوية — الأدوات والتقنيات",
+        "الأرصاد الجوية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D129",
+      "titleAr": "علم الفلك",
+      "titleEn": "Astronomy",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علم الفلك — المفاهيم الأساسية",
+        "علم الفلك — الأدوات والتقنيات",
+        "علم الفلك — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D130",
+      "titleAr": "علوم الفضاء",
+      "titleEn": "Space Science",
+      "groupId": "G13",
+      "groupTitleAr": "البيئة والأرض والفضاء",
+      "groupTitleEn": "Environment Earth and Space",
+      "subdomains": [
+        "علوم الفضاء — المفاهيم الأساسية",
+        "علوم الفضاء — الأدوات والتقنيات",
+        "علوم الفضاء — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D131",
+      "titleAr": "إدارة الأعمال",
+      "titleEn": "Business Administration",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "إدارة الأعمال — المفاهيم الأساسية",
+        "إدارة الأعمال — الأدوات والتقنيات",
+        "إدارة الأعمال — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D132",
+      "titleAr": "ريادة الأعمال",
+      "titleEn": "Entrepreneurship",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "ريادة الأعمال — المفاهيم الأساسية",
+        "ريادة الأعمال — الأدوات والتقنيات",
+        "ريادة الأعمال — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D133",
+      "titleAr": "التسويق",
+      "titleEn": "Marketing",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "التسويق — المفاهيم الأساسية",
+        "التسويق — الأدوات والتقنيات",
+        "التسويق — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D134",
+      "titleAr": "إدارة الموارد البشرية",
+      "titleEn": "Human Resources Management",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "إدارة الموارد البشرية — المفاهيم الأساسية",
+        "إدارة الموارد البشرية — الأدوات والتقنيات",
+        "إدارة الموارد البشرية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D135",
+      "titleAr": "إدارة المشاريع",
+      "titleEn": "Project Management",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "إدارة المشاريع — المفاهيم الأساسية",
+        "إدارة المشاريع — الأدوات والتقنيات",
+        "إدارة المشاريع — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D136",
+      "titleAr": "المحاسبة",
+      "titleEn": "Accounting",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "المحاسبة — المفاهيم الأساسية",
+        "المحاسبة — الأدوات والتقنيات",
+        "المحاسبة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D137",
+      "titleAr": "التدقيق المالي",
+      "titleEn": "Financial Auditing",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "التدقيق المالي — المفاهيم الأساسية",
+        "التدقيق المالي — الأدوات والتقنيات",
+        "التدقيق المالي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D138",
+      "titleAr": "التمويل",
+      "titleEn": "Finance",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "التمويل — المفاهيم الأساسية",
+        "التمويل — الأدوات والتقنيات",
+        "التمويل — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D139",
+      "titleAr": "الخدمات المصرفية",
+      "titleEn": "Banking",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "الخدمات المصرفية — المفاهيم الأساسية",
+        "الخدمات المصرفية — الأدوات والتقنيات",
+        "الخدمات المصرفية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D140",
+      "titleAr": "الاقتصاد",
+      "titleEn": "Economics",
+      "groupId": "G14",
+      "groupTitleAr": "الأعمال والمال",
+      "groupTitleEn": "Business and Finance",
+      "subdomains": [
+        "الاقتصاد — المفاهيم الأساسية",
+        "الاقتصاد — الأدوات والتقنيات",
+        "الاقتصاد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D141",
+      "titleAr": "القانون العام",
+      "titleEn": "Public Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون العام — المفاهيم الأساسية",
+        "القانون العام — الأدوات والتقنيات",
+        "القانون العام — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D142",
+      "titleAr": "القانون الخاص",
+      "titleEn": "Private Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون الخاص — المفاهيم الأساسية",
+        "القانون الخاص — الأدوات والتقنيات",
+        "القانون الخاص — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D143",
+      "titleAr": "القانون التجاري",
+      "titleEn": "Commercial Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون التجاري — المفاهيم الأساسية",
+        "القانون التجاري — الأدوات والتقنيات",
+        "القانون التجاري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D144",
+      "titleAr": "القانون الدولي",
+      "titleEn": "International Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون الدولي — المفاهيم الأساسية",
+        "القانون الدولي — الأدوات والتقنيات",
+        "القانون الدولي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D145",
+      "titleAr": "القانون الجنائي",
+      "titleEn": "Criminal Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون الجنائي — المفاهيم الأساسية",
+        "القانون الجنائي — الأدوات والتقنيات",
+        "القانون الجنائي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D146",
+      "titleAr": "القانون الدستوري",
+      "titleEn": "Constitutional Law",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "القانون الدستوري — المفاهيم الأساسية",
+        "القانون الدستوري — الأدوات والتقنيات",
+        "القانون الدستوري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D147",
+      "titleAr": "حقوق الإنسان",
+      "titleEn": "Human Rights",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "حقوق الإنسان — المفاهيم الأساسية",
+        "حقوق الإنسان — الأدوات والتقنيات",
+        "حقوق الإنسان — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D148",
+      "titleAr": "الإدارة العامة",
+      "titleEn": "Public Administration",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "الإدارة العامة — المفاهيم الأساسية",
+        "الإدارة العامة — الأدوات والتقنيات",
+        "الإدارة العامة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D149",
+      "titleAr": "السياسات العامة",
+      "titleEn": "Public Policy",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "السياسات العامة — المفاهيم الأساسية",
+        "السياسات العامة — الأدوات والتقنيات",
+        "السياسات العامة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D150",
+      "titleAr": "العلاقات الدولية",
+      "titleEn": "International Relations",
+      "groupId": "G15",
+      "groupTitleAr": "القانون والسياسات",
+      "groupTitleEn": "Law and Policy",
+      "subdomains": [
+        "العلاقات الدولية — المفاهيم الأساسية",
+        "العلاقات الدولية — الأدوات والتقنيات",
+        "العلاقات الدولية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D151",
+      "titleAr": "علوم التربية",
+      "titleEn": "Education",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "علوم التربية — المفاهيم الأساسية",
+        "علوم التربية — الأدوات والتقنيات",
+        "علوم التربية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D152",
+      "titleAr": "التصميم التعليمي",
+      "titleEn": "Instructional Design",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "التصميم التعليمي — المفاهيم الأساسية",
+        "التصميم التعليمي — الأدوات والتقنيات",
+        "التصميم التعليمي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D153",
+      "titleAr": "التعليم المبكر",
+      "titleEn": "Early Childhood Education",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "التعليم المبكر — المفاهيم الأساسية",
+        "التعليم المبكر — الأدوات والتقنيات",
+        "التعليم المبكر — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D154",
+      "titleAr": "التعليم الخاص",
+      "titleEn": "Special Education",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "التعليم الخاص — المفاهيم الأساسية",
+        "التعليم الخاص — الأدوات والتقنيات",
+        "التعليم الخاص — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D155",
+      "titleAr": "تعليم اللغات",
+      "titleEn": "Language Teaching",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "تعليم اللغات — المفاهيم الأساسية",
+        "تعليم اللغات — الأدوات والتقنيات",
+        "تعليم اللغات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D156",
+      "titleAr": "اللغة العربية",
+      "titleEn": "Arabic Language",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "اللغة العربية — المفاهيم الأساسية",
+        "اللغة العربية — الأدوات والتقنيات",
+        "اللغة العربية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D157",
+      "titleAr": "اللغة الإنجليزية",
+      "titleEn": "English Language",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "اللغة الإنجليزية — المفاهيم الأساسية",
+        "اللغة الإنجليزية — الأدوات والتقنيات",
+        "اللغة الإنجليزية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D158",
+      "titleAr": "اللغة التركية",
+      "titleEn": "Turkish Language",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "اللغة التركية — المفاهيم الأساسية",
+        "اللغة التركية — الأدوات والتقنيات",
+        "اللغة التركية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D159",
+      "titleAr": "اللسانيات",
+      "titleEn": "Linguistics",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "اللسانيات — المفاهيم الأساسية",
+        "اللسانيات — الأدوات والتقنيات",
+        "اللسانيات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D160",
+      "titleAr": "الترجمة",
+      "titleEn": "Translation",
+      "groupId": "G16",
+      "groupTitleAr": "التعليم واللغات",
+      "groupTitleEn": "Education and Languages",
+      "subdomains": [
+        "الترجمة — المفاهيم الأساسية",
+        "الترجمة — الأدوات والتقنيات",
+        "الترجمة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D161",
+      "titleAr": "الأدب العربي",
+      "titleEn": "Arabic Literature",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الأدب العربي — المفاهيم الأساسية",
+        "الأدب العربي — الأدوات والتقنيات",
+        "الأدب العربي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D162",
+      "titleAr": "الأدب العالمي",
+      "titleEn": "World Literature",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الأدب العالمي — المفاهيم الأساسية",
+        "الأدب العالمي — الأدوات والتقنيات",
+        "الأدب العالمي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D163",
+      "titleAr": "الشعر",
+      "titleEn": "Poetry",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الشعر — المفاهيم الأساسية",
+        "الشعر — الأدوات والتقنيات",
+        "الشعر — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D164",
+      "titleAr": "النقد الأدبي",
+      "titleEn": "Literary Criticism",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "النقد الأدبي — المفاهيم الأساسية",
+        "النقد الأدبي — الأدوات والتقنيات",
+        "النقد الأدبي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D165",
+      "titleAr": "التاريخ",
+      "titleEn": "History",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "التاريخ — المفاهيم الأساسية",
+        "التاريخ — الأدوات والتقنيات",
+        "التاريخ — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D166",
+      "titleAr": "الجغرافيا",
+      "titleEn": "Geography",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الجغرافيا — المفاهيم الأساسية",
+        "الجغرافيا — الأدوات والتقنيات",
+        "الجغرافيا — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D167",
+      "titleAr": "الفلسفة",
+      "titleEn": "Philosophy",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الفلسفة — المفاهيم الأساسية",
+        "الفلسفة — الأدوات والتقنيات",
+        "الفلسفة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D168",
+      "titleAr": "علم الاجتماع",
+      "titleEn": "Sociology",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "علم الاجتماع — المفاهيم الأساسية",
+        "علم الاجتماع — الأدوات والتقنيات",
+        "علم الاجتماع — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D169",
+      "titleAr": "علم النفس",
+      "titleEn": "Psychology",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "علم النفس — المفاهيم الأساسية",
+        "علم النفس — الأدوات والتقنيات",
+        "علم النفس — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D170",
+      "titleAr": "الأنثروبولوجيا",
+      "titleEn": "Anthropology",
+      "groupId": "G17",
+      "groupTitleAr": "الآداب والعلوم الإنسانية",
+      "groupTitleEn": "Arts and Humanities",
+      "subdomains": [
+        "الأنثروبولوجيا — المفاهيم الأساسية",
+        "الأنثروبولوجيا — الأدوات والتقنيات",
+        "الأنثروبولوجيا — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D171",
+      "titleAr": "الفنون البصرية",
+      "titleEn": "Visual Arts",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الفنون البصرية — المفاهيم الأساسية",
+        "الفنون البصرية — الأدوات والتقنيات",
+        "الفنون البصرية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D172",
+      "titleAr": "الرسم والتلوين",
+      "titleEn": "Drawing and Painting",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الرسم والتلوين — المفاهيم الأساسية",
+        "الرسم والتلوين — الأدوات والتقنيات",
+        "الرسم والتلوين — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D173",
+      "titleAr": "التصوير الفوتوغرافي",
+      "titleEn": "Photography",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "التصوير الفوتوغرافي — المفاهيم الأساسية",
+        "التصوير الفوتوغرافي — الأدوات والتقنيات",
+        "التصوير الفوتوغرافي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D174",
+      "titleAr": "التصميم الغرافيكي",
+      "titleEn": "Graphic Design",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "التصميم الغرافيكي — المفاهيم الأساسية",
+        "التصميم الغرافيكي — الأدوات والتقنيات",
+        "التصميم الغرافيكي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D175",
+      "titleAr": "الرسوم المتحركة",
+      "titleEn": "Animation",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الرسوم المتحركة — المفاهيم الأساسية",
+        "الرسوم المتحركة — الأدوات والتقنيات",
+        "الرسوم المتحركة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D176",
+      "titleAr": "تصميم الحركة",
+      "titleEn": "Motion Design",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "تصميم الحركة — المفاهيم الأساسية",
+        "تصميم الحركة — الأدوات والتقنيات",
+        "تصميم الحركة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D177",
+      "titleAr": "الإنتاج السينمائي",
+      "titleEn": "Film Production",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الإنتاج السينمائي — المفاهيم الأساسية",
+        "الإنتاج السينمائي — الأدوات والتقنيات",
+        "الإنتاج السينمائي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D178",
+      "titleAr": "الإعلام الرقمي",
+      "titleEn": "Digital Media",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الإعلام الرقمي — المفاهيم الأساسية",
+        "الإعلام الرقمي — الأدوات والتقنيات",
+        "الإعلام الرقمي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D179",
+      "titleAr": "الصحافة",
+      "titleEn": "Journalism",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "الصحافة — المفاهيم الأساسية",
+        "الصحافة — الأدوات والتقنيات",
+        "الصحافة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D180",
+      "titleAr": "العلاقات العامة",
+      "titleEn": "Public Relations",
+      "groupId": "G18",
+      "groupTitleAr": "الفنون والإعلام",
+      "groupTitleEn": "Arts and Media",
+      "subdomains": [
+        "العلاقات العامة — المفاهيم الأساسية",
+        "العلاقات العامة — الأدوات والتقنيات",
+        "العلاقات العامة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D181",
+      "titleAr": "التجميل والعناية بالبشرة",
+      "titleEn": "Cosmetology and Skincare",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "التجميل والعناية بالبشرة — المفاهيم الأساسية",
+        "التجميل والعناية بالبشرة — الأدوات والتقنيات",
+        "التجميل والعناية بالبشرة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D182",
+      "titleAr": "المكياج الاحترافي",
+      "titleEn": "Professional Makeup",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "المكياج الاحترافي — المفاهيم الأساسية",
+        "المكياج الاحترافي — الأدوات والتقنيات",
+        "المكياج الاحترافي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D183",
+      "titleAr": "تصفيف الشعر",
+      "titleEn": "Hair Styling",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "تصفيف الشعر — المفاهيم الأساسية",
+        "تصفيف الشعر — الأدوات والتقنيات",
+        "تصفيف الشعر — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D184",
+      "titleAr": "الخياطة والأزياء",
+      "titleEn": "Tailoring and Fashion",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "الخياطة والأزياء — المفاهيم الأساسية",
+        "الخياطة والأزياء — الأدوات والتقنيات",
+        "الخياطة والأزياء — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D185",
+      "titleAr": "فنون الطهي",
+      "titleEn": "Culinary Arts",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "فنون الطهي — المفاهيم الأساسية",
+        "فنون الطهي — الأدوات والتقنيات",
+        "فنون الطهي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D186",
+      "titleAr": "الخبز والحلويات",
+      "titleEn": "Baking and Pastry",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "الخبز والحلويات — المفاهيم الأساسية",
+        "الخبز والحلويات — الأدوات والتقنيات",
+        "الخبز والحلويات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D187",
+      "titleAr": "إدارة الفنادق",
+      "titleEn": "Hospitality Management",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "إدارة الفنادق — المفاهيم الأساسية",
+        "إدارة الفنادق — الأدوات والتقنيات",
+        "إدارة الفنادق — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D188",
+      "titleAr": "السياحة والسفر",
+      "titleEn": "Tourism and Travel",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "السياحة والسفر — المفاهيم الأساسية",
+        "السياحة والسفر — الأدوات والتقنيات",
+        "السياحة والسفر — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D189",
+      "titleAr": "صيانة الأجهزة",
+      "titleEn": "Appliance Repair",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "صيانة الأجهزة — المفاهيم الأساسية",
+        "صيانة الأجهزة — الأدوات والتقنيات",
+        "صيانة الأجهزة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D190",
+      "titleAr": "الكهرباء المنزلية",
+      "titleEn": "Residential Electrical Work",
+      "groupId": "G19",
+      "groupTitleAr": "الحرف والخدمات المهنية",
+      "groupTitleEn": "Trades and Professional Services",
+      "subdomains": [
+        "الكهرباء المنزلية — المفاهيم الأساسية",
+        "الكهرباء المنزلية — الأدوات والتقنيات",
+        "الكهرباء المنزلية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D191",
+      "titleAr": "علوم الرياضة",
+      "titleEn": "Sports Science",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "علوم الرياضة — المفاهيم الأساسية",
+        "علوم الرياضة — الأدوات والتقنيات",
+        "علوم الرياضة — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D192",
+      "titleAr": "التربية البدنية",
+      "titleEn": "Physical Education",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "التربية البدنية — المفاهيم الأساسية",
+        "التربية البدنية — الأدوات والتقنيات",
+        "التربية البدنية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D193",
+      "titleAr": "التدريب الرياضي",
+      "titleEn": "Athletic Coaching",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "التدريب الرياضي — المفاهيم الأساسية",
+        "التدريب الرياضي — الأدوات والتقنيات",
+        "التدريب الرياضي — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D194",
+      "titleAr": "التغذية",
+      "titleEn": "Nutrition",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "التغذية — المفاهيم الأساسية",
+        "التغذية — الأدوات والتقنيات",
+        "التغذية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D195",
+      "titleAr": "الطب البيطري",
+      "titleEn": "Veterinary Science",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "الطب البيطري — المفاهيم الأساسية",
+        "الطب البيطري — الأدوات والتقنيات",
+        "الطب البيطري — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D196",
+      "titleAr": "إدارة اللوجستيات",
+      "titleEn": "Logistics Management",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "إدارة اللوجستيات — المفاهيم الأساسية",
+        "إدارة اللوجستيات — الأدوات والتقنيات",
+        "إدارة اللوجستيات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D197",
+      "titleAr": "سلاسل الإمداد",
+      "titleEn": "Supply Chain Management",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "سلاسل الإمداد — المفاهيم الأساسية",
+        "سلاسل الإمداد — الأدوات والتقنيات",
+        "سلاسل الإمداد — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D198",
+      "titleAr": "إدارة المستودعات",
+      "titleEn": "Warehouse Management",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "إدارة المستودعات — المفاهيم الأساسية",
+        "إدارة المستودعات — الأدوات والتقنيات",
+        "إدارة المستودعات — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D199",
+      "titleAr": "الطيران المدني",
+      "titleEn": "Civil Aviation",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "الطيران المدني — المفاهيم الأساسية",
+        "الطيران المدني — الأدوات والتقنيات",
+        "الطيران المدني — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    },
+    {
+      "id": "D200",
+      "titleAr": "الملاحة البحرية",
+      "titleEn": "Maritime Navigation",
+      "groupId": "G20",
+      "groupTitleAr": "النقل والرياضة والمهارات",
+      "groupTitleEn": "Transport Sports and Skills",
+      "subdomains": [
+        "الملاحة البحرية — المفاهيم الأساسية",
+        "الملاحة البحرية — الأدوات والتقنيات",
+        "الملاحة البحرية — التطبيقات العملية"
+      ],
+      "visualizationPlan": [
+        "labeled-diagram",
+        "process-flow",
+        "concept-map",
+        "comparison-matrix",
+        "timeline",
+        "hierarchy-tree",
+        "cycle-diagram",
+        "radial-map",
+        "worked-example",
+        "data-chart"
+      ],
+      "reviewRequired": true
+    }
+  ]
+}
