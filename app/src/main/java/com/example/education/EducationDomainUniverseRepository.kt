@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedReader
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.Reader
 import java.util.Locale
@@ -69,44 +70,57 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
     ): Int = withContext(Dispatchers.IO) {
         val stream = context.contentResolver.openInputStream(source)
             ?: throw IllegalArgumentException("تعذر فتح ملف الفهرس المحدد.")
-        stream.use { input ->
-            BufferedInputStream(input).use { buffered ->
-                buffered.mark(4)
-                val signature = ByteArray(4)
-                val signatureLength = buffered.read(signature)
-                buffered.reset()
-                val isZip = signatureLength == 4 &&
-                    signature[0] == 0x50.toByte() &&
-                    signature[1] == 0x4b.toByte() &&
-                    signature[2] == 0x03.toByte() &&
-                    signature[3] == 0x04.toByte()
+        importCatalog(stream, onProgress = onProgress)
+    }
 
-                if (isZip) {
-                    ZipInputStream(buffered).use { archive ->
-                        var entry = archive.nextEntry
-                        while (entry != null) {
-                            if (!entry.isDirectory &&
-                                entry.name.substringAfterLast('/') == CATALOG_FILE_NAME
-                            ) {
-                                val imported = importCatalog(
-                                    InputStreamReader(archive, Charsets.UTF_8),
-                                    onProgress = onProgress,
-                                )
-                                archive.closeEntry()
-                                return@withContext imported
-                            }
-                            archive.closeEntry()
-                            entry = archive.nextEntry
+    /**
+     * Accept either plain UTF-8 JSONL or a GitHub Actions ZIP artifact containing
+     * domain-catalog.jsonl. ZIP entries are streamed directly; nothing is extracted.
+     */
+    fun importCatalog(
+        input: InputStream,
+        expectedRecords: Int = EXPECTED_RECORD_COUNT,
+        onProgress: ((Int) -> Unit)? = null,
+    ): Int {
+        BufferedInputStream(input).use { buffered ->
+            buffered.mark(4)
+            val signature = ByteArray(4)
+            val signatureLength = buffered.read(signature)
+            buffered.reset()
+            val isZip = signatureLength == 4 &&
+                signature[0] == 0x50.toByte() &&
+                signature[1] == 0x4b.toByte() &&
+                signature[2] == 0x03.toByte() &&
+                signature[3] == 0x04.toByte()
+
+            if (isZip) {
+                ZipInputStream(buffered).use { archive ->
+                    var entry = archive.nextEntry
+                    while (entry != null) {
+                        if (!entry.isDirectory &&
+                            entry.name.substringAfterLast('/') == CATALOG_FILE_NAME
+                        ) {
+                            return importCatalog(
+                                InputStreamReader(archive, Charsets.UTF_8),
+                                expectedRecords = expectedRecords,
+                                onProgress = onProgress,
+                            )
                         }
-                    }
-                    throw IllegalArgumentException(
-                        "لم يتم العثور على الملف $CATALOG_FILE_NAME داخل حزمة ZIP."
-                    )
-                } else {
-                    BufferedReader(InputStreamReader(buffered, Charsets.UTF_8)).use { reader ->
-                        importCatalog(reader, onProgress = onProgress)
+                        archive.closeEntry()
+                        entry = archive.nextEntry
                     }
                 }
+                throw IllegalArgumentException(
+                    "لم يتم العثور على الملف $CATALOG_FILE_NAME داخل حزمة ZIP."
+                )
+            }
+
+            BufferedReader(InputStreamReader(buffered, Charsets.UTF_8)).use { reader ->
+                return importCatalog(
+                    reader,
+                    expectedRecords = expectedRecords,
+                    onProgress = onProgress,
+                )
             }
         }
     }
