@@ -1,30 +1,77 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Scrip Education Domain",
+  "title": "Scrip 2026 Composite Learning Track",
   "type": "object",
   "required": [
     "id",
-    "title",
+    "recordType",
+    "titleAr",
+    "titleEn",
     "familyId",
-    "levelBands",
-    "learningObjectives",
-    "visualAssets",
-    "threeDAssets",
-    "animationPlans",
-    "simulationScenarios",
-    "assessmentBlueprint"
+    "subjectAreaAr",
+    "subjectAreaEn",
+    "competencyFocusId",
+    "learningContextId",
+    "targetLevels",
+    "learningObjectivesAr",
+    "learningObjectivesEn",
+    "drawingSpecs",
+    "threeDSpecs",
+    "animationSpecs",
+    "simulationSpecs",
+    "assessmentBlueprint",
+    "safetyReview"
   ],
   "properties": {
     "id": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^[A-Z]{2}-[0-9]{3}$"
     },
-    "title": {
-      "type": "string"
+    "recordType": {
+      "const": "composite_learning_track"
+    },
+    "titleAr": {
+      "type": "string",
+      "minLength": 3
+    },
+    "titleEn": {
+      "type": "string",
+      "minLength": 3
     },
     "familyId": {
       "type": "string"
     },
-    "levelBands": {
+    "familyTitleAr": {
+      "type": "string"
+    },
+    "familyTitleEn": {
+      "type": "string"
+    },
+    "subjectAreaAr": {
+      "type": "string"
+    },
+    "subjectAreaEn": {
+      "type": "string"
+    },
+    "competencyFocusId": {
+      "type": "string"
+    },
+    "competencyFocusAr": {
+      "type": "string"
+    },
+    "competencyFocusEn": {
+      "type": "string"
+    },
+    "learningContextId": {
+      "type": "string"
+    },
+    "learningContextAr": {
+      "type": "string"
+    },
+    "learningContextEn": {
+      "type": "string"
+    },
+    "targetLevels": {
       "type": "array",
       "items": {
         "enum": [
@@ -32,31 +79,210 @@
           "intermediate",
           "advanced"
         ]
-      }
+      },
+      "minItems": 3,
+      "maxItems": 3
     },
-    "learningObjectives": {
+    "learningObjectivesAr": {
       "type": "array",
       "items": {
         "type": "string"
+      },
+      "minItems": 3
+    },
+    "learningObjectivesEn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 3
+    },
+    "drawingSpecs": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "titleAr",
+          "titleEn",
+          "briefAr",
+          "briefEn",
+          "style"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "briefAr": {
+            "type": "string"
+          },
+          "briefEn": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          }
+        }
       }
     },
-    "visualAssets": {
-      "type": "array"
+    "threeDSpecs": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "purposeAr",
+          "purposeEn",
+          "interactions",
+          "annotationRequired"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "purposeAr": {
+            "type": "string"
+          },
+          "purposeEn": {
+            "type": "string"
+          },
+          "interactions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "annotationRequired": {
+            "type": "boolean"
+          }
+        }
+      }
     },
-    "threeDAssets": {
-      "type": "array"
+    "animationSpecs": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "durationSeconds",
+          "sequence"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sequence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
-    "animationPlans": {
-      "type": "array"
-    },
-    "simulationScenarios": {
-      "type": "array"
+    "simulationSpecs": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "purposeAr",
+          "purposeEn",
+          "controls",
+          "feedback",
+          "realWorldUse"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "purposeAr": {
+            "type": "string"
+          },
+          "purposeEn": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "realWorldUse": {
+            "type": "string"
+          }
+        }
+      }
     },
     "assessmentBlueprint": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "questionTypes",
+        "practicalTaskRequired",
+        "rubric"
+      ],
+      "properties": {
+        "questionTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "practicalTaskRequired": {
+          "type": "boolean"
+        },
+        "rubric": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
-    "safetyReviewRequired": {
-      "type": "boolean"
+    "safetyReview": {
+      "type": "object",
+      "required": [
+        "required",
+        "status",
+        "note"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
     }
-  }
+  },
+  "additionalProperties": true
 }
