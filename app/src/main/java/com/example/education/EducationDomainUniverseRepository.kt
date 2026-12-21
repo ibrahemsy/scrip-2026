@@ -82,13 +82,16 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
             db.delete(TABLE, null, null)
             var lineNumber = 0
             while (true) {
-                val line = reader.readLine() ?: break
+                val line = readBoundedLine(reader) ?: break
                 lineNumber++
                 if (line.isBlank()) continue
                 val record = try {
                     JSONObject(line)
                 } catch (failure: Exception) {
                     throw IllegalArgumentException("سجل JSON غير صالح في السطر $lineNumber.", failure)
+                }
+                require(imported < expectedRecords) {
+                    "يحتوي الملف على سجلات أكثر من العدد المتوقع $expectedRecords."
                 }
                 val values = recordToValues(record, lineNumber)
                 db.insertOrThrow(TABLE, null, values)
@@ -201,7 +204,13 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         val proficiencyId = nestedRequired(proficiency, "id", id)
         val proficiencyTitleAr = nestedRequired(proficiency, "titleAr", id)
         val profileId = required("visualizationProfileId")
+        require(profileId == groupId) { "ملف التوجيه البصري لا يطابق مجموعة السجل $id." }
         val scopeNote = required("specialtyScopeNoteAr")
+        for (index in 0 until examples.length()) {
+            require(examples.optString(index).isNotBlank()) {
+                "يحتوي السجل $id على مثال رسومي فارغ."
+            }
+        }
         val examplesJson = examples.toString()
         val axesJson = axes.toString()
         val searchable = listOf(
@@ -234,6 +243,23 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    private fun readBoundedLine(reader: BufferedReader): String? {
+        val line = StringBuilder()
+        while (true) {
+            val next = reader.read()
+            if (next == -1) {
+                return if (line.isEmpty()) null else line.toString()
+            }
+            if (next == '\\n'.code) return line.toString()
+            if (next != '\\r'.code) {
+                line.append(next.toChar())
+                require(line.length <= MAX_JSON_LINE_CHARS) {
+                    "يتجاوز أحد سجلات الفهرس الحد الأقصى المسموح لحجم السطر."
+                }
+            }
+        }
+    }
+
     private fun nestedRequired(item: JSONObject, key: String, id: String): String {
         val value = item.optString(key).trim()
         require(value.isNotBlank()) { "السجل $id يفتقد الحقل الفرعي $key." }
@@ -250,6 +276,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         const val EXPECTED_RECORD_COUNT = 100_000
         private const val DATABASE_VERSION = 1
         private const val TABLE = "domain_catalog"
+        private const val MAX_JSON_LINE_CHARS = 256_000
         private val ID_PATTERN = Regex("^DOM-[0-9]{6}$")
     }
 }
