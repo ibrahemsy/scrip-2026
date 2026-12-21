@@ -155,7 +155,10 @@ fun DomainUniverseCatalogDialog(
                                 }
                             }
                         }
-                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Divider(
+                            modifier = Modifier.fillMaxHeight().width(1.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
                         Column(
                             Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
