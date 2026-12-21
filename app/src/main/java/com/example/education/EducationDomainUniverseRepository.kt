@@ -174,13 +174,30 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         }
     }
 
-    suspend fun search(query: String, limit: Int = 40): List<EducationUniverseTrack> =
-        withContext(Dispatchers.IO) {
+    suspend fun search(
+        query: String,
+        limit: Int = 40,
+        groupId: String? = null,
+        audienceId: String? = null,
+        contextId: String? = null,
+        proficiencyId: String? = null,
+        profileId: String? = null,
+    ): List<EducationUniverseTrack> = withContext(Dispatchers.IO) {
             require(limit in 1..200) { "Search limit must be between 1 and 200." }
             val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-            val selection = if (terms.isEmpty()) "" else
-                " WHERE " + terms.joinToString(" AND ") { "search_text LIKE ?" }
-            val args = terms.map { "%${it.lowercase(Locale.ROOT)}%" }.toMutableList()
+            val conditions = mutableListOf<String>()
+            val args = mutableListOf<String>()
+            terms.forEach { term ->
+                conditions += "search_text LIKE ?"
+                args += "%${term.lowercase(Locale.ROOT)}%"
+            }
+            groupId?.let { conditions += "group_id = ?"; args += it }
+            audienceId?.let { conditions += "audience_id = ?"; args += it }
+            contextId?.let { conditions += "context_id = ?"; args += it }
+            proficiencyId?.let { conditions += "proficiency_id = ?"; args += it }
+            profileId?.let { conditions += "profile_id = ?"; args += it }
+            val selection = if (conditions.isEmpty()) "" else
+                " WHERE " + conditions.joinToString(" AND ")
             args += limit.toString()
             readableDatabase.rawQuery(
                 """
