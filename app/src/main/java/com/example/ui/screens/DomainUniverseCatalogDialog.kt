@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import android.graphics.Color as AndroidColor
+import android.util.Base64
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,12 +20,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.education.EducationDomainUniverseRepository
+import com.example.education.EducationDomainDrawingRepository
 import com.example.education.EducationUniverseTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,8 +55,73 @@ fun DomainUniverseCatalogDialog(
     var copied by remember { mutableStateOf(false) }
     var hasMore by remember { mutableStateOf(false) }
     var loadingMore by remember { mutableStateOf(false) }
+    var drawingBusy by remember { mutableStateOf(false) }
+    var drawingMessage by remember { mutableStateOf<String?>(null) }
+    var pendingDrawingTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
+    var drawingPreviews by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var selectedDrawingVariant by remember { mutableIntStateOf(1) }
+    var showDrawingPreview by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val drawingRepository = remember(context) { EducationDomainDrawingRepository(context) }
     val scope = rememberCoroutineScope()
+
+    val mediaShardPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val track = pendingDrawingTrack
+        if (uri == null) {
+            drawingMessage = "لم يتم اختيار حزمة الرسومات."
+            pendingDrawingTrack = null
+        } else if (track != null) {
+            scope.launch {
+                drawingBusy = true
+                drawingMessage = "يجري التحقق من الحزمة وقراءة رسومات المسار..."
+                try {
+                    val shard = drawingRepository.registerShard(uri, track.id)
+                    drawingPreviews = drawingRepository.loadDrawings(track.id)
+                    selectedDrawingVariant = 1
+                    showDrawingPreview = true
+                    drawingMessage = "تم ربط الحزمة $shard بملفات هذا النطاق. ستُستخدم تلقائياً للمسارات الأخرى في الحزمة نفسها."
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    drawingMessage = failure.localizedMessage ?: "تعذر تحميل رسومات المسار."
+                } finally {
+                    drawingBusy = false
+                    pendingDrawingTrack = null
+                }
+            }
+        }
+    }
+
+    val openTrackDrawings: (EducationUniverseTrack) -> Unit = { track ->
+        val storedUri = drawingRepository.savedShardUri(track.id)
+        if (storedUri == null) {
+            pendingDrawingTrack = track
+            drawingMessage = "حدد ${drawingRepository.shardFileName(track.id)} (النطاق ${drawingRepository.shardRange(track.id)})."
+            mediaShardPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        } else {
+            scope.launch {
+                drawingBusy = true
+                drawingMessage = "يجري تحميل الرسومات من الحزمة المحفوظة..."
+                try {
+                    drawingPreviews = drawingRepository.loadDrawings(track.id)
+                    selectedDrawingVariant = 1
+                    showDrawingPreview = true
+                    drawingMessage = "تم تحميل الرسومات من الحزمة المحفوظة."
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    drawingRepository.forgetShard(track.id)
+                    drawingMessage = (failure.localizedMessage ?: "تعذر فتح الحزمة المحفوظة.") +
+                        " أعد اختيار حزمة المسار."
+                } finally {
+                    drawingBusy = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(repository) {
         try {
@@ -257,6 +331,8 @@ fun DomainUniverseCatalogDialog(
                                         copied = true
                                     },
                                     onInsertTrack = onInsertTrack,
+                                    onOpenDrawings = openTrackDrawings,
+                                    drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
                             }
@@ -283,6 +359,8 @@ fun DomainUniverseCatalogDialog(
                                         copied = true
                                     },
                                     onInsertTrack = onInsertTrack,
+                                    onOpenDrawings = openTrackDrawings,
+                                    drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )
                             }
@@ -292,8 +370,25 @@ fun DomainUniverseCatalogDialog(
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+                drawingMessage?.let {
+                    Text(
+                        it,
+                        color = if (drawingBusy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
+    }
+
+    if (showDrawingPreview && drawingPreviews.isNotEmpty()) {
+        SvgDrawingPreviewDialog(
+            title = records.firstOrNull { it.id == selectedId }?.titleAr ?: "رسومات المسار",
+            drawings = drawingPreviews,
+            selectedVariant = selectedDrawingVariant,
+            onSelectVariant = { selectedDrawingVariant = it },
+            onDismiss = { showDrawingPreview = false },
+        )
     }
 }
 
@@ -342,6 +437,8 @@ private fun UniverseTrackDetails(
     copied: Boolean,
     onCopy: (String) -> Unit,
     onInsertTrack: (EducationUniverseTrack) -> Unit,
+    onOpenDrawings: (EducationUniverseTrack) -> Unit,
+    drawingBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -403,6 +500,19 @@ private fun UniverseTrackDetails(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("إدراج المسار مباشرة في نص الدرس")
+            }
+            OutlinedButton(
+                onClick = { onOpenDrawings(selected) },
+                enabled = !drawingBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (drawingBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("جارٍ تحميل الرسومات...")
+                } else {
+                    Text("عرض الرسومات الفعلية للمسار (3 ملفات SVG)")
+                }
             }
         }
     }
@@ -507,3 +617,105 @@ private val PROFICIENCY_FILTERS = listOf(
 
 
 private const val PAGE_SIZE = 50
+
+
+@Composable
+private fun SvgDrawingPreviewDialog(
+    title: String,
+    drawings: Map<Int, String>,
+    selectedVariant: Int,
+    onSelectVariant: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val labels = listOf(
+        1 to "خريطة المفاهيم",
+        2 to "مخطط التدفق",
+        3 to "المخطط التخصصي",
+    )
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.98f).fillMaxHeight(0.92f).widthIn(max = 1100.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+        ) {
+            Column(Modifier.fillMaxSize().padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.Close, contentDescription = "إغلاق معاينة الرسومات")
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    labels.forEach { (variant, label) ->
+                        FilterChip(
+                            selected = selectedVariant == variant,
+                            onClick = { onSelectVariant(variant) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val svg = drawings[selectedVariant]
+                if (svg == null) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("ملف الرسم غير متوفر داخل الحزمة.")
+                    }
+                } else {
+                    SvgDrawingWebPreview(svg, Modifier.weight(1f).fillMaxWidth())
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "رسومات SVG تعليمية مولدة آلياً. المخطط التخصصي تصوري وغير مقياسي؛ لا يُستخدم للتنفيذ أو التشخيص ويحتاج مراجعة خبير المجال.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SvgDrawingWebPreview(
+    svg: String,
+    modifier: Modifier = Modifier,
+) {
+    val encodedSvg = remember(svg) {
+        Base64.encodeToString(svg.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    }
+    val html = remember(encodedSvg) {
+        """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></head><body style="margin:0;padding:0;background:#f2f6fb;overflow:hidden"><img alt="SVG drawing" src="data:image/svg+xml;base64,$encodedSvg" style="width:100%;height:100vh;object-fit:contain"/></body></html>"""
+    }
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            WebView(viewContext).apply {
+                settings.javaScriptEnabled = false
+                settings.domStorageEnabled = false
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.blockNetworkLoads = true
+                webViewClient = WebViewClient()
+                setBackgroundColor(AndroidColor.rgb(242, 246, 251))
+            }
+        },
+        update = { webView ->
+            if (webView.tag != html) {
+                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                webView.tag = html
+            }
+        },
+    )
+}
