@@ -61,6 +61,14 @@ def load_anchors(path: Path):
         raise ValueError("The seed taxonomy must contain 200 unique specialty anchors.")
     if len({x["titleAr"] for x in anchors}) != 200:
         raise ValueError("Duplicate specialty names in seed taxonomy.")
+    profile_ids = {x.get("visualizationProfileId") for x in anchors}
+    if profile_ids != {f"G{i:02d}" for i in range(1, 21)}:
+        raise ValueError("The seed taxonomy must define all 20 group-specific visual profiles.")
+    for anchor in anchors:
+        if len(anchor.get("visualizationExamplesAr", [])) < 6:
+            raise ValueError(f"Specialty {anchor['id']} has fewer than six visual examples.")
+        if not anchor.get("specialtyScopeNoteAr", "").strip():
+            raise ValueError(f"Specialty {anchor['id']} is missing its scope and safety note.")
     return anchors
 
 def iter_domains(anchors):
