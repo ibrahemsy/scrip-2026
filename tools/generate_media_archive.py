@@ -176,7 +176,7 @@ def zip_write(archive: zipfile.ZipFile, path: str, payload: bytes) -> None:
     info=zipfile.ZipInfo(path,date_time=ZIP_TIME)
     info.compress_type=zipfile.ZIP_DEFLATED
     info.external_attr=0o100644 << 16
-    archive.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+    archive.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=1)
 
 
 def json_file_record(path: str, payload: bytes, kind: str) -> str:
@@ -278,7 +278,7 @@ def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes
         triangle(a, b, c)
         triangle(a, c, d)
 
-    def sphere(cx, cy, cz, rx, ry, rz, latitudes=12, longitudes=20):
+    def sphere(cx, cy, cz, rx, ry, rz, latitudes=8, longitudes=12):
         def point(lat, lon):
             phi = -math.pi/2 + math.pi*lat/latitudes
             theta = 2*math.pi*lon/longitudes
@@ -293,7 +293,7 @@ def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes
                 if lat < latitudes-1:
                     triangle(b, c, d)
 
-    def cylinder(cx, cy, cz, radius, height, sides=28):
+    def cylinder(cx, cy, cz, radius, height, sides=16):
         y0, y1 = cy-height/2, cy+height/2
         bottom, top = (cx, y0, cz), (cx, y1, cz)
         for side in range(sides):
@@ -306,7 +306,7 @@ def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes
             triangle(top, p3, p2)
             triangle(bottom, p1, p0)
 
-    def torus(cx, cy, cz, major, minor, rings=28, tubes=10):
+    def torus(cx, cy, cz, major, minor, rings=16, tubes=6):
         def point(ring, tube):
             u, v = 2*math.pi*ring/rings, 2*math.pi*tube/tubes
             radius = major + minor*math.cos(v)
@@ -331,7 +331,7 @@ def render_glb(track: dict[str, Any], spec: dict[str, Any], index: int) -> bytes
         shape_label = "Layered cross-section rings"
     else:
         sphere(0, 0, 0, 0.52, 0.72, 0.42)
-        torus(0, 0, 0, 0.67, 0.025, 36, 6)
+        torus(0, 0, 0, 0.67, 0.025, 18, 6)
         shape_label = "Interactive ellipsoid with orbit ring"
 
     vertex_bytes = b"".join(struct.pack("<3f", *v) for v in positions)
@@ -545,7 +545,7 @@ def generate_archive(data_dir: Path, output: Path, family: str | None = None,
     asset_index_lines: list[str]=[]
 
     with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED,
-                         compresslevel=6,allowZip64=True) as archive:
+                         compresslevel=1,allowZip64=True) as archive:
         for track in iter_tracks(data_dir,family):
             if limit is not None and tracks>=limit:
                 break
