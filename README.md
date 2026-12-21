@@ -189,4 +189,4 @@ python tools/search_domain_catalog.py --catalog build/domain-universe/domain-cat
 python tools/search_domain_catalog.py --catalog build/domain-universe/domain-catalog.jsonl --group G08 --audience university --context laboratory --level advanced
 ```
 
-تُنتج GitHub Actions الحزم الكاملة وتنشرها كـArtifact باسم `scrip-2026-100k-domains-300k-drawings`. راجع [التوثيق العربي](docs/DOMAIN_UNIVERSE_100K_AR.md). هذه مسارات تعلم مركبة ذات بنية فريدة وليست 100,000 مهنة مستقلة معتمدة؛ والرسومات مخططات تعليمية أولية تتطلب مراجعة مختصين.
+تُنتج GitHub Actions الحزم الكاملة وتنشرها كـArtifact باسم `scrip-2026-100k-domains-300k-drawings`. راجع [التوثيق العربي](docs/DOMAIN_UNIVERSE_100K_AR.md). يمكن استيراد `domain-catalog.jsonl` إلى تطبيق Android من نافذة مكتبة المجالات ليُخزن في SQLite ويتيح البحث المحلي دون اتصال، ثم نسخ بطاقة المسار إلى نص الدرس؛ راجع [دليل المستخدم](docs/USER_GUIDE_AR.md). هذه مسارات تعلم مركبة ذات بنية فريدة وليست 100,000 مهنة مستقلة معتمدة؛ والرسومات مخططات تعليمية أولية تتطلب مراجعة مختصين.
