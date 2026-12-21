@@ -31,8 +31,11 @@ EXTRA_TYPES = [
     ("decision-tree", "شجرة قرار"),
 ]
 
+BASE_ITER_TRACKS = media.iter_tracks
+
+
 def expanded_tracks(data_dir: Path, family_filter: str | None = None):
-    for original in media.iter_tracks(data_dir, family_filter):
+    for original in BASE_ITER_TRACKS(data_dir, family_filter):
         track = dict(original)
         specs = list(original.get("drawingSpecs", []))
         objectives = list(original.get("learningObjectivesAr", []))
