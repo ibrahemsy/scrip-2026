@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -655,6 +656,18 @@ fun EditorScreen(
                                             modifier = Modifier.size(36.dp).testTag("editor_layer_backward_" + layerIndex),
                                         ) {
                                             Icon(Icons.Rounded.ArrowDownward, contentDescription = "إرسال الطبقة للخلف", modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { onDeleteElement(element.id) },
+                                            enabled = !isPlaying,
+                                            modifier = Modifier.size(36.dp).testTag("editor_layer_delete_" + layerIndex),
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.DeleteOutline,
+                                                contentDescription = "حذف الطبقة",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp),
+                                            )
                                         }
                                     }
                                 }
