@@ -61,7 +61,7 @@ fun DomainUniverseCatalogDialog(
             records = withContext(Dispatchers.IO) {
                 repository.search(query, limit = 50)
             }
-            if (selectedId !in records.map { it.id }) {
+            if (selectedId == null || records.none { it.id == selectedId }) {
                 selectedId = records.firstOrNull()?.id
             }
             copied = false
