@@ -48,6 +48,9 @@ fun EducationDomainsDialog(
     val context = LocalContext.current
     val repository = remember(context) { EducationDomainRepository(context) }
     val universeRepository = remember(context) { EducationDomainUniverseRepository(context) }
+    DisposableEffect(universeRepository) {
+        onDispose { universeRepository.close() }
+    }
     val scope = rememberCoroutineScope()
 
     var families by remember { mutableStateOf<List<EducationDomainFamily>>(emptyList()) }
