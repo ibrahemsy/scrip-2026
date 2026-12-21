@@ -26,7 +26,10 @@ class MediaProductionQueueTests(unittest.TestCase):
                 "note": "يحتاج إلى مراجعة مختص.",
             },
             "drawingSpecs": [{"id": "labeled-diagram-1", "titleAr": "رسم تشريحي", "titleEn": "Anatomy diagram"}],
-            "threeDSpecs": [{"type": "interactive-model", "purposeAr": "نموذج تفاعلي", "purposeEn": "Interactive model"}],
+            "threeDSpecs": [
+                {"type": "interactive-model", "purposeAr": "نموذج تفاعلي", "purposeEn": "Interactive model"},
+                {"type": "exploded-view", "purposeAr": "منظور تفجيري", "purposeEn": "Exploded view"},
+            ],
             "animationSpecs": [{"type": "concept-introduction", "durationSeconds": 20}],
             "simulationSpecs": [{"type": "guided-exploration", "purposeAr": "استكشاف موجه"}],
         }
