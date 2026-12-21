@@ -51,7 +51,19 @@ jobs:
           assert manifest["shardCount"] == 100, manifest
           assert manifest["baseSpecialtyCount"] == 200, manifest
           assert manifest["visualizationProfileCount"] == 20, manifest
+          assert manifest["catalogRecords"] == 100000, manifest
+          assert manifest["catalog"] == "domain-catalog.jsonl", manifest
           assert len(list(root.glob("domains-*.zip"))) == 100
+          catalog_lines = (root / "domain-catalog.jsonl").read_text(encoding="utf-8").splitlines()
+          assert len(catalog_lines) == 100000, len(catalog_lines)
+          catalog_ids = set()
+          for line in catalog_lines:
+              record = json.loads(line)
+              assert record["domainKind"] == "composite-learning-track"
+              assert record["isIndependentSpecialty"] is False
+              assert len(record["visualizationExamplesAr"]) >= 6
+              catalog_ids.add(record["id"])
+          assert len(catalog_ids) == 100000
           lines = (root / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()
           assert len(lines) == 300000, len(lines)
           seen = set()
