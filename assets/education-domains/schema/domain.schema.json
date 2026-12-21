@@ -25,7 +25,7 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[A-Z]{2}-[0-9]{3}$"
+      "pattern": "^[0-9]{2}-[0-9]{3}$"
     },
     "recordType": {
       "const": "composite_learning_track"
@@ -284,5 +284,6 @@
       }
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "description": "Each family uses a two-digit family prefix followed by a three-digit track index, e.g. 01-001."
 }
