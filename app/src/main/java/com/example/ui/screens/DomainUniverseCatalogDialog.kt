@@ -66,8 +66,9 @@ fun DomainUniverseCatalogDialog(
     }
 
     LaunchedEffect(query, selectedGroupId, selectedAudienceId, selectedContextId, selectedProficiencyId) {
-        delay(250)
         loading = true
+        hasMore = false
+        delay(250)
         try {
             records = withContext(Dispatchers.IO) {
                 repository.search(
