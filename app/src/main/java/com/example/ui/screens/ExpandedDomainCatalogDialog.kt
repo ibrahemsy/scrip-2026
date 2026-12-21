@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -28,6 +30,7 @@ fun ExpandedDomainCatalogDialog(
     var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    val clipboard = LocalClipboardManager.current
 
     LaunchedEffect(repository) {
         loading = true
@@ -130,13 +133,38 @@ fun ExpandedDomainCatalogDialog(
                                 Text(selected.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(selected.titleEn, style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(selected.id + " • تخصص ضمن التصنيف المرجعي",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(6.dp))
                                 Text(selected.groupTitleAr, fontWeight = FontWeight.SemiBold)
                                 Text("المحاور الفرعية", fontWeight = FontWeight.Bold)
                                 selected.subdomains.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
                                 Spacer(Modifier.height(8.dp))
                                 Text("أنواع الرسومات المخطط لها", fontWeight = FontWeight.Bold)
-                                selected.visualizationPlan.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+                                selected.visualizationPlan.forEach { kind ->
+                                    Text("• " + visualizationLabel(kind), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        val outline = buildString {
+                                            appendLine("بطاقة تخصص تعليمي")
+                                            appendLine("التخصص: ${selected.titleAr} (${selected.titleEn})")
+                                            appendLine("المعرّف: ${selected.id}")
+                                            appendLine("المجموعة: ${selected.groupTitleAr}")
+                                            appendLine("المحاور:")
+                                            selected.subdomains.forEach { appendLine("- $it") }
+                                            appendLine("خطة التمثيل البصري:")
+                                            selected.visualizationPlan.forEach { appendLine("- ${visualizationLabel(it)}") }
+                                            appendLine("ملاحظة: هذه بطاقة تنظيمية وخطة إنتاج أولية، وليست درساً مكتملاً أو رسومات علمية معتمدة.")
+                                        }
+                                        clipboard.setText(AnnotatedString(outline))
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("نسخ بطاقة التخصص لإعداد الدرس")
+                                }
                                 Spacer(Modifier.height(8.dp))
                                 Text("هذا الدليل يعرض التصنيف وخطط التمثيل البصري. لا يعني أن كل محور أصبح درساً مكتمل المحتوى أو رسماً علمياً معتمداً.",
                                     style = MaterialTheme.typography.bodySmall,
@@ -149,4 +177,21 @@ fun ExpandedDomainCatalogDialog(
             }
         }
     }
+}
+
+
+private fun visualizationLabel(kind: String): String = when (kind) {
+    "labeled-diagram" -> "رسم توضيحي بأجزاء مسماة"
+    "process-flow" -> "مخطط تدفق للخطوات والعمليات"
+    "concept-map" -> "خريطة مفاهيم مترابطة"
+    "comparison-matrix" -> "مصفوفة مقارنة"
+    "timeline" -> "خط زمني"
+    "hierarchy-tree" -> "شجرة هرمية"
+    "cycle-diagram" -> "مخطط دورة مترابطة"
+    "radial-map" -> "خريطة شعاعية"
+    "worked-example" -> "مثال تطبيقي محلول"
+    "data-chart" -> "مخطط بيانات"
+    "anatomical-callout" -> "رسم توضيحي بتسميات للأجزاء"
+    "decision-tree" -> "شجرة قرار"
+    else -> kind.replace("-", " ")
 }
