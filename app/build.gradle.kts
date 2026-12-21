@@ -12,6 +12,13 @@ android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
+  sourceSets {
+    getByName("main") {
+      // Keep the shared catalog in one place and package it as Android assets.
+      assets.srcDir("../assets/education-domains")
+    }
+  }
+
   defaultConfig {
     applicationId = "com.aistudio.qalamscribe.kvnxtr"
     minSdk = 24
