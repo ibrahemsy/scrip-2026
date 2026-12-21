@@ -101,3 +101,30 @@ python tools/export_visual_production_queue.py --limit 10 --output build/queue-t
 ومسار الملف المستهدف. يعلّم المصدر الذي لم يحصل على اعتماد مختص بأنه يحتاج
 مراجعة قبل اعتماد الوسيط المنشأ. الأداة تجهز الطابور فقط ولا تولّد الصور.
 
+
+
+## طابور إنتاج الوسائط الموحد (كل الأنواع)
+
+يمكن تصدير مواصفات الأنواع الأربعة إلى ملف JSONL واحد:
+
+```bash
+python tools/export_media_production_queue.py
+```
+
+الناتج يحتوي على:
+- 80,000 مهمة رسومات (8 لكل مسار).
+- 30,000 مهمة نماذج ثلاثية الأبعاد (3 لكل مسار).
+- 30,000 مهمة أنيميشن (3 لكل مسار).
+- 30,000 مهمة محاكاة (3 لكل مسار).
+
+الإجمالي النظري: **170,000 مهمة إنتاج** لمسارات المكتبة الحالية. هذه المهام بيانات منظمة تحافظ على المواصفة الأصلية ومعرّف المسار وحالة المراجعة ومسار الناتج المقترح؛ لا تعني أن الصور أو المجسمات أو الفيديوهات تم توليدها.
+
+يمكن تصدير نوع محدد أو عائلة واحدة:
+
+```bash
+python tools/export_media_production_queue.py --type 3d-model
+python tools/export_media_production_queue.py --type animation --family 01-medicine
+python tools/export_media_production_queue.py --limit 20 --output build/queue-preview.jsonl
+```
+
+يتم إنشاء الملف الافتراضي في `build/media-production-queue.jsonl`. تعمل الأداة باستخدام مكتبات Python القياسية فقط، وتقرأ ملف عائلة واحداً في كل مرة لتقليل استهلاك الذاكرة.
