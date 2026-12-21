@@ -1,0 +1,317 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.education.EducationDomainFamily
+import com.example.education.EducationDomainRepository
+import com.example.education.EducationDomainTrack
+
+@Composable
+fun EducationDomainsDialog(
+    onDismiss: () -> Unit,
+    onUseTrack: (EducationDomainTrack) -> Unit,
+) {
+    val context = LocalContext.current
+    val repository = remember(context) { EducationDomainRepository(context) }
+
+    var families by remember { mutableStateOf<List<EducationDomainFamily>>(emptyList()) }
+    var selectedFamilyId by remember { mutableStateOf<String?>(null) }
+    var tracks by remember { mutableStateOf<List<EducationDomainTrack>>(emptyList()) }
+    var selectedTrackId by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var catalogLoading by remember { mutableStateOf(true) }
+    var tracksLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        catalogLoading = true
+        try {
+            val catalog = repository.loadCatalog()
+            families = catalog.families
+            selectedFamilyId = catalog.families.firstOrNull()?.id
+            errorMessage = null
+        } catch (error: Exception) {
+            errorMessage = error.localizedMessage ?: "تعذر تحميل فهرس المجالات التعليمية."
+        } finally {
+            catalogLoading = false
+        }
+    }
+
+    LaunchedEffect(selectedFamilyId) {
+        val familyId = selectedFamilyId ?: return@LaunchedEffect
+        tracksLoading = true
+        tracks = emptyList()
+        selectedTrackId = null
+        errorMessage = null
+        try {
+            val loaded = repository.loadFamily(familyId)
+            if (selectedFamilyId == familyId) tracks = loaded
+        } catch (error: Exception) {
+            errorMessage = error.localizedMessage ?: "تعذر تحميل مسارات هذا المجال."
+        } finally {
+            if (selectedFamilyId == familyId) tracksLoading = false
+        }
+    }
+
+    val normalizedQuery = query.trim()
+    val visibleFamilies = remember(families, normalizedQuery) {
+        if (normalizedQuery.isBlank()) families
+        else families.filter {
+            it.titleAr.contains(normalizedQuery, ignoreCase = true) ||
+                it.titleEn.contains(normalizedQuery, ignoreCase = true) ||
+                it.id.contains(normalizedQuery, ignoreCase = true)
+        }
+    }
+    val visibleTracks = remember(tracks, normalizedQuery) {
+        if (normalizedQuery.isBlank()) tracks
+        else tracks.filter {
+            it.titleAr.contains(normalizedQuery, ignoreCase = true) ||
+                it.titleEn.contains(normalizedQuery, ignoreCase = true) ||
+                it.subjectAreaAr.contains(normalizedQuery, ignoreCase = true) ||
+                it.subjectAreaEn.contains(normalizedQuery, ignoreCase = true) ||
+                it.id.contains(normalizedQuery, ignoreCase = true)
+        }
+    }
+    val selectedTrack = tracks.firstOrNull { it.id == selectedTrackId }
+    val selectedFamily = families.firstOrNull { it.id == selectedFamilyId }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.97f)
+                .fillMaxHeight(0.94f)
+                .widthIn(max = 1100.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "مكتبة المجالات التعليمية",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "40 عائلة • 10,000 مسار تعليمي قابل للإدراج في مشروع الفيديو",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.Close, contentDescription = "إغلاق المكتبة")
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("ابحث عن مجال أو مسار أو موضوع") },
+                    placeholder = { Text("مثال: طب الأسنان، الكهرباء، الرسوم المتحركة") },
+                )
+                Spacer(Modifier.height(12.dp))
+
+                if (catalogLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (families.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(errorMessage ?: "لا توجد عائلات تعليمية في الفهرس.")
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.width(190.dp).fillMaxHeight()) {
+                            Text("العائلات", fontWeight = FontWeight.Bold)
+                            Text(
+                                visibleFamilies.size.toString() + " من " + families.size,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                items(visibleFamilies, key = { it.id }) { family ->
+                                    val selected = family.id == selectedFamilyId
+                                    Card(
+                                        onClick = { selectedFamilyId = family.id },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = androidx.compose.material3.CardDefaults.cardColors(
+                                            containerColor = if (selected)
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                        ),
+                                    ) {
+                                        Column(Modifier.padding(9.dp)) {
+                                            Text(
+                                                family.titleAr,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            Text(
+                                                family.recordCount.toString() + " مسار",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider(
+                            modifier = Modifier.fillMaxHeight().width(1.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
+                        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Text(
+                                selectedFamily?.titleAr ?: "المسارات التعليمية",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                selectedFamily?.titleEn.orEmpty(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Spacer(Modifier.height(6.dp))
+
+                            if (tracksLoading) {
+                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (visibleTracks.isEmpty()) {
+                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    Text("لا توجد نتائج مطابقة للبحث.")
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    items(visibleTracks, key = { it.id }) { track ->
+                                        val selected = track.id == selectedTrackId
+                                        Card(
+                                            onClick = { selectedTrackId = track.id },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = androidx.compose.material3.CardDefaults.cardColors(
+                                                containerColor = if (selected)
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceVariant,
+                                            ),
+                                        ) {
+                                            Column(Modifier.padding(10.dp)) {
+                                                Text(
+                                                    track.titleAr,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    track.id + " • " + track.subjectAreaAr,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            selectedTrack?.let { track ->
+                                Spacer(Modifier.height(8.dp))
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    ),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Text(track.titleAr, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            track.titleEn,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                        Text(
+                                            "الأهداف التعليمية",
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                        track.learningObjectivesAr.take(3).forEach { objective ->
+                                            Text("• " + objective, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Text(
+                                            "المحتوى يتضمن " + track.drawingSpecs.size + " مواصفات رسومية، " +
+                                                track.threeDSpecs.size + " مواصفات 3D، " +
+                                                track.animationSpecs.size + " خطط أنيميشن و" +
+                                                track.simulationSpecs.size + " سيناريوهات محاكاة.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Button(
+                                            onClick = { onUseTrack(track) },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text("إدراج المسار في نص الدرس")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                errorMessage?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
