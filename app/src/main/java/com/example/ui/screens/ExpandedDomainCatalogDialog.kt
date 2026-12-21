@@ -32,6 +32,7 @@ fun ExpandedDomainCatalogDialog(
     var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var copied by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
 
     LaunchedEffect(repository) {
@@ -49,6 +50,8 @@ fun ExpandedDomainCatalogDialog(
         }
     }
 
+    LaunchedEffect(query) { copied = false }
+
     val visible = remember(domains, query) {
         val q = query.trim()
         if (q.isBlank()) domains else domains.filter {
@@ -57,7 +60,10 @@ fun ExpandedDomainCatalogDialog(
                 it.groupTitleAr.contains(q, true) ||
                 it.groupTitleEn.contains(q, true) ||
                 it.id.contains(q, true) ||
-                it.subdomains.any { sub -> sub.contains(q, true) }
+                it.subdomains.any { sub -> sub.contains(q, true) } ||
+                it.visualizationExamplesAr.any { example -> example.contains(q, true) } ||
+                it.specialtyScopeNoteAr.contains(q, true) ||
+                it.visualizationProfileId.contains(q, true)
         }
     }
     val selected = domains.firstOrNull { it.id == selectedId }
@@ -172,10 +178,11 @@ fun ExpandedDomainCatalogDialog(
                                             appendLine("ملاحظة: هذه بطاقة تنظيمية وخطة إنتاج أولية، وليست درساً مكتملاً أو رسومات علمية معتمدة.")
                                         }
                                         clipboard.setText(AnnotatedString(outline))
+                                        copied = true
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text("نسخ بطاقة التخصص لإعداد الدرس")
+                                    Text(if (copied) "تم نسخ بطاقة التخصص" else "نسخ بطاقة التخصص لإعداد الدرس")
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text("هذا الدليل يعرض التصنيف وخطط التمثيل البصري. لا يعني أن كل محور أصبح درساً مكتمل المحتوى أو رسماً علمياً معتمداً.",
