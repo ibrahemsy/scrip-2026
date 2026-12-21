@@ -12,6 +12,9 @@ on:
     paths:
       - "assets/education-domains/**"
       - "tools/validate_education_domains.py"
+      - "tools/export_visual_production_queue.py"
+      - "tools/export_media_production_queue.py"
+      - "tools/tests/**"
       - ".github/workflows/education-catalog.yml"
   workflow_dispatch:
 
