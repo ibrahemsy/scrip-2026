@@ -353,6 +353,12 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
         if (showEducationDomains) {
             EducationDomainsDialog(
                 onDismiss = { showEducationDomains = false },
+                onInsertUniverseTrack = { lessonBrief ->
+                    vm.setScriptInput(lessonBrief)
+                    vm.navigateTo(AppDestination.CREATE)
+                    showEducationDomains = false
+                    vm.showToast("تم إدراج المسار من الموسوعة في نص الدرس. راجعه قبل إنشاء المشاهد.")
+                },
                 onUseTrack = { track ->
                     val lessonBrief = buildString {
                         appendLine(track.titleAr)
