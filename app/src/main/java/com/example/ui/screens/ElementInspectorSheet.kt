@@ -154,6 +154,21 @@ fun ElementInspectorSheet(
                 Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 16f..68f)
             }
 
+            if (element.type == ElementType.IMAGE) {
+                Text("وصف الصورة", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("اسم الرسم أو وصف الصورة") },
+                    placeholder = { Text("مثال: خريطة مفاهيم تركيب الخلية") },
+                    supportingText = { Text("يساعدك هذا الاسم على تمييز الصورة عند تحديدها داخل المشهد.") },
+                    minLines = 1,
+                    maxLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             if (element.type == ElementType.SKETCH) {
                 val context = LocalContext.current
                 val renderer = remember(context) { WhiteboardRenderer(context) }

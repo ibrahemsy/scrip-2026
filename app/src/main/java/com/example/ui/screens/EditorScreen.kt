@@ -419,7 +419,12 @@ fun EditorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("محدد: ${el.type.labelAr} (اسحبه لتحريكه)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            val elementLabel = el.text.takeIf { el.type == com.example.model.ElementType.IMAGE && it.isNotBlank() }
+                            Text(
+                                "محدد: ${el.type.labelAr}" + (elementLabel?.let { " — $it" } ?: "") + " (اسحبه لتحريكه)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { onCopyElement(el.id) }) {
                                     Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ العنصر", modifier = Modifier.size(18.dp))

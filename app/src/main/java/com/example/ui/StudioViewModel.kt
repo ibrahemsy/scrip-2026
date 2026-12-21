@@ -738,6 +738,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     startTimeSec = start,
                     durationSec = (scene.durationSec - start).coerceIn(0.5f, 3f),
                     animation = ElementAnimation.ZOOM_IN,
+                    text = drawingLabel,
                     imageUri = localPath,
                     zIndex = maxZ + 1,
                 )
