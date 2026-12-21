@@ -28,6 +28,7 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertTrue(all(len(item["visualizationExamplesAr"]) >= 6 for item in domains))
         self.assertTrue(all(item["visualizationProfileId"] == item["groupId"] for item in domains))
         self.assertTrue(all(item["specialtyScopeNoteAr"] for item in domains))
+        self.assertEqual({f"G{i:02d}" for i in range(1, 21)}, {item["visualizationProfileId"] for item in domains})
 
     def test_small_generation_creates_sharded_metadata_and_two_svgs(self):
         with tempfile.TemporaryDirectory() as folder:
