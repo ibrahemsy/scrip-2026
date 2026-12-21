@@ -225,7 +225,7 @@ fun EducationDomainsDialog(
     val selectedFamily = families.firstOrNull { it.id == selectedFamilyId }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!universeImportBusy) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
@@ -255,7 +255,7 @@ fun EducationDomainsDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = onDismiss, enabled = !universeImportBusy) {
                         Icon(Icons.Outlined.Close, contentDescription = "إغلاق المكتبة")
                     }
                 }
