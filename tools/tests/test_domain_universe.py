@@ -25,6 +25,9 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
         self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
         self.assertTrue(all(item["taxonomySource"].endswith("domain-taxonomy-200.json") for item in domains))
+        self.assertTrue(all(len(item["visualizationExamplesAr"]) >= 6 for item in domains))
+        self.assertTrue(all(item["visualizationProfileId"] == item["groupId"] for item in domains))
+        self.assertTrue(all(item["specialtyScopeNoteAr"] for item in domains))
 
     def test_small_generation_creates_sharded_metadata_and_two_svgs(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -47,6 +50,7 @@ class DomainUniverseTests(unittest.TestCase):
                         payload = archive.read(name).decode("utf-8")
                         self.assertIn("<svg", payload)
                         self.assertIn("يلزم تدقيق خبير المجال", payload)
+                        self.assertIn("visualizationProfileId", payload)
 
 
 if __name__ == "__main__":
