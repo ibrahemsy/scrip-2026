@@ -50,6 +50,10 @@ class EducationDomainRepositoryTest {
         val track = repository.findTrack("31-001")
         assertNotNull(track)
         assertEquals("31-languages", track?.familyId)
+
+        val lastFamilyTrack = repository.findTrack("40-250")
+        assertNotNull(lastFamilyTrack)
+        assertEquals("40-logistics", lastFamilyTrack?.familyId)
         assertNull(repository.findTrack("not-a-track"))
     }
 }
