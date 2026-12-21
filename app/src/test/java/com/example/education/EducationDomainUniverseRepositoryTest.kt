@@ -70,7 +70,7 @@ class EducationDomainUniverseRepositoryTest {
             .put("proficiency", JSONObject().put("id", "basic").put("titleAr", "أساسي"))
 
         val data = record().toString() + "\n" + second.toString() + "\n"
-        assertEquals(2, repository.importCatalog(StringReader(data)))
+        assertEquals(2, repository.importCatalog(StringReader(data), expectedRecords = 2))
         assertEquals(2, repository.count())
 
         val arabic = repository.search("الهندسة الكهربائية مخططات الدارات")
@@ -96,6 +96,18 @@ class EducationDomainUniverseRepositoryTest {
         }
 
         assertTrue(rejected)
+
+        var partialRejected = false
+        try {
+            repository.importCatalog(
+                StringReader(record().toString() + "\\n"),
+                expectedRecords = 2,
+            )
+        } catch (_: IllegalArgumentException) {
+            partialRejected = true
+        }
+
+        assertTrue(partialRejected)
         assertEquals(1, repository.count())
         assertEquals("DOM-000001", repository.search("الهندسة الكهربائية").single().id)
     }
