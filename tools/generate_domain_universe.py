@@ -533,6 +533,10 @@ def write_shard(output, number, domains, index):
     name = f"domains-{number:04d}.zip"
     path = output / name
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        archive.writestr("shard-manifest.json", json.dumps({
+            "shard": number, "domains": len(domains),
+            "drawings": len(domains) * DRAWINGS_PER_DOMAIN,
+        }, ensure_ascii=False, indent=2))
         for domain in domains:
             base = f'{domain["id"]}-{domain["stableKey"]}'
             metadata_path = f'domains/{domain["id"]}/domain.json'
@@ -548,10 +552,6 @@ def write_shard(output, number, domains, index):
                     "type": "svg", "variant": variant, "path": drawing_path,
                     "sha256": hashlib.sha256(svg).hexdigest(),
                 }, ensure_ascii=False) + "\n")
-        archive.writestr("shard-manifest.json", json.dumps({
-            "shard": number, "domains": len(domains),
-            "drawings": len(domains) * DRAWINGS_PER_DOMAIN,
-        }, ensure_ascii=False, indent=2))
 
 def main():
     parser = argparse.ArgumentParser()
