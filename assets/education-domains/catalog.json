@@ -1,0 +1,301 @@
+{
+  "manifest": {
+    "title": "Scrip 2026 Universal Education Domains",
+    "version": "0.1.0",
+    "language": "ar",
+    "repositoryPath": "assets/education-domains/",
+    "generatedAt": "2026-12-21",
+    "status": "seed_dataset_partial",
+    "familyCount": 40,
+    "seedDomainCount": 200,
+    "targetDomainCount": 10000,
+    "completionNote": "This commit adds a curated seed catalog and schemas. It does not claim that the 10,000-domain target is complete.",
+    "files": {
+      "families": "families/*.json",
+      "schema": "schema/domain.schema.json",
+      "catalog": "catalog.json"
+    }
+  },
+  "families": [
+    {
+      "id": "01-medicine",
+      "titleAr": "الطب البشري",
+      "titleEn": "Medicine",
+      "domainCount": 5,
+      "file": "families/01-medicine.json"
+    },
+    {
+      "id": "02-dentistry",
+      "titleAr": "طب الأسنان",
+      "titleEn": "Dentistry",
+      "domainCount": 5,
+      "file": "families/02-dentistry.json"
+    },
+    {
+      "id": "03-nursing",
+      "titleAr": "التمريض",
+      "titleEn": "Nursing",
+      "domainCount": 5,
+      "file": "families/03-nursing.json"
+    },
+    {
+      "id": "04-first-aid",
+      "titleAr": "الإسعاف الأولي",
+      "titleEn": "First Aid",
+      "domainCount": 5,
+      "file": "families/04-first-aid.json"
+    },
+    {
+      "id": "05-pharmacy",
+      "titleAr": "الصيدلة",
+      "titleEn": "Pharmacy",
+      "domainCount": 5,
+      "file": "families/05-pharmacy.json"
+    },
+    {
+      "id": "06-biology",
+      "titleAr": "علم الأحياء",
+      "titleEn": "Biology",
+      "domainCount": 5,
+      "file": "families/06-biology.json"
+    },
+    {
+      "id": "07-chemistry",
+      "titleAr": "الكيمياء",
+      "titleEn": "Chemistry",
+      "domainCount": 5,
+      "file": "families/07-chemistry.json"
+    },
+    {
+      "id": "08-physics",
+      "titleAr": "الفيزياء",
+      "titleEn": "Physics",
+      "domainCount": 5,
+      "file": "families/08-physics.json"
+    },
+    {
+      "id": "09-mathematics",
+      "titleAr": "الرياضيات",
+      "titleEn": "Mathematics",
+      "domainCount": 5,
+      "file": "families/09-mathematics.json"
+    },
+    {
+      "id": "10-computer-science",
+      "titleAr": "علوم الحاسوب",
+      "titleEn": "Computer Science",
+      "domainCount": 5,
+      "file": "families/10-computer-science.json"
+    },
+    {
+      "id": "11-software",
+      "titleAr": "هندسة البرمجيات",
+      "titleEn": "Software Engineering",
+      "domainCount": 5,
+      "file": "families/11-software.json"
+    },
+    {
+      "id": "12-artificial-intelligence",
+      "titleAr": "الذكاء الاصطناعي",
+      "titleEn": "Artificial Intelligence",
+      "domainCount": 5,
+      "file": "families/12-artificial-intelligence.json"
+    },
+    {
+      "id": "13-cybersecurity",
+      "titleAr": "الأمن السيبراني",
+      "titleEn": "Cybersecurity",
+      "domainCount": 5,
+      "file": "families/13-cybersecurity.json"
+    },
+    {
+      "id": "14-electrical-engineering",
+      "titleAr": "الهندسة الكهربائية",
+      "titleEn": "Electrical Engineering",
+      "domainCount": 5,
+      "file": "families/14-electrical-engineering.json"
+    },
+    {
+      "id": "15-mechanical-engineering",
+      "titleAr": "الهندسة الميكانيكية",
+      "titleEn": "Mechanical Engineering",
+      "domainCount": 5,
+      "file": "families/15-mechanical-engineering.json"
+    },
+    {
+      "id": "16-civil-engineering",
+      "titleAr": "الهندسة المدنية",
+      "titleEn": "Civil Engineering",
+      "domainCount": 5,
+      "file": "families/16-civil-engineering.json"
+    },
+    {
+      "id": "17-architecture",
+      "titleAr": "العمارة",
+      "titleEn": "Architecture",
+      "domainCount": 5,
+      "file": "families/17-architecture.json"
+    },
+    {
+      "id": "18-automotive",
+      "titleAr": "السيارات",
+      "titleEn": "Automotive Technology",
+      "domainCount": 5,
+      "file": "families/18-automotive.json"
+    },
+    {
+      "id": "19-aviation",
+      "titleAr": "الطيران",
+      "titleEn": "Aviation",
+      "domainCount": 5,
+      "file": "families/19-aviation.json"
+    },
+    {
+      "id": "20-agriculture",
+      "titleAr": "الزراعة",
+      "titleEn": "Agriculture",
+      "domainCount": 5,
+      "file": "families/20-agriculture.json"
+    },
+    {
+      "id": "21-veterinary",
+      "titleAr": "الطب البيطري",
+      "titleEn": "Veterinary Science",
+      "domainCount": 5,
+      "file": "families/21-veterinary.json"
+    },
+    {
+      "id": "22-environment",
+      "titleAr": "العلوم البيئية",
+      "titleEn": "Environmental Science",
+      "domainCount": 5,
+      "file": "families/22-environment.json"
+    },
+    {
+      "id": "23-geology",
+      "titleAr": "علوم الأرض",
+      "titleEn": "Geoscience",
+      "domainCount": 5,
+      "file": "families/23-geology.json"
+    },
+    {
+      "id": "24-astronomy",
+      "titleAr": "الفلك",
+      "titleEn": "Astronomy",
+      "domainCount": 5,
+      "file": "families/24-astronomy.json"
+    },
+    {
+      "id": "25-business",
+      "titleAr": "إدارة الأعمال",
+      "titleEn": "Business",
+      "domainCount": 5,
+      "file": "families/25-business.json"
+    },
+    {
+      "id": "26-accounting",
+      "titleAr": "المحاسبة",
+      "titleEn": "Accounting",
+      "domainCount": 5,
+      "file": "families/26-accounting.json"
+    },
+    {
+      "id": "27-finance",
+      "titleAr": "التمويل",
+      "titleEn": "Finance",
+      "domainCount": 5,
+      "file": "families/27-finance.json"
+    },
+    {
+      "id": "28-economics",
+      "titleAr": "الاقتصاد",
+      "titleEn": "Economics",
+      "domainCount": 5,
+      "file": "families/28-economics.json"
+    },
+    {
+      "id": "29-law",
+      "titleAr": "القانون",
+      "titleEn": "Law",
+      "domainCount": 5,
+      "file": "families/29-law.json"
+    },
+    {
+      "id": "30-education",
+      "titleAr": "علوم التربية",
+      "titleEn": "Education",
+      "domainCount": 5,
+      "file": "families/30-education.json"
+    },
+    {
+      "id": "31-languages",
+      "titleAr": "تعليم اللغات",
+      "titleEn": "Language Learning",
+      "domainCount": 5,
+      "file": "families/31-languages.json"
+    },
+    {
+      "id": "32-literature",
+      "titleAr": "الأدب",
+      "titleEn": "Literature",
+      "domainCount": 5,
+      "file": "families/32-literature.json"
+    },
+    {
+      "id": "33-poetry",
+      "titleAr": "الشعر",
+      "titleEn": "Poetry",
+      "domainCount": 5,
+      "file": "families/33-poetry.json"
+    },
+    {
+      "id": "34-visual-arts",
+      "titleAr": "الفنون البصرية",
+      "titleEn": "Visual Arts",
+      "domainCount": 5,
+      "file": "families/34-visual-arts.json"
+    },
+    {
+      "id": "35-music",
+      "titleAr": "الموسيقى",
+      "titleEn": "Music",
+      "domainCount": 5,
+      "file": "families/35-music.json"
+    },
+    {
+      "id": "36-design",
+      "titleAr": "التصميم",
+      "titleEn": "Design",
+      "domainCount": 5,
+      "file": "families/36-design.json"
+    },
+    {
+      "id": "37-beauty",
+      "titleAr": "التجميل والعناية",
+      "titleEn": "Beauty and Cosmetics",
+      "domainCount": 5,
+      "file": "families/37-beauty.json"
+    },
+    {
+      "id": "38-culinary",
+      "titleAr": "الطهي وفنون الطعام",
+      "titleEn": "Culinary Arts",
+      "domainCount": 5,
+      "file": "families/38-culinary.json"
+    },
+    {
+      "id": "39-sports",
+      "titleAr": "الرياضة",
+      "titleEn": "Sports Science",
+      "domainCount": 5,
+      "file": "families/39-sports.json"
+    },
+    {
+      "id": "40-logistics",
+      "titleAr": "اللوجستيات وسلاسل الإمداد",
+      "titleEn": "Logistics",
+      "domainCount": 5,
+      "file": "families/40-logistics.json"
+    }
+  ]
+}
