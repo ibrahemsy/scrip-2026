@@ -44,6 +44,7 @@ import kotlinx.coroutines.CancellationException
 fun EducationDomainsDialog(
     onDismiss: () -> Unit,
     onUseTrack: (EducationDomainTrack) -> Unit,
+    onInsertUniverseTrack: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { EducationDomainRepository(context) }
@@ -645,6 +646,42 @@ fun EducationDomainsDialog(
         DomainUniverseCatalogDialog(
             repository = universeRepository,
             onDismiss = { showUniverseCatalog = false },
+            onInsertTrack = { track ->
+                val lessonBrief = buildString {
+                    appendLine("خطة درس تعليمية من موسوعة المسارات")
+                    appendLine("العنوان: ${track.titleAr}")
+                    appendLine("English: ${track.titleEn}")
+                    appendLine("معرّف المسار: ${track.id}")
+                    appendLine()
+                    appendLine("التخصص المرجعي: ${track.anchorTitleAr} (${track.anchorId})")
+                    appendLine("المجموعة: ${track.groupTitleAr} (${track.groupId})")
+                    appendLine("الجمهور المستهدف: ${track.audienceTitleAr} (${track.audienceId})")
+                    appendLine("سياق التعلم: ${track.contextTitleAr} (${track.contextId})")
+                    appendLine("المستوى: ${track.proficiencyTitleAr} (${track.proficiencyId})")
+                    appendLine()
+                    appendLine("محاور التعلم:")
+                    track.learningAxes.forEachIndexed { index, axis ->
+                        appendLine("${index + 1}. $axis")
+                    }
+                    appendLine()
+                    appendLine("أنواع الرسومات المقترحة:")
+                    track.visualizationExamplesAr.forEachIndexed { index, example ->
+                        appendLine("${index + 1}. $example")
+                    }
+                    appendLine()
+                    appendLine("ملف التوجيه البصري: ${track.visualizationProfileId}")
+                    appendLine()
+                    appendLine("تعليمات إعداد الدرس:")
+                    appendLine("- اشرح المفاهيم تدريجياً بما يناسب الجمهور والمستوى المحددين.")
+                    appendLine("- حوّل المحاور إلى أهداف تعليمية ومشاهد مرئية وأمثلة وأنشطة وتقييمات.")
+                    appendLine("- استخدم أمثلة الرسومات بوصفها مواصفات إنتاج أولية، ولا تدّعِ وجود رسومات تخصصية منفذة قبل إنشائها ومراجعتها.")
+                    appendLine("- راعِ ملاحظة النطاق والسلامة التالية عند صياغة المحتوى:")
+                    appendLine(track.specialtyScopeNoteAr)
+                    appendLine()
+                    appendLine("تصنيف السجل: مسار تعلم مركب مشتق من تخصص مرجعي، وليس تخصصاً مستقلاً أو شهادة مهنية معتمدة.")
+                }
+                onInsertUniverseTrack(lessonBrief)
+            },
         )
     }
 }
