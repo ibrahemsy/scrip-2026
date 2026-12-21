@@ -52,7 +52,7 @@ LEVELS = [
 ]
 DOMAINS_PER_ANCHOR = len(AUDIENCES) * len(CONTEXTS) * len(LEVELS)
 TOTAL_DOMAINS = 200 * DOMAINS_PER_ANCHOR
-DRAWINGS_PER_DOMAIN = 2
+DRAWINGS_PER_DOMAIN = 3
 
 def load_anchors(path: Path):
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -140,7 +140,7 @@ def svg_diagram(domain, variant):
             shapes.append(f'<path d="M640 220 L{x} {y-58}" stroke="{color}" stroke-width="6" fill="none"/>')
         kind = "concept-map"
         subtitle = "خريطة مفاهيم المجال"
-    else:
+    elif variant == 2:
         stages = [anchor, context, audience, level]
         shapes = []
         for i, label in enumerate(stages):
@@ -151,19 +151,54 @@ def svg_diagram(domain, variant):
                 shapes.append(f'<path d="M640 {y+88} v38" stroke="{color}" stroke-width="6" fill="none"/>')
         kind = "process-flow"
         subtitle = "تسلسل تعلم وتطبيق المجال"
+    elif variant == 3:
+        examples = domain["visualizationExamplesAr"]
+        shapes = []
+        for index, label in enumerate(examples[:6]):
+            column = index % 3
+            row = index // 3
+            x = 55 + column * 410
+            y = 160 + row * 225
+            shapes.append(f'<rect x="{x}" y="{y}" width="370" height="175" rx="18" fill="#fff" stroke="{color}" stroke-width="4"/>')
+            words = label.split()
+            lines = []
+            current = ""
+            for word in words:
+                candidate = f"{current} {word}".strip()
+                if len(candidate) > 27 and current:
+                    lines.append(current)
+                    current = word
+                else:
+                    current = candidate
+            if current:
+                lines.append(current)
+            lines = lines[:3]
+            first_y = y + (175 - max(1, len(lines)) * 28) // 2 + 20
+            for line_index, line in enumerate(lines):
+                safe_line = html.escape(line)
+                shapes.append(
+                    f'<text x="{x+185}" y="{first_y+line_index*28}" text-anchor="middle" '
+                    f'font-size="19" font-weight="700">{safe_line}</text>'
+                )
+        kind = "specialty-profile-board"
+        subtitle = "ستة أنواع من الرسومات المقترحة لهذه المجموعة التخصصية"
+    else:
+        raise ValueError(f"Unsupported SVG drawing variant: {variant}")
     meta = html.escape(json.dumps({
         "domainId": domain["id"], "stableKey": stable, "drawingType": kind,
         "anchorId": domain["anchorId"], "visualizationProfileId": domain["visualizationProfileId"],
         "visualizationExamplesAr": domain["visualizationExamplesAr"],
+        "specialtyScopeNoteAr": domain["specialtyScopeNoteAr"],
         "reviewStatus": "illustrative-needs-expert-review"
     }, ensure_ascii=False))
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
+    footer = "لوحة خطة إنتاج — ليست رسومات علمية منفذة أو معتمدة" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
+    return f\'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
 <style>text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#203047}}</style>
 <text x="640" y="62" text-anchor="middle" font-size="29" font-weight="700">{title}</text>
 <text x="640" y="105" text-anchor="middle" font-size="21">{subtitle}</text>
 {"".join(shapes)}
-<text x="640" y="685" text-anchor="middle" font-size="16">مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال</text></svg>'''.encode("utf-8")
+<text x="640" y="685" text-anchor="middle" font-size="16">{footer}</text></svg>\'''.encode("utf-8")
 
 def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = None):
     anchors = load_anchors(taxonomy)
@@ -213,7 +248,7 @@ def write_shard(output, number, domains, index):
             base = f'{domain["id"]}-{domain["stableKey"]}'
             metadata_path = f'domains/{domain["id"]}/domain.json'
             archive.writestr(metadata_path, json.dumps(domain, ensure_ascii=False, indent=2))
-            for variant in (1, 2):
+            for variant in range(1, DRAWINGS_PER_DOMAIN + 1):
                 drawing_path = f'domains/{domain["id"]}/drawings/{base}-{variant}.svg'
                 svg = svg_diagram(domain, variant)
                 archive.writestr(drawing_path, svg)
