@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   generate:
-    name: Generate and verify 170,000 media files
+    name: Generate and verify expanded 190,005-entry media archive
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -55,8 +55,18 @@ jobs:
                   "simulations": 30000,
               }, manifest
               assert manifest["totalMediaFiles"] == 170000, manifest
-              assert len(archive.namelist()) == 170001
-          print("Verified: 10,000 tracks and 170,000 media files.")
+              assert manifest["supportFiles"] == {
+                  "catalogIndexJson": 1,
+                  "catalogViewerHtml": 1,
+                  "fileIndexJsonl": 1,
+                  "readmeArabic": 1,
+                  "trackIndexHtml": 10000,
+                  "trackMetadataJson": 10000,
+              }, manifest
+              assert manifest["totalSupportFiles"] == 20004, manifest
+              assert manifest["totalArchiveEntries"] == 190005, manifest
+              assert len(archive.namelist()) == 190005
+          print("Verified: 10,000 tracks, 170,000 media assets and 20,004 support files.")
           PY
 
       - name: Write SHA-256 checksum
