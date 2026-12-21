@@ -191,7 +191,7 @@ def svg_diagram(domain, variant):
         "specialtyScopeNoteAr": domain["specialtyScopeNoteAr"],
         "reviewStatus": "illustrative-needs-expert-review"
     }, ensure_ascii=False))
-    footer = "لوحة خطة إنتاج — ليست رسومات علمية منفذة أو معتمدة" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
+    footer = "لوحة خطة إنتاج — يلزم تدقيق خبير المجال؛ ليست رسومات علمية منفذة أو معتمدة" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
 <style>text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#203047}}</style>
