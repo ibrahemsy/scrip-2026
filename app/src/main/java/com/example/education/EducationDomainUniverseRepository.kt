@@ -171,6 +171,8 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
 
         val id = required("id")
         require(ID_PATTERN.matches(id)) { "معرّف غير صالح في السطر $lineNumber: $id" }
+        val numericId = id.substringAfter("DOM-").toInt()
+        require(numericId in 1..EXPECTED_RECORD_COUNT) { "معرّف خارج نطاق الموسوعة في السطر $lineNumber: $id" }
         require(record.optString("domainKind") == "composite-learning-track") {
             "السجل $id ليس مسار تعلم مركباً معروف البنية."
         }
