@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 import zipfile
+from xml.etree import ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,6 +65,27 @@ class DomainUniverseTests(unittest.TestCase):
                             self.assertIn("مخطط بصري أولي", payload)
                             self.assertIn("لا يُستخدم للتنفيذ أو التشخيص", payload)
                     self.assertEqual(len(metadata), schematic_count)
+
+    def test_specialty_svg_is_well_formed_and_contains_profile_metadata(self):
+        anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
+        samples = {}
+        for domain in module.iter_domains(anchors):
+            samples.setdefault(domain["groupId"], domain)
+            if len(samples) == 20:
+                break
+
+        self.assertEqual(20, len(samples))
+        for profile_id, domain in samples.items():
+            payload = module.svg_diagram(domain, 3)
+            root = ET.fromstring(payload)
+            self.assertTrue(root.tag.endswith("svg"))
+            self.assertEqual("0 0 1280 720", root.attrib.get("viewBox"))
+            metadata = root.find("{http://www.w3.org/2000/svg}metadata")
+            self.assertIsNotNone(metadata)
+            meta = json.loads(metadata.text)
+            self.assertEqual(profile_id, meta["visualizationProfileId"])
+            self.assertEqual("specialty-profile-schematic", meta["drawingType"])
+            self.assertEqual("illustrative-needs-expert-review", meta["reviewStatus"])
 
     def test_twenty_profiles_produce_distinct_specialty_schematics(self):
         outputs = []
