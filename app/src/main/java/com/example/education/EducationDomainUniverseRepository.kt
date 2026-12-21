@@ -60,18 +60,26 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         // Versioned migrations will be added here before changing the stored schema.
     }
 
-    suspend fun importCatalog(context: Context, source: Uri): Int = withContext(Dispatchers.IO) {
+    suspend fun importCatalog(
+        context: Context,
+        source: Uri,
+        onProgress: (Int) -> Unit = {},
+    ): Int = withContext(Dispatchers.IO) {
         val stream = context.contentResolver.openInputStream(source)
             ?: throw IllegalArgumentException("تعذر فتح ملف الفهرس المحدد.")
         stream.use {
             BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { reader ->
-                importCatalog(reader)
+                importCatalog(reader, onProgress = onProgress)
             }
         }
     }
 
     /** Reader overload is also used by unit tests; the import itself stays streaming. */
-    fun importCatalog(source: Reader, expectedRecords: Int = EXPECTED_RECORD_COUNT): Int {
+    fun importCatalog(
+        source: Reader,
+        expectedRecords: Int = EXPECTED_RECORD_COUNT,
+        onProgress: ((Int) -> Unit)? = null,
+    ): Int {
         require(expectedRecords > 0) { "Expected record count must be positive." }
         val reader = if (source is BufferedReader) source else source.buffered()
         val db = writableDatabase
@@ -96,6 +104,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
                 val values = recordToValues(record, lineNumber)
                 db.insertOrThrow(TABLE, null, values)
                 imported++
+                if (imported % PROGRESS_INTERVAL == 0) onProgress?.invoke(imported)
             }
             require(imported == expectedRecords) {
                 "عدد السجلات غير مكتمل: المتوقع $expectedRecords، والموجود $imported."
@@ -104,6 +113,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         } finally {
             db.endTransaction()
         }
+        onProgress?.invoke(imported)
         return imported
     }
 
@@ -292,6 +302,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         private const val DATABASE_VERSION = 1
         private const val TABLE = "domain_catalog"
         private const val MAX_JSON_LINE_CHARS = 256_000
+        private const val PROGRESS_INTERVAL = 1_000
         private val ID_PATTERN = Regex("^DOM-[0-9]{6}$")
         private val ANCHOR_ID_PATTERN = Regex("^D[0-9]{3}$")
         private val PROFILE_ID_PATTERN = Regex("^G[0-9]{2}$")
