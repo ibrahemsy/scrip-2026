@@ -236,6 +236,7 @@ private fun UniverseTrackDetails(
     selected: EducationUniverseTrack?,
     copied: Boolean,
     onCopy: (String) -> Unit,
+    onInsertTrack: (EducationUniverseTrack) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
