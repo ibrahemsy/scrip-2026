@@ -72,3 +72,32 @@ viewModelScope.launch {
 `ANDROID_INTEGRATION.md`. لا يحتاج المحمّل إلى مكتبة JSON خارجية؛ يستخدم
 `org.json` المضمّنة في Android.
 
+
+
+## تصدير طابور إنتاج الرسومات
+
+يحتوي كل مسار على ثماني مواصفات رسومية. يمكن تحويل هذه المواصفات إلى طابور
+JSONL مستقل لتجهيزها لمحرك إنتاج الصور لاحقاً، دون الاتصال بأي مزود خارجي
+ودون إنشاء صور تلقائياً:
+
+```bash
+python tools/export_visual_production_queue.py
+```
+
+لتصدير عائلة واحدة فقط:
+
+```bash
+python tools/export_visual_production_queue.py --family 01-medicine
+```
+
+لاختبار التصدير بعشرة عناصر:
+
+```bash
+python tools/export_visual_production_queue.py --limit 10 --output build/queue-test.jsonl
+```
+
+الناتج الافتراضي هو `build/visual-production-queue.jsonl`. كل سطر يمثل رسماً
+واحداً ويحتوي على معرّفات المصدر والوصف بالعربية والإنجليزية وحالة المراجعة
+ومسار الملف المستهدف. يعلّم المصدر الذي لم يحصل على اعتماد مختص بأنه يحتاج
+مراجعة قبل اعتماد الوسيط المنشأ. الأداة تجهز الطابور فقط ولا تولّد الصور.
+
