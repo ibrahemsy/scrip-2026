@@ -1,0 +1,55 @@
+package com.example.education
+
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class EducationDomainRepositoryTest {
+
+    private fun repository(): EducationDomainRepository {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        return EducationDomainRepository(context)
+    }
+
+    @Test
+    fun catalogExposesFortyFamiliesAndTenThousandTracks() = runBlocking {
+        val catalog = repository().loadCatalog()
+
+        assertEquals(40, catalog.familyCount)
+        assertEquals(40, catalog.families.size)
+        assertEquals(10_000, catalog.totalRecords)
+        assertEquals(250, catalog.families.first().recordCount)
+    }
+
+    @Test
+    fun loadsOneFamilyAndReturnsItsTrackMetadata() = runBlocking {
+        val repository = repository()
+        val tracks = repository.loadFamily("01-medicine")
+
+        assertEquals(250, tracks.size)
+        assertEquals("01-001", tracks.first().id)
+        assertTrue(tracks.first().titleAr.isNotBlank())
+        assertEquals(8, tracks.first().drawingSpecs.size)
+        assertEquals(3, tracks.first().threeDSpecs.size)
+        assertEquals(3, tracks.first().animationSpecs.size)
+        assertEquals(3, tracks.first().simulationSpecs.size)
+    }
+
+    @Test
+    fun findsTrackByIdAndRejectsMalformedIds() = runBlocking {
+        val repository = repository()
+
+        val track = repository.findTrack("31-001")
+        assertNotNull(track)
+        assertEquals("31-languages", track?.familyId)
+        assertNull(repository.findTrack("not-a-track"))
+    }
+}
