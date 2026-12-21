@@ -34,8 +34,9 @@ caches the catalog and previously loaded families in memory. Calling
   objectives, 8 drawing specifications, 3D specifications, animation plans,
   simulation scenarios, assessment blueprint and safety-review metadata.
 
-Drawing, 3D, animation and simulation entries are specifications. They do not
-represent rendered images, models, videos or executable simulations.
+Drawing, 3D, animation and simulation entries are specifications. The app now includes `EducationMediaGenerator`, which can turn them into a local compressed archive: SVG teaching diagrams, GLB primitive models, animated HTML scenes and interactive HTML simulations. Outputs are saved under the app-private `files/generated-media/` directory. A full generation run produces 170,000 media entries plus a manifest in one ZIP archive.
+
+The generated files are deterministic starter templates, not AI-rendered or expert-validated final media. In particular, GLB files currently contain generic primitive geometry; specialist anatomical, mechanical, electrical and other domain-specific models still require proper authoring and review.
 
 ## Packaging
 
@@ -57,5 +58,5 @@ catalog, required properties, family/file counts, ID uniqueness and ranges,
 family ownership, and drawing/3D/animation/simulation specification counts.
 It uses only the Python standard library.
 
-Structural validation is not a substitute for subject-matter review,
+Structural validation and generated starter media are not substitutes for subject-matter review,
 professional accreditation, safety review or testing the rendered media.
