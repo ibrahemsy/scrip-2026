@@ -182,6 +182,8 @@ def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = 
         "schemaVersion": "1.0.0",
         "generatedDomains": total,
         "targetDomains": TOTAL_DOMAINS,
+        "baseSpecialtyCount": len(anchors),
+        "visualizationProfileCount": len({item.get("visualizationProfileId", item["groupId"]) for item in anchors}),
         "drawingsPerDomain": DRAWINGS_PER_DOMAIN,
         "generatedDrawings": total * DRAWINGS_PER_DOMAIN,
         "shardSize": shard_size,
