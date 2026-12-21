@@ -19,6 +19,39 @@ class EducationDomainRepository(context: Context) {
 
     private val familyCache = ConcurrentHashMap<String, List<EducationDomainTrack>>()
 
+    @Volatile
+    private var expandedDomainCache: List<EducationSpecialtyDomain>? = null
+
+    /** Loads the separate 200-specialty taxonomy used by the expanded domain browser. */
+    suspend fun loadExpandedDomains(): List<EducationSpecialtyDomain> = withContext(Dispatchers.IO) {
+        expandedDomainCache ?: synchronized(this@EducationDomainRepository) {
+            expandedDomainCache ?: run {
+                val root = JSONObject(readAsset("domain-taxonomy-200.json"))
+                val items = root.getJSONArray("domains")
+                val domains = ArrayList<EducationSpecialtyDomain>(items.length())
+                for (index in 0 until items.length()) {
+                    val item = items.getJSONObject(index)
+                    domains += EducationSpecialtyDomain(
+                        id = item.requiredText("id"),
+                        titleAr = item.requiredText("titleAr"),
+                        titleEn = item.requiredText("titleEn"),
+                        groupTitleAr = item.requiredText("groupTitleAr"),
+                        groupTitleEn = item.requiredText("groupTitleEn"),
+                        subdomains = item.stringArray("subdomains"),
+                        visualizationPlan = item.stringArray("visualizationPlan"),
+                    )
+                }
+                require(domains.size == root.getInt("domainCount")) {
+                    "Expanded domain count does not match its taxonomy manifest."
+                }
+                require(domains.map { it.id }.distinct().size == domains.size) {
+                    "Expanded domain taxonomy contains duplicate IDs."
+                }
+                domains.toList().also { expandedDomainCache = it }
+            }
+        }
+    }
+
     suspend fun loadCatalog(): EducationDomainCatalog = withContext(Dispatchers.IO) {
         catalogCache ?: synchronized(this@EducationDomainRepository) {
             catalogCache ?: run {
@@ -134,6 +167,7 @@ class EducationDomainRepository(context: Context) {
             catalogCache = null
         }
         familyCache.clear()
+        expandedDomainCache = null
     }
 
     private fun readAsset(path: String): String =
@@ -189,6 +223,16 @@ class EducationDomainRepository(context: Context) {
         val TRACK_ID = Regex("^[0-9]{2}-[0-9]{3}$")
     }
 }
+
+data class EducationSpecialtyDomain(
+    val id: String,
+    val titleAr: String,
+    val titleEn: String,
+    val groupTitleAr: String,
+    val groupTitleEn: String,
+    val subdomains: List<String>,
+    val visualizationPlan: List<String>,
+)
 
 data class EducationDomainCatalog(
     val title: String,
