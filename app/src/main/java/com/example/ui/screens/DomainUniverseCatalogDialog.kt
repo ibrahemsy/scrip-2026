@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,10 @@ fun DomainUniverseCatalogDialog(
     var totalCount by remember { mutableIntStateOf(0) }
     var records by remember { mutableStateOf<List<EducationUniverseTrack>>(emptyList()) }
     var query by remember { mutableStateOf("") }
+    var selectedGroupId by remember { mutableStateOf<String?>(null) }
+    var selectedAudienceId by remember { mutableStateOf<String?>(null) }
+    var selectedContextId by remember { mutableStateOf<String?>(null) }
+    var selectedProficiencyId by remember { mutableStateOf<String?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -55,12 +60,19 @@ fun DomainUniverseCatalogDialog(
         }
     }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, selectedGroupId, selectedAudienceId, selectedContextId, selectedProficiencyId) {
         delay(250)
         loading = true
         try {
             records = withContext(Dispatchers.IO) {
-                repository.search(query, limit = 50)
+                repository.search(
+                    query = query,
+                    limit = 50,
+                    groupId = selectedGroupId,
+                    audienceId = selectedAudienceId,
+                    contextId = selectedContextId,
+                    proficiencyId = selectedProficiencyId,
+                )
             }
             if (selectedId == null || records.none { it.id == selectedId }) {
                 selectedId = records.firstOrNull()?.id
@@ -112,9 +124,50 @@ fun DomainUniverseCatalogDialog(
                     label = { Text("ابحث بالعربية أو الإنجليزية أو بمعرّف المسار") },
                     placeholder = { Text("مثال: الهندسة الكهربائية، Electrical Engineering، DOM-000001") },
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CatalogFilterMenu(
+                        label = "المجموعة",
+                        value = selectedGroupId,
+                        options = GROUP_FILTERS,
+                        onSelect = { selectedGroupId = it },
+                    )
+                    CatalogFilterMenu(
+                        label = "الجمهور",
+                        value = selectedAudienceId,
+                        options = AUDIENCE_FILTERS,
+                        onSelect = { selectedAudienceId = it },
+                    )
+                    CatalogFilterMenu(
+                        label = "السياق",
+                        value = selectedContextId,
+                        options = CONTEXT_FILTERS,
+                        onSelect = { selectedContextId = it },
+                    )
+                    CatalogFilterMenu(
+                        label = "المستوى",
+                        value = selectedProficiencyId,
+                        options = PROFICIENCY_FILTERS,
+                        onSelect = { selectedProficiencyId = it },
+                    )
+                    TextButton(
+                        onClick = {
+                            selectedGroupId = null
+                            selectedAudienceId = null
+                            selectedContextId = null
+                            selectedProficiencyId = null
+                        },
+                    ) {
+                        Text("مسح الفلاتر")
+                    }
+                }
+                Spacer(Modifier.height(5.dp))
                 Text(
-                    "${records.size} نتيجة معروضة من أصل ${"%,d".format(totalCount)} مسار؛ اكتب كلمات إضافية لتضييق البحث.",
+                    "${records.size} نتيجة معروضة من أصل ${"%,d".format(totalCount)} مسار في الصفحة الحالية؛ يمكن تضييق النتائج بالبحث والفلاتر.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -304,3 +357,100 @@ private fun UniverseTrackDetails(
         }
     }
 }
+
+
+@Composable
+private fun CatalogFilterMenu(
+    label: String,
+    value: String?,
+    options: List<Pair<String, String>>,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == value }?.second
+    Box {
+        FilterChip(
+            selected = value != null,
+            onClick = { expanded = true },
+            label = { Text(selectedLabel ?: label, maxLines = 1) },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text("الكل") },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                },
+            )
+            options.forEach { (id, title) ->
+                DropdownMenuItem(
+                    text = { Text(title) },
+                    onClick = {
+                        onSelect(id)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val GROUP_FILTERS = listOf(
+    "G01" to "الطب والعلوم الصحية",
+    "G02" to "طب الأسنان والرعاية",
+    "G03" to "العلوم الحيوية",
+    "G04" to "الكيمياء والمواد",
+    "G05" to "الفيزياء والرياضيات",
+    "G06" to "الحوسبة والبرمجة",
+    "G07" to "الذكاء والأمن الرقمي",
+    "G08" to "الهندسة الكهربائية والإلكترونية",
+    "G09" to "الهندسة الميكانيكية والصناعية",
+    "G10" to "الهندسة المدنية والبيئية",
+    "G11" to "العمارة والتصميم المكاني",
+    "G12" to "الزراعة والغذاء",
+    "G13" to "البيئة والأرض والفضاء",
+    "G14" to "الأعمال والمال",
+    "G15" to "القانون والسياسات",
+    "G16" to "التعليم واللغات",
+    "G17" to "الآداب والعلوم الإنسانية",
+    "G18" to "الفنون والإعلام",
+    "G19" to "الحرف والخدمات المهنية",
+    "G20" to "النقل والرياضة والمهارات",
+)
+
+private val AUDIENCE_FILTERS = listOf(
+    "school" to "طلاب المدارس",
+    "university" to "طلاب الجامعات",
+    "vocational" to "المتعلمون المهنيون",
+    "professional" to "الممارسون المختصون",
+    "educator" to "المعلمون والمدربون",
+)
+
+private val CONTEXT_FILTERS = listOf(
+    "fundamentals" to "المفاهيم والأساسيات",
+    "laboratory" to "التطبيقات المخبرية",
+    "fieldwork" to "التطبيقات الميدانية",
+    "design" to "التصميم والتخطيط",
+    "maintenance" to "التشغيل والصيانة",
+    "diagnostics" to "الفحص وتحليل المشكلات",
+    "safety" to "السلامة وإدارة المخاطر",
+    "quality" to "الجودة والتحقق",
+    "research" to "البحث والتطوير",
+    "management" to "الإدارة واتخاذ القرار",
+)
+
+private val PROFICIENCY_FILTERS = listOf(
+    "intro" to "تمهيدي",
+    "basic" to "أساسي",
+    "intermediate" to "متوسط",
+    "advanced" to "متقدم",
+    "specialist" to "تخصصي",
+    "practitioner" to "تطبيقي",
+    "supervisor" to "إشرافي",
+    "analyst" to "تحليلي",
+    "designer" to "تصميمي",
+    "researcher" to "بحثي",
+)
