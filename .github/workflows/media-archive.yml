@@ -8,6 +8,7 @@ on:
       - "tools/tests/test_generate_media_archive.py"
       - "assets/education-domains/**"
       - ".github/workflows/media-archive.yml"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
