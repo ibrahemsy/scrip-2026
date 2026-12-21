@@ -174,6 +174,61 @@ class EducationDomainDrawingRepository(context: Context) {
             throw IllegalArgumentException("ملف ZIP لا يحتوي shard-manifest.json؛ اختر إحدى حزم domains-####.zip.")
         }
 
+        /** Reads exactly the requested SVG files using the ZIP central directory. */
+        internal fun readDrawingsFromFile(
+            file: File,
+            domainId: String,
+            expectedShard: Int,
+        ): Map<Int, String> {
+            require(file.isFile && file.length() in 1..MAX_SHARD_ZIP_BYTES) {
+                "ملف حزمة الرسومات المؤقت غير صالح أو يتجاوز الحجم المسموح."
+            }
+            require(expectedShard == shardFor(domainId)) { "رقم الحزمة لا يطابق معرّف المسار." }
+
+            ZipFile(file).use { archive ->
+                val manifestEntry = archive.getEntry("shard-manifest.json")
+                    ?: throw IllegalArgumentException("حزمة الرسومات تفتقد shard-manifest.json.")
+                val manifest = archive.getInputStream(manifestEntry).use {
+                    JSONObject(readBoundedEntry(it, MAX_MANIFEST_BYTES).toString(Charsets.UTF_8))
+                }
+                require(manifest.optInt("shard", -1) == expectedShard) {
+                    "حزمة الرسومات لا تطابق المسار المطلوب."
+                }
+                val domainCount = manifest.optInt("domains", -1)
+                require(domainCount in 1..DOMAINS_PER_SHARD &&
+                    manifest.optInt("drawings", -1) == domainCount * DRAWING_COUNT
+                ) {
+                    "بيانات manifest لا تتطابق مع مواصفات الحزمة."
+                }
+
+                val drawings = linkedMapOf<Int, String>()
+                val entries = archive.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.isDirectory ||
+                        !entry.name.startsWith("domains/$domainId/drawings/") ||
+                        !entry.name.endsWith(".svg", ignoreCase = true)
+                    ) continue
+
+                    val fileName = entry.name.substringAfterLast("/")
+                    val variant = fileName.removeSuffix(".svg").substringAfterLast("-").toIntOrNull()
+                    if (variant == null || variant !in 1..DRAWING_COUNT) continue
+                    require(entry.size in 1..MAX_SVG_BYTES.toLong()) {
+                        "حجم ملف الرسم $variant يتجاوز الحد المسموح."
+                    }
+                    val svg = archive.getInputStream(entry).use {
+                        readBoundedEntry(it, MAX_SVG_BYTES).toString(Charsets.UTF_8)
+                    }
+                    validateSvg(svg, domainId, variant)
+                    drawings[variant] = svg
+                }
+                require(drawings.keys == (1..DRAWING_COUNT).toSet()) {
+                    "لم تكتمل رسومات المسار $domainId داخل الحزمة المحددة."
+                }
+                return drawings.toSortedMap()
+            }
+        }
+
         /** Extracts only the three SVG entries for one domain; nothing is extracted to disk. */
         internal fun readDrawingsFromZip(
             input: InputStream,
@@ -231,7 +286,11 @@ class EducationDomainDrawingRepository(context: Context) {
             require(!svg.contains("<script", ignoreCase = true) &&
                 !svg.contains("javascript:", ignoreCase = true) &&
                 !svg.contains("foreignObject", ignoreCase = true) &&
-                !svg.contains("href=", ignoreCase = true)
+                !svg.contains("href=", ignoreCase = true) &&
+                !svg.contains("url(", ignoreCase = true) &&
+                !svg.contains("<!doctype", ignoreCase = true) &&
+                !svg.contains("<!entity", ignoreCase = true) &&
+                !Regex("""\\bon[a-z]+\\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
             ) {
                 "تم رفض رسم يحتوي عناصر أو روابط نشطة غير مسموحة."
             }
