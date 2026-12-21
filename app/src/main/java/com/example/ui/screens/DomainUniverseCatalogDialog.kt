@@ -24,6 +24,7 @@ import com.example.education.EducationUniverseTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -43,12 +44,16 @@ fun DomainUniverseCatalogDialog(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf(false) }
+    var hasMore by remember { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(repository) {
         try {
             totalCount = repository.count()
-            records = repository.search("", limit = 50)
+            records = repository.search("", limit = PAGE_SIZE)
+            hasMore = records.size == PAGE_SIZE
             selectedId = records.firstOrNull()?.id
             error = null
         } catch (cancelled: CancellationException) {
@@ -67,13 +72,14 @@ fun DomainUniverseCatalogDialog(
             records = withContext(Dispatchers.IO) {
                 repository.search(
                     query = query,
-                    limit = 50,
+                    limit = PAGE_SIZE,
                     groupId = selectedGroupId,
                     audienceId = selectedAudienceId,
                     contextId = selectedContextId,
                     proficiencyId = selectedProficiencyId,
                 )
             }
+            hasMore = records.size == PAGE_SIZE
             if (selectedId == null || records.none { it.id == selectedId }) {
                 selectedId = records.firstOrNull()?.id
             }
@@ -172,6 +178,49 @@ fun DomainUniverseCatalogDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(6.dp))
+                if (hasMore) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                loadingMore = true
+                                try {
+                                    val nextPage = withContext(Dispatchers.IO) {
+                                        repository.search(
+                                            query = query,
+                                            limit = PAGE_SIZE,
+                                            groupId = selectedGroupId,
+                                            audienceId = selectedAudienceId,
+                                            contextId = selectedContextId,
+                                            proficiencyId = selectedProficiencyId,
+                                            offset = records.size,
+                                        )
+                                    }
+                                    val existingIds = records.mapTo(mutableSetOf()) { it.id }
+                                    records = records + nextPage.filterNot { it.id in existingIds }
+                                    hasMore = nextPage.size == PAGE_SIZE
+                                    error = null
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    error = failure.localizedMessage ?: "تعذر تحميل بقية النتائج."
+                                } finally {
+                                    loadingMore = false
+                                }
+                            }
+                        },
+                        enabled = !loadingMore,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (loadingMore) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("جارٍ تحميل النتائج...")
+                        } else {
+                            Text("تحميل 50 مساراً إضافياً")
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
 
                 if (loading && records.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -454,3 +503,6 @@ private val PROFICIENCY_FILTERS = listOf(
     "designer" to "تصميمي",
     "researcher" to "بحثي",
 )
+
+
+private const val PAGE_SIZE = 50
