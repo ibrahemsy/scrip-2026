@@ -1,0 +1,17 @@
+{
+  "title": "Scrip 2026 Universal Education Domains",
+  "version": "0.1.0",
+  "language": "ar",
+  "repositoryPath": "assets/education-domains/",
+  "generatedAt": "2026-12-21",
+  "status": "seed_dataset_partial",
+  "familyCount": 40,
+  "seedDomainCount": 200,
+  "targetDomainCount": 10000,
+  "completionNote": "This commit adds a curated seed catalog and schemas. It does not claim that the 10,000-domain target is complete.",
+  "files": {
+    "families": "families/*.json",
+    "schema": "schema/domain.schema.json",
+    "catalog": "catalog.json"
+  }
+}
