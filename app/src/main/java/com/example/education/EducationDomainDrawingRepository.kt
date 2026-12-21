@@ -5,7 +5,11 @@ import android.net.Uri
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 /**
@@ -62,9 +66,8 @@ class EducationDomainDrawingRepository(context: Context) {
             val expectedShard = shardNumber(domainId)
             val uri = savedShardUri(domainId)
                 ?: throw IllegalStateException("لم تُحدد حزمة الرسومات ${shardFileName(domainId)} بعد.")
-            val input = appContext.contentResolver.openInputStream(uri)
-                ?: throw IllegalArgumentException("تعذر فتح حزمة الرسومات المحفوظة. أعد اختيار الحزمة.")
-            input.use { readDrawingsFromZip(it, domainId, expectedShard) }
+            val cachedFile = ensureCachedShard(uri, expectedShard)
+            readDrawingsFromFile(cachedFile, domainId, expectedShard)
         }
 
     fun forgetShard(domainId: String) {
@@ -85,14 +88,64 @@ class EducationDomainDrawingRepository(context: Context) {
 
     private fun preferenceKey(shard: Int) = "shard_%04d_uri".format(shard)
 
+    /** Cache only the currently selected shard so ZipFile can seek directly to SVG entries. */
+    private fun ensureCachedShard(uri: Uri, expectedShard: Int): File {
+        val target = File(appContext.cacheDir, CACHE_FILE_NAME)
+        val cachedUri = preferences.getString(KEY_CACHED_URI, null)
+        val cachedShard = preferences.getInt(KEY_CACHED_SHARD, -1)
+        if (target.isFile && target.length() > 0L && cachedUri == uri.toString() && cachedShard == expectedShard) {
+            return target
+        }
+
+        val temporary = File(appContext.cacheDir, CACHE_FILE_NAME + ".tmp")
+        temporary.delete()
+        try {
+            val input = appContext.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("تعذر فتح حزمة الرسومات المحفوظة. أعد اختيار الحزمة.")
+            input.use { source ->
+                FileOutputStream(temporary).use { destination ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var totalBytes = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        totalBytes += count
+                        require(totalBytes <= MAX_SHARD_ZIP_BYTES) {
+                            "حجم حزمة الرسومات يتجاوز الحد المسموح به للتخزين المؤقت."
+                        }
+                        destination.write(buffer, 0, count)
+                    }
+                    destination.fd.sync()
+                }
+            }
+            val actualShard = FileInputStream(temporary).use { readShardNumber(it) }
+            require(actualShard == expectedShard) { "رقم حزمة الرسومات لا يطابق المسار المطلوب." }
+            require(target.delete() || !target.exists()) { "تعذر استبدال نسخة حزمة الرسومات المؤقتة." }
+            require(temporary.renameTo(target)) { "تعذر حفظ حزمة الرسومات في التخزين المؤقت." }
+            val saved = preferences.edit()
+                .putString(KEY_CACHED_URI, uri.toString())
+                .putInt(KEY_CACHED_SHARD, expectedShard)
+                .commit()
+            require(saved) { "تعذر حفظ حالة حزمة الرسومات المؤقتة." }
+            return target
+        } catch (failure: Exception) {
+            temporary.delete()
+            throw failure
+        }
+    }
+
     companion object {
         const val TOTAL_DOMAINS = 100_000
         const val DOMAINS_PER_SHARD = 1_000
         const val DRAWING_COUNT = 3
 
         private const val PREFERENCES_NAME = "education-domain-drawing-shards"
+        private const val CACHE_FILE_NAME = "education-domain-media-shard.zip"
+        private const val KEY_CACHED_URI = "cached_uri"
+        private const val KEY_CACHED_SHARD = "cached_shard"
         private const val MAX_MANIFEST_BYTES = 128 * 1024
         private const val MAX_SVG_BYTES = 2 * 1024 * 1024
+        private const val MAX_SHARD_ZIP_BYTES = 64L * 1024 * 1024
         private val DOMAIN_ID_PATTERN = Regex("^DOM-[0-9]{6}$")
 
         /** Reads and verifies the shard manifest from a ZIP stream. Closes the stream. */
