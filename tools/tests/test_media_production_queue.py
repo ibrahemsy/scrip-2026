@@ -34,11 +34,14 @@ class MediaProductionQueueTests(unittest.TestCase):
     def test_creates_distinct_tasks_for_all_four_media_types(self) -> None:
         drawing = build_task(self.family, self.track, "drawing", 0, self.track["drawingSpecs"][0])
         model = build_task(self.family, self.track, "3d-model", 0, self.track["threeDSpecs"][0])
+        second_model = build_task(self.family, self.track, "3d-model", 1, self.track["threeDSpecs"][1])
         animation = build_task(self.family, self.track, "animation", 0, self.track["animationSpecs"][0])
         simulation = build_task(self.family, self.track, "simulation", 0, self.track["simulationSpecs"][0])
 
         self.assertEqual("01-001:drawing:labeled-diagram-1", drawing["taskId"])
         self.assertTrue(model["generation"]["outputPath"].endswith(".glb"))
+        self.assertNotEqual(model["taskId"], second_model["taskId"])
+        self.assertNotEqual(model["generation"]["outputPath"], second_model["generation"]["outputPath"])
         self.assertTrue(animation["generation"]["outputPath"].endswith(".mp4"))
         self.assertTrue(simulation["generation"]["outputPath"].endswith(".json"))
         self.assertEqual(4, len({drawing["taskId"], model["taskId"], animation["taskId"], simulation["taskId"]}))
