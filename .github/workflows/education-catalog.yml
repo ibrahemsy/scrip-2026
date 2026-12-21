@@ -5,6 +5,8 @@ on:
     paths:
       - "assets/education-domains/**"
       - "tools/validate_education_domains.py"
+      - "tools/export_visual_production_queue.py"
+      - "tools/tests/**"
       - ".github/workflows/education-catalog.yml"
   pull_request:
     paths:
@@ -31,6 +33,12 @@ jobs:
 
       - name: Check validator syntax
         run: python -m py_compile tools/validate_education_domains.py
+
+      - name: Run tooling unit tests
+        run: python -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Check exporter syntax
+        run: python -m py_compile tools/export_visual_production_queue.py
 
       - name: Validate JSON, schema, identifiers and specification counts
         shell: bash
