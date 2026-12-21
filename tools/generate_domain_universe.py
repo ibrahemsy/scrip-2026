@@ -208,13 +208,27 @@ def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = 
     total = 0
     ids = set()
     index_path = output / "domain-index.jsonl"
-    with index_path.open("w", encoding="utf-8") as index:
+    catalog_path = output / "domain-catalog.jsonl"
+    with index_path.open("w", encoding="utf-8") as index, catalog_path.open("w", encoding="utf-8") as catalog:
         for domain in iter_domains(anchors):
             if limit is not None and total >= limit:
                 break
             if domain["id"] in ids:
                 raise ValueError("Duplicate domain ID")
             ids.add(domain["id"])
+            catalog_record = {
+                key: domain[key]
+                for key in (
+                    "id", "slug", "stableKey", "domainKind", "isIndependentSpecialty",
+                    "taxonomySource", "titleAr", "titleEn", "anchorId", "anchorTitleAr",
+                    "anchorTitleEn", "groupId", "groupTitleAr", "groupTitleEn",
+                    "audience", "context", "proficiency", "learningAxes",
+                    "visualizationProfileId", "visualizationExamplesAr",
+                    "specialtyScopeNoteAr", "visualizationPlan", "reviewStatus",
+                    "expertReviewRequired",
+                )
+            }
+            catalog.write(json.dumps(catalog_record, ensure_ascii=False, separators=(",", ":")) + "\n")
             shard_entries.append(domain)
             total += 1
             if len(shard_entries) >= shard_size:
@@ -235,6 +249,8 @@ def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = 
         "shardSize": shard_size,
         "shardCount": shard_number,
         "index": "domain-index.jsonl",
+        "catalog": "domain-catalog.jsonl",
+        "catalogRecords": total,
         "quality": "structured domain variants; specialist review required",
     }
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
