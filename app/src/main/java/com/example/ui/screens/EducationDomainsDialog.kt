@@ -12,6 +12,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,6 +41,7 @@ fun EducationDomainsDialog(
 ) {
     val context = LocalContext.current
     val repository = remember(context) { EducationDomainRepository(context) }
+    val scope = rememberCoroutineScope()
 
     var families by remember { mutableStateOf<List<EducationDomainFamily>>(emptyList()) }
     var selectedFamilyId by remember { mutableStateOf<String?>(null) }
@@ -46,6 +51,10 @@ fun EducationDomainsDialog(
     var catalogLoading by remember { mutableStateOf(true) }
     var tracksLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var mediaGenerating by remember { mutableStateOf(false) }
+    var mediaProgress by remember { mutableStateOf(0f) }
+    var mediaStatus by remember { mutableStateOf<String?>(null) }
+    var mediaArchivePath by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         catalogLoading = true
@@ -306,6 +315,95 @@ fun EducationDomainsDialog(
                                         ) {
                                             Text("إدراج المسار في نص الدرس")
                                         }
+                                        Button(
+                                            onClick = {
+                                                if (!mediaGenerating) {
+                                                    scope.launch {
+                                                        mediaGenerating = true
+                                                        mediaStatus = "يتم توليد وسائط المسار المحدد..."
+                                                        mediaArchivePath = null
+                                                        try {
+                                                            val target = File(context.filesDir, "generated-media/track-" + track.id + ".zip")
+                                                            val result = withContext(Dispatchers.IO) {
+                                                                EducationMediaGenerator.generateTrackArchive(track, target)
+                                                            }
+                                                            mediaArchivePath = result.archive.absolutePath
+                                                            mediaStatus = "اكتمل توليد " + result.totalFiles + " ملفاً للمسار " +
+                                                                track.id + " (8 رسومات، 3 نماذج GLB، 3 أنيميشن، 3 محاكاة)."
+                                                        } catch (error: Exception) {
+                                                            mediaStatus = "تعذر توليد وسائط المسار: " + (error.localizedMessage ?: "خطأ غير معروف")
+                                                        } finally {
+                                                            mediaGenerating = false
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            enabled = !mediaGenerating,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text("توليد وسائط هذا المسار (17 ملفاً)")
+                                        }
+                                        Button(
+                                            onClick = {
+                                                if (!mediaGenerating) {
+                                                    scope.launch {
+                                                        mediaGenerating = true
+                                                        mediaProgress = 0f
+                                                        mediaStatus = "بدأ توليد مكتبة الوسائط الكاملة..."
+                                                        mediaArchivePath = null
+                                                        try {
+                                                            val target = File(context.filesDir, "generated-media/education-media-library.zip")
+                                                            val result = EducationMediaGenerator.generateLibraryArchive(
+                                                                repository = repository,
+                                                                output = target,
+                                                            ) { completed, total, currentId ->
+                                                                mediaProgress = completed.toFloat() / total.toFloat()
+                                                                mediaStatus = "تم توليد " + completed + " من " + total +
+                                                                    " مساراً. آخر مسار: " + currentId
+                                                            }
+                                                            mediaArchivePath = result.archive.absolutePath
+                                                            mediaStatus = "اكتمل توليد المكتبة: " + result.totalFiles +
+                                                                " ملف وسائط من " + result.tracks + " مساراً."
+                                                        } catch (error: Exception) {
+                                                            mediaStatus = "تعذر إكمال المكتبة: " + (error.localizedMessage ?: "خطأ غير معروف")
+                                                        } finally {
+                                                            mediaGenerating = false
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            enabled = !mediaGenerating,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text("توليد مكتبة الوسائط كاملة (170,000 ملف)")
+                                        }
+                                        mediaStatus?.let { status ->
+                                            Text(
+                                                status,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (mediaGenerating) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        if (mediaGenerating && mediaProgress > 0f) {
+                                            Text(
+                                                "نسبة الإنجاز: " + (mediaProgress * 100).toInt() + "%",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                        mediaArchivePath?.let { archivePath ->
+                                            Text(
+                                                "مكان الحفظ داخل بيانات التطبيق:\n" + archivePath,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Text(
+                                            "المخرجات قوالب تعليمية مولّدة محلياً دون خدمة مدفوعة. النماذج والرسومات توضيحية عامة وليست رسومات علمية معتمدة؛ يلزم تدقيق المختصين قبل الاستخدام المهني.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
                                     }
                                 }
                             }
