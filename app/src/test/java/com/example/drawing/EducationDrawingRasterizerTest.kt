@@ -1,7 +1,6 @@
 package com.example.drawing
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -22,19 +21,13 @@ class EducationDrawingRasterizerTest {
         val bitmap = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
         try {
             bitmap.eraseColor(background)
-            Canvas(bitmap).apply {
-                drawRect(35f, 30f, 140f, 125f, android.graphics.Paint().apply {
-                    color = Color.BLUE
-                })
-                drawLine(160f, 45f, 285f, 140f, android.graphics.Paint().apply {
-                    color = Color.RED
-                    strokeWidth = 7f
-                })
+            for (y in 30..125) {
+                for (x in 35..140) bitmap.setPixel(x, y, Color.BLUE)
             }
+            for (step in 0..100) bitmap.setPixel(160 + step, 45 + step, Color.RED)
 
             val png = EducationDrawingRasterizer.encodeVisiblePng(bitmap, background)
             val info = EducationDrawingRasterizer.validatePng(png)
-
             assertEquals(320, info.width)
             assertEquals(180, info.height)
             assertEquals(png.size, info.byteCount)
