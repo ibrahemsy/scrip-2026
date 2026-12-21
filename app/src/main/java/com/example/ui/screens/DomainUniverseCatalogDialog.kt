@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.util.Base64
+import android.view.View
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,12 +38,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 @Composable
 fun DomainUniverseCatalogDialog(
     repository: EducationDomainUniverseRepository,
     onDismiss: () -> Unit,
     onInsertTrack: (EducationUniverseTrack) -> Unit,
+    onInsertDrawing: (EducationUniverseTrack, Int, ByteArray) -> Unit,
 ) {
     var totalCount by remember { mutableIntStateOf(0) }
     var records by remember { mutableStateOf<List<EducationUniverseTrack>>(emptyList()) }
@@ -59,6 +64,7 @@ fun DomainUniverseCatalogDialog(
     var drawingMessage by remember { mutableStateOf<String?>(null) }
     var pendingDrawingTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var drawingPreviews by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var drawingPreviewTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var selectedDrawingVariant by remember { mutableIntStateOf(1) }
     var showDrawingPreview by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
@@ -80,6 +86,7 @@ fun DomainUniverseCatalogDialog(
                 try {
                     val shard = drawingRepository.registerShard(uri, track.id)
                     drawingPreviews = drawingRepository.loadDrawings(track.id)
+                    drawingPreviewTrack = track
                     selectedDrawingVariant = 1
                     showDrawingPreview = true
                     drawingMessage = "تم ربط الحزمة $shard بملفات هذا النطاق. ستُستخدم تلقائياً للمسارات الأخرى في الحزمة نفسها."
@@ -99,6 +106,7 @@ fun DomainUniverseCatalogDialog(
         drawingRepository.forgetShard(track.id)
         drawingMessage = "تم إزالة ربط حزمة ${drawingRepository.shardFileName(track.id)}. ستحتاج إلى اختيارها مجدداً عند فتح رسومات مسار ضمن النطاق نفسه."
         drawingPreviews = emptyMap()
+        drawingPreviewTrack = null
         showDrawingPreview = false
     }
 
@@ -114,6 +122,7 @@ fun DomainUniverseCatalogDialog(
                 drawingMessage = "يجري تحميل الرسومات من الحزمة المحفوظة..."
                 try {
                     drawingPreviews = drawingRepository.loadDrawings(track.id)
+                    drawingPreviewTrack = track
                     selectedDrawingVariant = 1
                     showDrawingPreview = true
                     drawingMessage = "تم تحميل الرسومات من الحزمة المحفوظة."
@@ -394,11 +403,17 @@ fun DomainUniverseCatalogDialog(
 
     if (showDrawingPreview && drawingPreviews.isNotEmpty()) {
         SvgDrawingPreviewDialog(
-            title = records.firstOrNull { it.id == selectedId }?.titleAr ?: "رسومات المسار",
+            title = drawingPreviewTrack?.titleAr ?: "رسومات المسار",
             drawings = drawingPreviews,
             selectedVariant = selectedDrawingVariant,
             onSelectVariant = { selectedDrawingVariant = it },
-            onDismiss = { showDrawingPreview = false },
+            onInsertDrawing = { variant, pngBytes ->
+                drawingPreviewTrack?.let { track -> onInsertDrawing(track, variant, pngBytes) }
+            },
+            onDismiss = {
+                showDrawingPreview = false
+                drawingPreviewTrack = null
+            },
         )
     }
 }
@@ -647,8 +662,12 @@ private fun SvgDrawingPreviewDialog(
     drawings: Map<Int, String>,
     selectedVariant: Int,
     onSelectVariant: (Int) -> Unit,
+    onInsertDrawing: (Int, ByteArray) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val selectedSvg = drawings[selectedVariant]
+    var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
+    var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
     val labels = listOf(
         1 to "خريطة المفاهيم",
         2 to "مخطط التدفق",
@@ -696,7 +715,11 @@ private fun SvgDrawingPreviewDialog(
                         Text("ملف الرسم غير متوفر داخل الحزمة.")
                     }
                 } else {
-                    SvgDrawingWebPreview(svg, Modifier.weight(1f).fillMaxWidth())
+                    SvgDrawingWebPreview(
+                        svg = svg,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onReady = { previewWebView = it },
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -704,6 +727,34 @@ private fun SvgDrawingPreviewDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                insertError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = {
+                            try {
+                                val webView = previewWebView ?: error("لم يكتمل تحميل الرسم بعد.")
+                                val pngBytes = captureSvgPreviewAsPng(webView)
+                                onInsertDrawing(selectedVariant, pngBytes)
+                                onDismiss()
+                            } catch (failure: Exception) {
+                                insertError = failure.localizedMessage ?: "تعذر تحويل الرسم إلى صورة PNG."
+                            }
+                        },
+                        enabled = previewWebView != null && selectedSvg != null,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("إدراج الرسم المحدد في المشهد")
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text("إغلاق")
+                    }
+                }
             }
         }
     }
@@ -713,6 +764,7 @@ private fun SvgDrawingPreviewDialog(
 private fun SvgDrawingWebPreview(
     svg: String,
     modifier: Modifier = Modifier,
+    onReady: (WebView) -> Unit,
 ) {
     val encodedSvg = remember(svg) {
         Base64.encodeToString(svg.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -729,15 +781,59 @@ private fun SvgDrawingWebPreview(
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.blockNetworkLoads = true
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        view.post { onReady(view) }
+                    }
+                }
                 setBackgroundColor(AndroidColor.rgb(242, 246, 251))
+                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             }
         },
         update = { webView ->
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    view.post { onReady(view) }
+                }
+            }
             if (webView.tag != html) {
                 webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
                 webView.tag = html
             }
         },
     )
+}
+
+
+/**
+ * Captures the already-rendered, network-isolated SVG preview as a PNG.
+ * The editor's renderer consumes bitmap image files, so this bridges the
+ * SVG library format to the native scene IMAGE element.
+ */
+private fun captureSvgPreviewAsPng(webView: WebView): ByteArray {
+    check(webView.width > 0 && webView.height > 0) {
+        "لم يكتمل تجهيز مساحة معاينة الرسم."
+    }
+    val scale = minOf(
+        1f,
+        1280f / webView.width.toFloat(),
+        720f / webView.height.toFloat(),
+    )
+    val width = (webView.width * scale).toInt().coerceAtLeast(1)
+    val height = (webView.height * scale).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    try {
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(AndroidColor.rgb(242, 246, 251))
+        canvas.scale(scale, scale)
+        webView.draw(canvas)
+        return ByteArrayOutputStream().use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                "تعذر ترميز الرسم بصيغة PNG."
+            }
+            output.toByteArray()
+        }
+    } finally {
+        bitmap.recycle()
+    }
 }

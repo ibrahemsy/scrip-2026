@@ -46,6 +46,7 @@ fun EducationDomainsDialog(
     onDismiss: () -> Unit,
     onUseTrack: (EducationDomainTrack) -> Unit,
     onInsertUniverseTrack: (String) -> Unit,
+    onInsertUniverseDrawing: (String, Int, ByteArray) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { EducationDomainRepository(context) }
@@ -647,6 +648,9 @@ fun EducationDomainsDialog(
         DomainUniverseCatalogDialog(
             repository = universeRepository,
             onDismiss = { showUniverseCatalog = false },
+            onInsertDrawing = { track, variant, pngBytes ->
+                onInsertUniverseDrawing(track.titleAr, variant, pngBytes)
+            },
             onInsertTrack = { track ->
                 val lessonBrief = buildString {
                     appendLine("خطة درس تعليمية من موسوعة المسارات")

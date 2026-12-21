@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -45,12 +46,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
 
 import com.example.audio.GeminiVoicePreset
 import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
 
 private const val TAG = "StudioViewModel"
+private const val MAX_EDUCATION_DRAWING_PNG_BYTES = 12 * 1024 * 1024
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -666,6 +669,103 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         )
         mutateActiveScene(pushUndo = true) { it.copy(elements = it.elements + el) }
         _selectedElementId.value = el.id
+    }
+
+    /**
+     * Imports a rasterized education-library SVG as a normal editable scene IMAGE.
+     * The PNG is copied into app-private project media so it remains available offline.
+     */
+    fun addEducationalDrawingFromPng(pngBytes: ByteArray, drawingLabel: String) {
+        if (pngBytes.size !in 8..MAX_EDUCATION_DRAWING_PNG_BYTES) {
+            _toastMessage.value = "ملف الرسم الناتج فارغ أو يتجاوز الحجم المسموح."
+            return
+        }
+        if (_activeProject.value == null) createBlankProject()
+        val initialProject = _activeProject.value ?: return
+        if (initialProject.scenes.isEmpty()) {
+            _toastMessage.value = "أضف مشهداً إلى المشروع قبل إدراج الرسم."
+            return
+        }
+        val requestedSceneIndex = _activeSceneIndex.value.coerceIn(0, initialProject.scenes.lastIndex)
+
+        viewModelScope.launch {
+            try {
+                val localPath = withContext(Dispatchers.IO) {
+                    val imageDir = File(getApplication<Application>().filesDir, "images").apply { mkdirs() }
+                    val token = UUID.randomUUID().toString()
+                    val temporaryFile = File(imageDir, "education-$token.tmp")
+                    val imageFile = File(imageDir, "education-$token.png")
+                    try {
+                        FileOutputStream(temporaryFile).use { output ->
+                            output.write(pngBytes)
+                            output.fd.sync()
+                        }
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(temporaryFile.absolutePath, bounds)
+                        require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096) {
+                            "أبعاد صورة الرسم غير صالحة أو تتجاوز الحد المسموح."
+                        }
+                        require(bounds.outWidth.toLong() * bounds.outHeight.toLong() <= 12_000_000L) {
+                            "دقة صورة الرسم تتجاوز الحد المسموح."
+                        }
+                        require(bounds.outMimeType == "image/png") {
+                            "ملف الرسم المحوّل ليس صورة PNG صالحة."
+                        }
+                        require(temporaryFile.renameTo(imageFile)) {
+                            "تعذر حفظ صورة الرسم داخل مساحة التطبيق."
+                        }
+                        Uri.fromFile(imageFile).toString()
+                    } catch (failure: Exception) {
+                        temporaryFile.delete()
+                        imageFile.delete()
+                        throw failure
+                    }
+                }
+
+                val currentProject = _activeProject.value
+                if (currentProject?.id != initialProject.id ||
+                    currentProject.scenes.getOrNull(requestedSceneIndex) == null
+                ) {
+                    Uri.parse(localPath).path?.let { File(it).delete() }
+                    throw IllegalStateException("تغير المشروع النشط قبل إدراج الرسم. أعد المحاولة داخل المشروع المطلوب.")
+                }
+                val scene = currentProject.scenes[requestedSceneIndex]
+                val maxZ = scene.elements.maxOfOrNull { it.zIndex } ?: 0
+                val start = _currentTimeSec.value.coerceIn(
+                    0f,
+                    (scene.durationSec - 0.5f).coerceAtLeast(0f),
+                )
+                val element = CanvasElement(
+                    type = ElementType.IMAGE,
+                    x = 0.5f,
+                    y = 0.5f,
+                    scale = 0.95f,
+                    startTimeSec = start,
+                    durationSec = (scene.durationSec - start).coerceIn(0.5f, 3f),
+                    animation = ElementAnimation.ZOOM_IN,
+                    imageUri = localPath,
+                    zIndex = maxZ + 1,
+                )
+                mutateProject(pushUndo = true) { project ->
+                    if (project.id != initialProject.id ||
+                        project.scenes.getOrNull(requestedSceneIndex) == null
+                    ) return@mutateProject project
+                    val updatedScenes = project.scenes.toMutableList()
+                    updatedScenes[requestedSceneIndex] = updatedScenes[requestedSceneIndex].copy(
+                        elements = updatedScenes[requestedSceneIndex].elements + element,
+                    )
+                    project.copy(scenes = updatedScenes)
+                }
+                _activeSceneIndex.value = requestedSceneIndex
+                _selectedElementId.value = element.id
+                _toastMessage.value = "تم إدراج «$drawingLabel» كصورة قابلة للتحريك والتكبير داخل المشهد."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Failed importing education drawing", failure)
+                _toastMessage.value = failure.localizedMessage ?: "تعذر إدراج الرسم في المشهد."
+            }
+        }
     }
 
     fun addImageElementFromUri(uri: Uri) {

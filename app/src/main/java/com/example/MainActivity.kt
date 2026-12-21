@@ -359,6 +359,17 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                     showEducationDomains = false
                     vm.showToast("تم إدراج المسار من الموسوعة في نص الدرس. راجعه قبل إنشاء المشاهد.")
                 },
+                onInsertUniverseDrawing = { trackTitle, variant, pngBytes ->
+                    val drawingType = when (variant) {
+                        1 -> "خريطة المفاهيم"
+                        2 -> "مخطط التدفق"
+                        3 -> "المخطط التخصصي"
+                        else -> "رسم تعليمي"
+                    }
+                    vm.addEducationalDrawingFromPng(pngBytes, "$trackTitle — $drawingType")
+                    vm.navigateTo(AppDestination.STUDIO)
+                    showEducationDomains = false
+                },
                 onUseTrack = { track ->
                     val lessonBrief = buildString {
                         appendLine(track.titleAr)
