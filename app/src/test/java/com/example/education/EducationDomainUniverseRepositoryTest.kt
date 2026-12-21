@@ -68,6 +68,17 @@ class EducationDomainUniverseRepositoryTest {
         ).put("audience", JSONObject().put("id", "school").put("titleAr", "طلاب المدارس"))
             .put("context", JSONObject().put("id", "fundamentals").put("titleAr", "المفاهيم والأساسيات"))
             .put("proficiency", JSONObject().put("id", "basic").put("titleAr", "أساسي"))
+            .put("anchorId", "D081")
+            .put("anchorTitleAr", "الهندسة الميكانيكية")
+            .put("anchorTitleEn", "Mechanical Engineering")
+            .put("visualizationExamplesAr", org.json.JSONArray(listOf(
+                "رسومات تفكيك وتجميع الآلات",
+                "مقاطع الأجزاء والآليات الميكانيكية",
+                "دورات الطاقة والحرارة والموائع",
+                "مخططات عمليات التصنيع والإنتاج",
+                "مسارات الفحص والصيانة واتخاذ القرار",
+                "رسومات أنظمة المركبات والطائرات والتكييف",
+            )))
 
         val data = record().toString() + "\n" + second.toString() + "\n"
         assertEquals(2, repository.importCatalog(StringReader(data), expectedRecords = 2))
