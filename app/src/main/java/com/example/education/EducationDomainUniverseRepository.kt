@@ -173,6 +173,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         require(ID_PATTERN.matches(id)) { "معرّف غير صالح في السطر $lineNumber: $id" }
         val numericId = id.substringAfter("DOM-").toInt()
         require(numericId in 1..EXPECTED_RECORD_COUNT) { "معرّف خارج نطاق الموسوعة في السطر $lineNumber: $id" }
+        required("taxonomySource")
         require(record.optString("domainKind") == "composite-learning-track") {
             "السجل $id ليس مسار تعلم مركباً معروف البنية."
         }
@@ -195,18 +196,26 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         val titleAr = required("titleAr")
         val titleEn = required("titleEn")
         val anchorId = required("anchorId")
+        require(ANCHOR_ID_PATTERN.matches(anchorId) && anchorId.substringAfter("D").toInt() in 1..200) {
+            "معرّف التخصص المرجعي غير صالح في السجل $id."
+        }
         val anchorTitleAr = required("anchorTitleAr")
         val anchorTitleEn = required("anchorTitleEn")
         val groupId = required("groupId")
         val groupTitleAr = required("groupTitleAr")
         val audienceId = nestedRequired(audience, "id", id)
+        require(audienceId in AUDIENCE_IDS) { "فئة جمهور غير معروفة في السجل $id." }
         val audienceTitleAr = nestedRequired(audience, "titleAr", id)
         val contextId = nestedRequired(context, "id", id)
+        require(contextId in CONTEXT_IDS) { "سياق تعلم غير معروف في السجل $id." }
         val contextTitleAr = nestedRequired(context, "titleAr", id)
         val proficiencyId = nestedRequired(proficiency, "id", id)
+        require(proficiencyId in PROFICIENCY_IDS) { "مستوى تعلم غير معروف في السجل $id." }
         val proficiencyTitleAr = nestedRequired(proficiency, "titleAr", id)
         val profileId = required("visualizationProfileId")
-        require(profileId == groupId) { "ملف التوجيه البصري لا يطابق مجموعة السجل $id." }
+        require(profileId == groupId && PROFILE_ID_PATTERN.matches(profileId) && profileId.substringAfter("G").toInt() in 1..20) {
+            "ملف التوجيه البصري لا يطابق مجموعة السجل $id."
+        }
         val scopeNote = required("specialtyScopeNoteAr")
         for (index in 0 until examples.length()) {
             require(examples.optString(index).isNotBlank()) {
@@ -214,6 +223,10 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
             }
         }
         val examplesJson = examples.toString()
+        require(axes.length() > 0) { "السجل $id لا يحتوي محاور تعلم." }
+        for (index in 0 until axes.length()) {
+            require(axes.optString(index).isNotBlank()) { "يحتوي السجل $id على محور تعليمي فارغ." }
+        }
         val axesJson = axes.toString()
         val searchable = listOf(
             id, titleAr, titleEn, anchorId, anchorTitleAr, anchorTitleEn,
@@ -280,6 +293,17 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         private const val TABLE = "domain_catalog"
         private const val MAX_JSON_LINE_CHARS = 256_000
         private val ID_PATTERN = Regex("^DOM-[0-9]{6}$")
+        private val ANCHOR_ID_PATTERN = Regex("^D[0-9]{3}$")
+        private val PROFILE_ID_PATTERN = Regex("^G[0-9]{2}$")
+        private val AUDIENCE_IDS = setOf("school", "university", "vocational", "professional", "educator")
+        private val CONTEXT_IDS = setOf(
+            "fundamentals", "laboratory", "fieldwork", "design", "maintenance",
+            "diagnostics", "safety", "quality", "research", "management",
+        )
+        private val PROFICIENCY_IDS = setOf(
+            "intro", "basic", "intermediate", "advanced", "specialist",
+            "practitioner", "supervisor", "analyst", "designer", "researcher",
+        )
     }
 }
 
