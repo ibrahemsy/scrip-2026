@@ -22,6 +22,9 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertEqual(100000, len({item["titleAr"] for item in domains}))
         self.assertEqual(100000, len({item["stableKey"] for item in domains}))
         self.assertEqual(2, module.DRAWINGS_PER_DOMAIN)
+        self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
+        self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
+        self.assertTrue(all(item["taxonomySource"].endswith("domain-taxonomy-200.json") for item in domains))
 
     def test_small_generation_creates_sharded_metadata_and_two_svgs(self):
         with tempfile.TemporaryDirectory() as folder:
