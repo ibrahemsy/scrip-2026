@@ -75,7 +75,8 @@ object EducationMediaArchiveImporter {
                 "The import destination is not writable."
             }
 
-            staging = createStagingDirectory(destinationRoot)
+            val stagingDirectory = createStagingDirectory(destinationRoot)
+            staging = stagingDirectory
             val seenPaths = HashSet<String>()
             val trackIds = HashSet<String>()
             var archiveEntries = 0
@@ -102,8 +103,8 @@ object EducationMediaArchiveImporter {
                         "The archive contains a duplicate path: $safePath"
                     }
 
-                    val target = File(staging, safePath.replace('/', File.separatorChar))
-                    require(isInsideDirectory(target, staging)) {
+                    val target = File(stagingDirectory, safePath.replace('/', File.separatorChar))
+                    require(isInsideDirectory(target, stagingDirectory)) {
                         "The archive contains a path outside its destination."
                     }
 
@@ -255,9 +256,9 @@ object EducationMediaArchiveImporter {
                 }
             }
 
-            verifyAssetIndex(staging, manifest)
+            verifyAssetIndex(stagingDirectory, manifest)
             val finalDirectory = createFinalDirectory(destinationRoot)
-            require(staging.renameTo(finalDirectory)) {
+            require(stagingDirectory.renameTo(finalDirectory)) {
                 "The archive passed validation, but the final import folder could not be created."
             }
             staging = null

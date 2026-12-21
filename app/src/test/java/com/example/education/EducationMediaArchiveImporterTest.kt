@@ -182,8 +182,7 @@ class EducationMediaArchiveImporterTest {
         header.putInt(0x4E4F534A)
         bytes[20] = '{'.code.toByte()
         bytes[21] = '}'.code.toByte()
-        bytes[22] = 0x20
-        bytes[23] = 0x20
+        for (index in 22 until 28) bytes[index] = 0x20
         return bytes
     }
 
