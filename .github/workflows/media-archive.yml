@@ -1,0 +1,73 @@
+name: Generate complete education media archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/generate_media_archive.py"
+      - "tools/tests/test_generate_media_archive.py"
+      - "assets/education-domains/**"
+      - ".github/workflows/media-archive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate and verify 170,000 media files
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate source catalog
+        run: python tools/validate_education_domains.py
+
+      - name: Test media archive generator
+        run: python -m unittest tools.tests.test_generate_media_archive -v
+
+      - name: Generate complete media archive
+        run: python tools/generate_media_archive.py --output build/education-media-library.zip
+
+      - name: Verify ZIP integrity and exact full-catalog counts
+        shell: bash
+        run: |
+          python tools/generate_media_archive.py --output build/education-media-library.zip --verify
+          python - <<'PY'
+          import json
+          import zipfile
+          path = "build/education-media-library.zip"
+          with zipfile.ZipFile(path) as archive:
+              manifest = json.loads(archive.read("manifest.json"))
+              assert manifest["tracks"] == 10000, manifest
+              assert manifest["mediaFiles"] == {
+                  "animations": 30000,
+                  "drawings": 80000,
+                  "models3d": 30000,
+                  "simulations": 30000,
+              }, manifest
+              assert manifest["totalMediaFiles"] == 170000, manifest
+              assert len(archive.namelist()) == 170001
+          print("Verified: 10,000 tracks and 170,000 media files.")
+          PY
+
+      - name: Write SHA-256 checksum
+        run: sha256sum build/education-media-library.zip > build/education-media-library.zip.sha256
+
+      - name: Upload complete media archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrip-2026-complete-education-media-library
+          path: |
+            build/education-media-library.zip
+            build/education-media-library.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
