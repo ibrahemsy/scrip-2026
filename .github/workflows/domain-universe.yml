@@ -1,4 +1,5 @@
 name: Generate 100k educational domain universe (verified shards)
+run-name: Generate 100k domains and 200k SVG drawings — ${{ github.sha }}
 
 on:
   push:
@@ -12,6 +13,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: domain-universe-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   generate:
