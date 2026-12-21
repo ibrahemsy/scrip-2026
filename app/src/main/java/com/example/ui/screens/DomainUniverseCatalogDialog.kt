@@ -128,89 +128,57 @@ fun DomainUniverseCatalogDialog(
                         Text("لا توجد نتائج مطابقة.")
                     }
                 } else {
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LazyColumn(
-                            modifier = Modifier.weight(0.95f).fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            items(records, key = { it.id }) { item ->
-                                val active = item.id == selectedId
-                                Card(
-                                    onClick = { selectedId = item.id; copied = false },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                    ),
-                                ) {
-                                    Column(Modifier.padding(9.dp)) {
-                                        Text(item.titleAr, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                            maxLines = 2)
-                                        Text(
-                                            item.id + " • " + item.groupTitleAr,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Divider(
-                            modifier = Modifier.fillMaxHeight().width(1.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                        Column(
-                            Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (selected == null) {
-                                Text("اختر مساراً لعرض التفاصيل.")
-                            } else {
-                                Text(selected.titleAr, style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold)
-                                Text(selected.titleEn, style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(selected.id + " • " + selected.anchorId, style = MaterialTheme.typography.labelSmall)
-                                Text("التخصص المرجعي: " + selected.anchorTitleAr, fontWeight = FontWeight.SemiBold)
-                                Text("المجموعة: " + selected.groupTitleAr, style = MaterialTheme.typography.bodySmall)
-                                Text("الجمهور: " + selected.audienceTitleAr, style = MaterialTheme.typography.bodySmall)
-                                Text("السياق: " + selected.contextTitleAr, style = MaterialTheme.typography.bodySmall)
-                                Text("المستوى: " + selected.proficiencyTitleAr, style = MaterialTheme.typography.bodySmall)
-                                Text("المحاور التعليمية", fontWeight = FontWeight.Bold)
-                                selected.learningAxes.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
-                                Text("أمثلة الرسومات المقترحة", fontWeight = FontWeight.Bold)
-                                selected.visualizationExamplesAr.forEach {
-                                    Text("• " + it, style = MaterialTheme.typography.bodySmall)
-                                }
-                                Text(selected.specialtyScopeNoteAr, color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall)
-                                Button(
-                                    onClick = {
-                                        val card = buildString {
-                                            appendLine("بطاقة مسار تعليمي مركب")
-                                            appendLine("العنوان: ${selected.titleAr}")
-                                            appendLine("English: ${selected.titleEn}")
-                                            appendLine("المعرّف: ${selected.id}")
-                                            appendLine("التخصص المرجعي: ${selected.anchorTitleAr} (${selected.anchorId})")
-                                            appendLine("المجموعة: ${selected.groupTitleAr} (${selected.groupId})")
-                                            appendLine("الجمهور: ${selected.audienceTitleAr} (${selected.audienceId})")
-                                            appendLine("السياق: ${selected.contextTitleAr} (${selected.contextId})")
-                                            appendLine("المستوى: ${selected.proficiencyTitleAr} (${selected.proficiencyId})")
-                                            appendLine("المحاور:")
-                                            selected.learningAxes.forEach { appendLine("- $it") }
-                                            appendLine("أنواع الرسومات المقترحة:")
-                                            selected.visualizationExamplesAr.forEach { appendLine("- $it") }
-                                            appendLine("ملف التوجيه البصري: ${selected.visualizationProfileId}")
-                                            appendLine("تنبيه: هذا مسار تعلم مركب وليس تخصصاً مستقلاً؛ وأمثلة الرسومات خطط إنتاج تحتاج إلى تنفيذ ومراجعة مختصين.")
-                                            appendLine(selected.specialtyScopeNoteAr)
-                                        }
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        val compact = maxWidth < 600.dp
+                        if (compact) {
+                            Column(
+                                Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                UniverseTrackList(
+                                    records = records,
+                                    selectedId = selectedId,
+                                    onSelect = { selectedId = it; copied = false },
+                                    modifier = Modifier.weight(0.9f).fillMaxWidth(),
+                                )
+                                Divider(
+                                    modifier = Modifier.fillMaxWidth().height(1.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                                UniverseTrackDetails(
+                                    selected = selected,
+                                    copied = copied,
+                                    onCopy = { card ->
                                         clipboard.setText(AnnotatedString(card))
                                         copied = true
                                     },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(if (copied) "تم نسخ بطاقة المسار" else "نسخ بطاقة المسار لإعداد الدرس")
-                                }
+                                    modifier = Modifier.weight(1.1f).fillMaxWidth(),
+                                )
+                            }
+                        } else {
+                            Row(
+                                Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                UniverseTrackList(
+                                    records = records,
+                                    selectedId = selectedId,
+                                    onSelect = { selectedId = it; copied = false },
+                                    modifier = Modifier.weight(0.95f).fillMaxHeight(),
+                                )
+                                Divider(
+                                    modifier = Modifier.fillMaxHeight().width(1.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                                UniverseTrackDetails(
+                                    selected = selected,
+                                    copied = copied,
+                                    onCopy = { card ->
+                                        clipboard.setText(AnnotatedString(card))
+                                        copied = true
+                                    },
+                                    modifier = Modifier.weight(1.15f).fillMaxHeight(),
+                                )
                             }
                         }
                     }
@@ -218,6 +186,110 @@ fun DomainUniverseCatalogDialog(
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun UniverseTrackList(
+    records: List<EducationUniverseTrack>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        items(records, key = { it.id }) { item ->
+            val active = item.id == selectedId
+            Card(
+                onClick = { onSelect(item.id) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            ) {
+                Column(Modifier.padding(9.dp)) {
+                    Text(
+                        item.titleAr,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 2,
+                    )
+                    Text(
+                        item.id + " • " + item.groupTitleAr,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UniverseTrackDetails(
+    selected: EducationUniverseTrack?,
+    copied: Boolean,
+    onCopy: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (selected == null) {
+            Text("اختر مساراً لعرض التفاصيل.")
+        } else {
+            Text(selected.titleAr, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold)
+            Text(selected.titleEn, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(selected.id + " • " + selected.anchorId, style = MaterialTheme.typography.labelSmall)
+            Text("التخصص المرجعي: " + selected.anchorTitleAr, fontWeight = FontWeight.SemiBold)
+            Text("المجموعة: " + selected.groupTitleAr, style = MaterialTheme.typography.bodySmall)
+            Text("الجمهور: " + selected.audienceTitleAr, style = MaterialTheme.typography.bodySmall)
+            Text("السياق: " + selected.contextTitleAr, style = MaterialTheme.typography.bodySmall)
+            Text("المستوى: " + selected.proficiencyTitleAr, style = MaterialTheme.typography.bodySmall)
+            Text("المحاور التعليمية", fontWeight = FontWeight.Bold)
+            selected.learningAxes.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+            Text("أمثلة الرسومات المقترحة", fontWeight = FontWeight.Bold)
+            selected.visualizationExamplesAr.forEach {
+                Text("• " + it, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                selected.specialtyScopeNoteAr,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(
+                onClick = {
+                    val card = buildString {
+                        appendLine("بطاقة مسار تعليمي مركب")
+                        appendLine("العنوان: ${selected.titleAr}")
+                        appendLine("English: ${selected.titleEn}")
+                        appendLine("المعرّف: ${selected.id}")
+                        appendLine("التخصص المرجعي: ${selected.anchorTitleAr} (${selected.anchorId})")
+                        appendLine("المجموعة: ${selected.groupTitleAr} (${selected.groupId})")
+                        appendLine("الجمهور: ${selected.audienceTitleAr} (${selected.audienceId})")
+                        appendLine("السياق: ${selected.contextTitleAr} (${selected.contextId})")
+                        appendLine("المستوى: ${selected.proficiencyTitleAr} (${selected.proficiencyId})")
+                        appendLine("المحاور:")
+                        selected.learningAxes.forEach { appendLine("- $it") }
+                        appendLine("أنواع الرسومات المقترحة:")
+                        selected.visualizationExamplesAr.forEach { appendLine("- $it") }
+                        appendLine("ملف التوجيه البصري: ${selected.visualizationProfileId}")
+                        appendLine("تنبيه: هذا مسار تعلم مركب وليس تخصصاً مستقلاً؛ وأمثلة الرسومات خطط إنتاج تحتاج إلى تنفيذ ومراجعة مختصين.")
+                        appendLine(selected.specialtyScopeNoteAr)
+                    }
+                    onCopy(card)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (copied) "تم نسخ بطاقة المسار" else "نسخ بطاقة المسار لإعداد الدرس")
             }
         }
     }
