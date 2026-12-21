@@ -293,7 +293,7 @@ object EducationMediaArchiveImporter {
         }
         require(segments.all { segment ->
             segment.isNotBlank() && segment != "." && segment != ".." &&
-                !segment.startsWith(".") && segment.none { it.isISOControl() }
+                !segment.startsWith(".") && segment.none { Character.isISOControl(it) }
         }) {
             "The archive contains an unsafe path segment."
         }
@@ -317,9 +317,9 @@ object EducationMediaArchiveImporter {
         repeat(100) { attempt ->
             val suffix = if (attempt == 0) "" else "-$attempt"
             val folder = File(root, "imported-${System.currentTimeMillis()}$suffix")
-            if (folder.mkdir()) return folder
+            if (!folder.exists()) return folder
         }
-        throw IOException("Cannot create a unique imported-library folder.")
+        throw IOException("Cannot choose a unique imported-library folder.")
     }
 
     private fun validateGlbHeader(path: String, header: ByteArray, headerBytes: Int, actualSize: Long) {
