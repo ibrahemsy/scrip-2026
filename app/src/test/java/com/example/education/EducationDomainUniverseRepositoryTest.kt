@@ -68,6 +68,7 @@ class EducationDomainUniverseRepositoryTest {
         ).put("audience", JSONObject().put("id", "school").put("titleAr", "طلاب المدارس"))
             .put("context", JSONObject().put("id", "fundamentals").put("titleAr", "المفاهيم والأساسيات"))
             .put("proficiency", JSONObject().put("id", "basic").put("titleAr", "أساسي"))
+            .put("groupTitleAr", "الهندسة الميكانيكية والصناعية")
             .put("anchorId", "D081")
             .put("anchorTitleAr", "الهندسة الميكانيكية")
             .put("anchorTitleEn", "Mechanical Engineering")
