@@ -182,8 +182,10 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         contextId: String? = null,
         proficiencyId: String? = null,
         profileId: String? = null,
+        offset: Int = 0,
     ): List<EducationUniverseTrack> = withContext(Dispatchers.IO) {
             require(limit in 1..200) { "Search limit must be between 1 and 200." }
+            require(offset >= 0) { "Search offset cannot be negative." }
             val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
             val conditions = mutableListOf<String>()
             val args = mutableListOf<String>()
@@ -199,6 +201,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
             val selection = if (conditions.isEmpty()) "" else
                 " WHERE " + conditions.joinToString(" AND ")
             args += limit.toString()
+            args += offset.toString()
             readableDatabase.rawQuery(
                 """
                 SELECT id, title_ar, title_en, anchor_id, anchor_title_ar,
@@ -208,7 +211,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
                 FROM $TABLE
                 $selection
                 ORDER BY title_ar COLLATE NOCASE
-                LIMIT ?
+                LIMIT ? OFFSET ?
                 """.trimIndent(),
                 args.toTypedArray(),
             ).use { cursor ->
