@@ -53,16 +53,32 @@ class DomainUniverseTests(unittest.TestCase):
                     metadata = [name for name in names if name.endswith("domain.json")]
                     self.assertEqual(len(metadata) * 3, len(svg))
                     self.assertEqual(1, len([name for name in names if name.endswith("shard-manifest.json")]))
-                    board_count = 0
+                    schematic_count = 0
                     for name in svg:
                         payload = archive.read(name).decode("utf-8")
                         self.assertIn("<svg", payload)
                         self.assertIn("يلزم تدقيق خبير المجال", payload)
                         self.assertIn("visualizationProfileId", payload)
-                        if "specialty-profile-board" in payload:
-                            board_count += 1
-                            self.assertIn("ستة أنواع من الرسومات المقترحة", payload)
-                    self.assertEqual(len(metadata), board_count)
+                        if "specialty-profile-schematic" in payload:
+                            schematic_count += 1
+                            self.assertIn("مخطط بصري أولي", payload)
+                            self.assertIn("لا يُستخدم للتنفيذ أو التشخيص", payload)
+                    self.assertEqual(len(metadata), schematic_count)
+
+    def test_twenty_profiles_produce_distinct_specialty_schematics(self):
+        outputs = []
+        for number in range(1, 21):
+            sample = {
+                "visualizationProfileId": f"G{number:02d}",
+                "anchorTitleAr": f"تخصص تجريبي {number}",
+                "context": {"titleAr": "تطبيق تعليمي"},
+            }
+            schematic = module.specialty_schematic(sample, "#315f9b")
+            self.assertTrue(schematic)
+            joined = "".join(schematic)
+            self.assertIn("<", joined)
+            outputs.append(joined)
+        self.assertEqual(20, len(set(outputs)))
 
 
 if __name__ == "__main__":
