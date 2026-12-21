@@ -5,6 +5,7 @@ on:
     paths:
       - "assets/education-domains/**"
       - "tools/validate_education_domains.py"
+      - "tools/search_domain_catalog.py"
       - "tools/export_visual_production_queue.py"
       - "tools/tests/**"
       - ".github/workflows/education-catalog.yml"
@@ -14,6 +15,7 @@ on:
       - "tools/validate_education_domains.py"
       - "tools/export_visual_production_queue.py"
       - "tools/export_media_production_queue.py"
+      - "tools/search_domain_catalog.py"
       - "tools/tests/**"
       - ".github/workflows/education-catalog.yml"
   workflow_dispatch:
@@ -39,6 +41,9 @@ jobs:
 
       - name: Run tooling unit tests
         run: python -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Check domain catalog search syntax
+        run: python -m py_compile tools/search_domain_catalog.py
 
       - name: Check drawing exporter syntax
         run: python -m py_compile tools/export_visual_production_queue.py
