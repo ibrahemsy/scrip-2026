@@ -133,3 +133,15 @@ python tools/export_media_production_queue.py
 ## فهرس مكتبة المجالات التعليمية
 
 تم إضافة [الفهرس العربي للعائلات التعليمية الأربعين وملفات بياناتها](docs/EDUCATION_CATALOG_INDEX_AR.md)، مع أعداد المسارات ومسارات الملفات الفعلية داخل المستودع.
+
+
+## إنتاج الأرشيف الكامل للوسائط
+
+يحتوي المستودع على أداة توليد فعلية تنشئ ملفات SVG وGLB وHTML للأنيميشن والمحاكاة من المسارات التعليمية:
+
+```bash
+python tools/generate_media_archive.py --output build/education-media-library.zip
+python tools/generate_media_archive.py --output build/education-media-library.zip --verify
+```
+
+لتوليد الأرشيف الكامل على GitHub، راجع سير العمل [Generate complete education media archive](.github/workflows/media-archive.yml). ينشر سير العمل الأرشيف كـ GitHub Actions artifact باسم `scrip-2026-complete-education-media-library` بعد تحقق الأعداد (10,000 مسار و170,000 ملف وسائط) وسلامة ZIP. الملفات قوالب تعليمية أولية وليست وسائط علمية معتمدة.
