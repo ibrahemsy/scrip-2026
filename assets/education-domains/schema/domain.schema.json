@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scrip Education Domain",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "familyId",
+    "levelBands",
+    "learningObjectives",
+    "visualAssets",
+    "threeDAssets",
+    "animationPlans",
+    "simulationScenarios",
+    "assessmentBlueprint"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "familyId": {
+      "type": "string"
+    },
+    "levelBands": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ]
+      }
+    },
+    "learningObjectives": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "visualAssets": {
+      "type": "array"
+    },
+    "threeDAssets": {
+      "type": "array"
+    },
+    "animationPlans": {
+      "type": "array"
+    },
+    "simulationScenarios": {
+      "type": "array"
+    },
+    "assessmentBlueprint": {
+      "type": "object"
+    },
+    "safetyReviewRequired": {
+      "type": "boolean"
+    }
+  }
+}
