@@ -142,7 +142,9 @@ def svg_diagram(domain, variant):
         subtitle = "تسلسل تعلم وتطبيق المجال"
     meta = html.escape(json.dumps({
         "domainId": domain["id"], "stableKey": stable, "drawingType": kind,
-        "anchorId": domain["anchorId"], "reviewStatus": "illustrative-needs-expert-review"
+        "anchorId": domain["anchorId"], "visualizationProfileId": domain["visualizationProfileId"],
+        "visualizationExamplesAr": domain["visualizationExamplesAr"],
+        "reviewStatus": "illustrative-needs-expert-review"
     }, ensure_ascii=False))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
@@ -204,8 +206,9 @@ def write_shard(output, number, domains, index):
                 archive.writestr(drawing_path, svg)
                 index.write(json.dumps({
                     "domainId": domain["id"], "titleAr": domain["titleAr"],
-                    "anchorId": domain["anchorId"], "type": "svg",
-                    "variant": variant, "path": drawing_path,
+                    "anchorId": domain["anchorId"],
+                    "visualizationProfileId": domain["visualizationProfileId"],
+                    "type": "svg", "variant": variant, "path": drawing_path,
                     "sha256": hashlib.sha256(svg).hexdigest(),
                 }, ensure_ascii=False) + "\n")
         archive.writestr("shard-manifest.json", json.dumps({
