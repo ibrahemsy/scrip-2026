@@ -65,5 +65,6 @@ class EducationMediaGeneratorTest {
             assertTrue(manifest.contains("\"totalMediaFiles\": 17"))
         }
         archive.delete()
+        Unit
     }
 }
