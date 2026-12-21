@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.education.EducationDomainFamily
 import com.example.education.EducationDomainRepository
+import com.example.education.EducationMediaGenerator
 import com.example.education.EducationDomainTrack
 import kotlinx.coroutines.CancellationException
 
