@@ -493,6 +493,7 @@ private fun AudioClipBar(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .padding(horizontal = 18.dp)
                 .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
                     var draggedPx = 0f

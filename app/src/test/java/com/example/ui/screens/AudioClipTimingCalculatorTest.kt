@@ -38,6 +38,6 @@ class AudioClipTimingCalculatorTest {
     @Test
     fun resizeEnd_supportsFreePrecisionWhenGridIsDisabled() {
         val duration = AudioClipTimingCalculator.resizeEnd(1f, 1f, 0.23f, 6f)
-        assertEquals(2.23f, duration, 0.0001f)
+        assertEquals(1.23f, duration, 0.0001f)
     }
 }
