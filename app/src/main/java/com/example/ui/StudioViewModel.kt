@@ -1092,10 +1092,20 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             0f,
             (scene.durationSec - minimumDuration).coerceAtLeast(0f),
         )
-        val maxDuration = (scene.durationSec - safeStart).coerceAtLeast(minimumDuration)
+        val sourceDuration = updated.sourceDurationSec.coerceAtLeast(minimumDuration)
+        val sourceStart = updated.sourceStartSec.coerceIn(
+            0f,
+            (sourceDuration - minimumDuration).coerceAtLeast(0f),
+        )
+        val maxDuration = minOf(
+            (scene.durationSec - safeStart).coerceAtLeast(minimumDuration),
+            (sourceDuration - sourceStart).coerceAtLeast(minimumDuration),
+        )
         val safeClip = updated.copy(
             startTimeSec = safeStart,
             durationSec = updated.durationSec.coerceIn(minimumDuration, maxDuration),
+            sourceStartSec = sourceStart,
+            sourceDurationSec = sourceDuration,
             volume = updated.volume.coerceIn(0f, 1f),
         )
         if (scene.audioClips.none { it.id == safeClip.id }) return
@@ -1140,7 +1150,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun previewAudioClip(clip: AudioClip) {
-        audio.playVoiceFile(clip.filePath, clip.volume)
+        audio.playVoiceFile(clip.filePath, clip.volume, clip.sourceStartSec)
     }
 
     // --- Playback ---
@@ -1175,7 +1185,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     lastVoicedScene = idx
                     val voiceClip = scene.audioClips.firstOrNull { it.kind == AudioKind.VOICEOVER && !it.isMuted && it.filePath.isNotBlank() }
                     if (voiceClip != null) {
-                        audio.playVoiceFile(voiceClip.filePath, voiceClip.volume)
+                        audio.playVoiceFile(voiceClip.filePath, voiceClip.volume, voiceClip.sourceStartSec)
                     } else if (proj.enableVoice && scene.narration.isNotBlank()) {
                         audio.speak(scene.narration, proj.language)
                     }

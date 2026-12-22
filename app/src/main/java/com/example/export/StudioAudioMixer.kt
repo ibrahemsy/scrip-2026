@@ -145,7 +145,11 @@ object PcmAudioProcessor {
             } else {
                 clip.samples.size
             }
-            val len = min(maxLen, totalSamples - startIdx)
+            val sourceStartIdx = (clip.sourceStartSec.coerceAtLeast(0f) * sampleRateHz)
+                .roundToInt().coerceIn(0, clip.samples.size)
+            val availableSourceSamples = clip.samples.size - sourceStartIdx
+            val boundedMaxLen = min(maxLen, availableSourceSamples)
+            val len = min(boundedMaxLen, totalSamples - startIdx)
             val activeFade = min(fadeSamples, len / 4)
             for (i in 0 until len) {
                 var gain = clip.volume
@@ -153,7 +157,7 @@ object PcmAudioProcessor {
                     if (i < activeFade) gain *= i.toFloat() / activeFade
                     else if (i >= len - activeFade) gain *= (len - 1 - i).toFloat() / activeFade
                 }
-                voiceBus[startIdx + i] += clip.samples[i] * gain
+                voiceBus[startIdx + i] += clip.samples[sourceStartIdx + i] * gain
             }
         }
 
@@ -212,6 +216,7 @@ object PcmAudioProcessor {
         val samples: FloatArray,
         val volume: Float,
         val maxDurationSec: Float? = null,
+        val sourceStartSec: Float = 0f,
     )
 }
 
@@ -247,6 +252,7 @@ object StudioAudioMixer {
                         samples = decoded,
                         volume = clip.volume.coerceIn(0f, 1f),
                         maxDurationSec = clip.durationSec.coerceAtLeast(0.5f),
+                        sourceStartSec = clip.sourceStartSec.coerceAtLeast(0f),
                     )
                 )
             }
@@ -274,12 +280,28 @@ object StudioAudioMixer {
      * Reads normalized waveform peaks from a local audio file for timeline preview.
      * Supports WAV immediately without spinning up MediaCodec.
      */
-    fun readWaveformPeaks(filePath: String, bucketCount: Int = 36): List<Float> {
+    fun readWaveformPeaks(
+        filePath: String,
+        bucketCount: Int = 36,
+        sourceStartSec: Float = 0f,
+        durationSec: Float? = null,
+    ): List<Float> {
         return try {
             val file = File(filePath)
             if (!file.exists() || file.length() > 15_000_000L) return emptyList()
             val wav = PcmAudioProcessor.parseWavPcm16(file.readBytes()) ?: return emptyList()
-            PcmAudioProcessor.computeWaveformPeaks(wav.samples, bucketCount)
+            val channels = wav.channels.coerceAtLeast(1)
+            val totalFrames = wav.samples.size / channels
+            val startFrame = (sourceStartSec.coerceAtLeast(0f) * wav.sampleRateHz)
+                .roundToInt().coerceIn(0, totalFrames)
+            val endFrame = durationSec?.let {
+                (startFrame + (it.coerceAtLeast(0f) * wav.sampleRateHz).roundToInt())
+                    .coerceIn(startFrame, totalFrames)
+            } ?: totalFrames
+            val startSample = startFrame * channels
+            val endSample = endFrame * channels
+            if (endSample <= startSample) return emptyList()
+            PcmAudioProcessor.computeWaveformPeaks(wav.samples.copyOfRange(startSample, endSample), bucketCount)
         } catch (_: Exception) {
             emptyList()
         }

@@ -361,7 +361,7 @@ fun AudioStudioSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(clip.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                                     Text(
-                                        "البداية ${String.format("%.1f", clip.startTimeSec)}ث • المدة ${String.format("%.1f", clip.durationSec)}ث",
+                                        "البداية ${String.format("%.1f", clip.startTimeSec)}ث • المدة ${String.format("%.1f", clip.durationSec)}ث • المصدر ${String.format("%.1f", clip.sourceStartSec)}ث",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

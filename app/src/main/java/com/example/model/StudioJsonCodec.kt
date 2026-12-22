@@ -220,6 +220,8 @@ object StudioJsonCodec {
                     put("durationSec", c.durationSec.toDouble())
                     put("volume", c.volume.toDouble())
                     put("isMuted", c.isMuted)
+                    put("sourceStartSec", c.sourceStartSec.toDouble())
+                    put("sourceDurationSec", c.sourceDurationSec.toDouble())
                 }
             )
         }
@@ -229,15 +231,22 @@ object StudioJsonCodec {
     private fun decodeAudioClips(arr: JSONArray): List<AudioClip> {
         return (0 until arr.length()).mapNotNull { i ->
             val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+            val storedDuration = obj.optDouble("durationSec", 4.0).toFloat().coerceAtLeast(0.5f)
+            val sourceDuration = obj.optDouble("sourceDurationSec", storedDuration.toDouble())
+                .toFloat().coerceAtLeast(storedDuration)
+            val sourceStart = obj.optDouble("sourceStartSec", 0.0).toFloat()
+                .coerceIn(0f, (sourceDuration - 0.5f).coerceAtLeast(0f))
             AudioClip(
                 id = obj.optString("id", UUID.randomUUID().toString()),
                 label = obj.optString("label", "تسجيل صوتي"),
                 kind = AudioKind.fromId(obj.optString("kind", "voiceover")),
                 filePath = obj.optString("filePath", ""),
                 startTimeSec = obj.optDouble("startTimeSec", 0.0).toFloat().coerceAtLeast(0f),
-                durationSec = obj.optDouble("durationSec", 4.0).toFloat().coerceAtLeast(0.5f),
+                durationSec = storedDuration.coerceAtMost((sourceDuration - sourceStart).coerceAtLeast(0.5f)),
                 volume = obj.optDouble("volume", 1.0).toFloat().coerceIn(0f, 1f),
                 isMuted = obj.optBoolean("isMuted", false),
+                sourceStartSec = sourceStart,
+                sourceDurationSec = sourceDuration,
             )
         }
     }

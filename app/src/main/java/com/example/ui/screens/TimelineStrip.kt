@@ -451,9 +451,19 @@ private fun AudioClipBar(
     onSelect: () -> Unit,
     onUpdateClip: (AudioClip) -> Unit,
 ) {
-    val peaks by produceState(initialValue = emptyList(), key1 = clip.filePath) {
+    val peaks by produceState(
+        initialValue = emptyList(),
+        key1 = clip.filePath,
+        key2 = clip.sourceStartSec,
+        key3 = clip.durationSec,
+    ) {
         value = withContext(Dispatchers.IO) {
-            StudioAudioMixer.readWaveformPeaks(clip.filePath, bucketCount = 32)
+            StudioAudioMixer.readWaveformPeaks(
+                clip.filePath,
+                bucketCount = 32,
+                sourceStartSec = clip.sourceStartSec,
+                durationSec = clip.durationSec,
+            )
         }
     }
     var previewClip by remember(clip.id) { mutableStateOf<AudioClip?>(null) }
@@ -530,6 +540,55 @@ private fun AudioClipBar(
         if (selected) {
             Box(
                 modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(16.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(topStart = 7.dp, bottomStart = 7.dp))
+                    .testTag("timeline_audio_trim_start")
+                    .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, clip.sourceStartSec, clip.sourceDurationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
+                        var draggedPx = 0f
+                        var latest = clip
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                draggedPx = 0f
+                                latest = clip
+                                onSelect()
+                                previewClip = clip
+                            },
+                            onDragEnd = {
+                                if (latest != clip) onUpdateClip(latest)
+                                previewClip = null
+                            },
+                            onDragCancel = { previewClip = null },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            draggedPx += dragAmount
+                            val timing = AudioClipTimingCalculator.trimStart(
+                                startTimeSec = clip.startTimeSec,
+                                durationSec = clip.durationSec,
+                                sourceStartSec = clip.sourceStartSec,
+                                sourceDurationSec = clip.sourceDurationSec,
+                                deltaSec = draggedPx / pxPerSecReal.coerceAtLeast(1f),
+                                sceneDurationSec = totalDurationSec,
+                                snapIntervalSec = snapIntervalSec,
+                            )
+                            latest = clip.copy(
+                                startTimeSec = timing.startTimeSec,
+                                durationSec = timing.durationSec,
+                                sourceStartSec = timing.sourceStartSec,
+                            )
+                            previewClip = latest
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.width(7.dp).fillMaxHeight().padding(vertical = 7.dp)) {
+                    drawLine(Color.White, Offset(size.width * 0.35f, 0f), Offset(size.width * 0.35f, size.height), strokeWidth = 1.5f)
+                    drawLine(Color.White, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.7f, size.height), strokeWidth = 1.5f)
+                }
+            }
+            Box(
+                modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .width(16.dp)
                     .fillMaxHeight()
@@ -556,6 +615,8 @@ private fun AudioClipBar(
                             val duration = AudioClipTimingCalculator.resizeEnd(
                                 startTimeSec = clip.startTimeSec,
                                 durationSec = clip.durationSec,
+                                sourceStartSec = clip.sourceStartSec,
+                                sourceDurationSec = clip.sourceDurationSec,
                                 deltaSec = draggedPx / pxPerSecReal.coerceAtLeast(1f),
                                 sceneDurationSec = totalDurationSec,
                                 snapIntervalSec = snapIntervalSec,

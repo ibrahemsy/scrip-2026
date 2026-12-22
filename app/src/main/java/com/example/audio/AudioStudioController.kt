@@ -130,7 +130,7 @@ class AudioStudioController(private val context: Context) {
         }
     }
 
-    fun playVoiceFile(path: String, volume: Float = 1f) {
+    fun playVoiceFile(path: String, volume: Float = 1f, sourceStartSec: Float = 0f) {
         stopVoiceFile()
         if (path.isBlank() || !File(path).exists()) return
         try {
@@ -138,6 +138,8 @@ class AudioStudioController(private val context: Context) {
                 setDataSource(path)
                 setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
                 prepare()
+                val startMs = (sourceStartSec.coerceAtLeast(0f) * 1000f).toInt()
+                if (startMs > 0) seekTo(startMs)
                 start()
             }
         } catch (e: Exception) {

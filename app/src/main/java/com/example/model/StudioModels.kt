@@ -150,6 +150,10 @@ data class AudioClip(
     val durationSec: Float = 5f,
     val volume: Float = 1f,
     val isMuted: Boolean = false,
+    /** Offset inside the original media file from which this clip begins. */
+    val sourceStartSec: Float = 0f,
+    /** Original source duration, retained when the visible clip is trimmed. */
+    val sourceDurationSec: Float = durationSec,
 )
 
 data class StudioScene(
