@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.StudioAiGenerator
 import com.example.audio.AudioStudioController
+import com.example.audio.AudioPlaybackTiming
 import com.example.data.StudioRepository
 import com.example.export.StudioVideoExporter
 import com.example.model.AppDestination
@@ -1171,13 +1172,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _isPlaying.value = true
         audio.stopVoiceFile()
         audio.stopScheduledVoiceClips()
+        val initialPlaybackSpeed = AudioPlaybackTiming.normalizeSpeed(_playbackSpeed.value)
         if (project.musicPath.isNotBlank()) {
-            audio.playMusicFile(project.musicPath, project.musicVolume)
+            audio.playMusicFile(project.musicPath, project.musicVolume, initialPlaybackSpeed)
         }
         playbackJob?.cancel()
         playbackJob = viewModelScope.launch {
             var lastPlaybackSceneId: String? = null
             var lastTimelineTimeSec: Float? = null
+            var lastPlaybackSpeed = initialPlaybackSpeed
             val activeClipIds = mutableSetOf<String>()
             val tickMs = 33L
             while (_isPlaying.value) {
@@ -1199,7 +1202,13 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 }
 
                 val timelineNowSec = _currentTimeSec.value.coerceIn(0f, scene.durationSec)
-                val expectedStepSec = (tickMs / 1000f) * _playbackSpeed.value
+                val currentPlaybackSpeed = AudioPlaybackTiming.normalizeSpeed(_playbackSpeed.value)
+                if (currentPlaybackSpeed != lastPlaybackSpeed) {
+                    audio.setScheduledVoiceClipsPlaybackSpeed(currentPlaybackSpeed)
+                    audio.setMusicPlaybackSpeed(currentPlaybackSpeed)
+                    lastPlaybackSpeed = currentPlaybackSpeed
+                }
+                val expectedStepSec = (tickMs / 1000f) * currentPlaybackSpeed
                 val previousTimelineTime = lastTimelineTimeSec
                 if (previousTimelineTime != null) {
                     val actualStepSec = timelineNowSec - previousTimelineTime
@@ -1226,12 +1235,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             clipId = clip.id,
                             path = clip.filePath,
                             volume = clip.volume,
-                            sourceStartSec = clip.sourceStartSec + elapsedInClip,
+                            sourceStartSec = AudioPlaybackTiming.sourcePosition(
+                                sourceStartSec = clip.sourceStartSec,
+                                elapsedTimelineSec = elapsedInClip,
+                                sourceDurationSec = clip.sourceDurationSec,
+                                playbackSpeed = currentPlaybackSpeed,
+                            ),
+                            playbackSpeed = currentPlaybackSpeed,
                         )
                     }
                 }
 
-                val nextT = _currentTimeSec.value + (tickMs / 1000f) * _playbackSpeed.value
+                val nextT = _currentTimeSec.value + (tickMs / 1000f) * currentPlaybackSpeed
                 if (nextT >= scene.durationSec) {
                     if (idx < proj.scenes.lastIndex) {
                         _activeSceneIndex.value = idx + 1

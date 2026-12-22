@@ -157,6 +157,7 @@ class AudioStudioController(private val context: Context) {
         path: String,
         volume: Float,
         sourceStartSec: Float = 0f,
+        playbackSpeed: Float = 1f,
     ) {
         stopScheduledVoiceClip(clipId)
         if (clipId.isBlank() || path.isBlank() || !File(path).exists()) return
@@ -174,6 +175,7 @@ class AudioStudioController(private val context: Context) {
                 prepare()
                 val startMs = (sourceStartSec.coerceAtLeast(0f) * 1000f).toInt()
                 if (startMs > 0) seekTo(startMs)
+                applyPlaybackSpeed(this, playbackSpeed)
             }
             scheduledVoicePlayers[clipId] = player
             player.start()
@@ -195,7 +197,13 @@ class AudioStudioController(private val context: Context) {
         scheduledVoicePlayers.keys.toList().forEach(::stopScheduledVoiceClip)
     }
 
-    fun playMusicFile(path: String, volume: Float = 0.25f) {
+    fun setScheduledVoiceClipsPlaybackSpeed(speed: Float) {
+        scheduledVoicePlayers.values.toList().forEach { player ->
+            applyPlaybackSpeed(player, speed)
+        }
+    }
+
+    fun playMusicFile(path: String, volume: Float = 0.25f, playbackSpeed: Float = 1f) {
         stopMusic()
         if (path.isBlank() || !File(path).exists()) return
         try {
@@ -204,10 +212,25 @@ class AudioStudioController(private val context: Context) {
                 isLooping = true
                 setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
                 prepare()
+                applyPlaybackSpeed(this, playbackSpeed)
                 start()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed playing background music $path", e)
+        }
+    }
+
+    fun setMusicPlaybackSpeed(speed: Float) {
+        musicPlayer?.let { applyPlaybackSpeed(it, speed) }
+    }
+
+    private fun applyPlaybackSpeed(player: MediaPlayer, speed: Float) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val safeSpeed = AudioPlaybackTiming.normalizeSpeed(speed)
+            player.playbackParams = player.playbackParams.setSpeed(safeSpeed)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to apply playback speed $speed", e)
         }
     }
 
