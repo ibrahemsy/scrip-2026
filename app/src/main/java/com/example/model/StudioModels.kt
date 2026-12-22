@@ -154,6 +154,10 @@ data class AudioClip(
     val sourceStartSec: Float = 0f,
     /** Original source duration, retained when the visible clip is trimmed. */
     val sourceDurationSec: Float = durationSec,
+    val fadeInSec: Float = 0f,
+    val fadeOutSec: Float = 0f,
+    /** Five evenly spaced volume controls: 0%, 25%, 50%, 75%, and 100%. */
+    val volumeAutomation: List<Float> = emptyList(),
 )
 
 data class StudioScene(

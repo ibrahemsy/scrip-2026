@@ -186,6 +186,15 @@ class AudioStudioController(private val context: Context) {
         }
     }
 
+    /** Update one scheduled player without restarting its media source. */
+    fun setScheduledVoiceClipVolume(clipId: String, volume: Float) {
+        val safeVolume = volume.coerceIn(0f, 1f)
+        scheduledVoicePlayers[clipId]?.let { player ->
+            try { player.setVolume(safeVolume, safeVolume) }
+            catch (e: Exception) { Log.w(TAG, "Unable to update scheduled clip volume $clipId", e) }
+        }
+    }
+
     fun stopScheduledVoiceClip(clipId: String) {
         val player = scheduledVoicePlayers.remove(clipId) ?: return
         try { player.setOnCompletionListener(null) } catch (_: Exception) {}

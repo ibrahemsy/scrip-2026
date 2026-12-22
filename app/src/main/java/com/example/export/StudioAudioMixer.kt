@@ -6,6 +6,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.util.Log
+import com.example.audio.AudioPlaybackTiming
 import com.example.model.StudioProject
 import java.io.File
 import java.nio.ByteBuffer
@@ -151,8 +152,14 @@ object PcmAudioProcessor {
             val boundedMaxLen = min(maxLen, availableSourceSamples)
             val len = min(boundedMaxLen, totalSamples - startIdx)
             val activeFade = min(fadeSamples, len / 4)
+            val clipDurationSec = len.toFloat() / sampleRateHz
+            val fades = AudioPlaybackTiming.normalizeFades(clipDurationSec, clip.fadeInSec, clip.fadeOutSec)
             for (i in 0 until len) {
-                var gain = clip.volume
+                val elapsedSec = i.toFloat() / sampleRateHz
+                val fadeGain = AudioPlaybackTiming.fadeGainAt(elapsedSec, clipDurationSec, fades)
+                val progress = if (len <= 1) 0f else i.toFloat() / (len - 1)
+                val automationGain = AudioPlaybackTiming.automationGainAt(progress, clip.volumeAutomation)
+                var gain = clip.volume * fadeGain * automationGain
                 if (activeFade > 0) {
                     if (i < activeFade) gain *= i.toFloat() / activeFade
                     else if (i >= len - activeFade) gain *= (len - 1 - i).toFloat() / activeFade
@@ -217,6 +224,9 @@ object PcmAudioProcessor {
         val volume: Float,
         val maxDurationSec: Float? = null,
         val sourceStartSec: Float = 0f,
+        val fadeInSec: Float = 0f,
+        val fadeOutSec: Float = 0f,
+        val volumeAutomation: List<Float> = emptyList(),
     )
 }
 
@@ -253,6 +263,9 @@ object StudioAudioMixer {
                         volume = clip.volume.coerceIn(0f, 1f),
                         maxDurationSec = clip.durationSec.coerceAtLeast(0.5f),
                         sourceStartSec = clip.sourceStartSec.coerceAtLeast(0f),
+                        fadeInSec = clip.fadeInSec.coerceAtLeast(0f),
+                        fadeOutSec = clip.fadeOutSec.coerceAtLeast(0f),
+                        volumeAutomation = AudioPlaybackTiming.normalizeVolumeAutomation(clip.volumeAutomation),
                     )
                 )
             }

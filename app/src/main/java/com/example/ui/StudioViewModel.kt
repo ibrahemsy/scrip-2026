@@ -1200,12 +1200,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             (scene.durationSec - safeStart).coerceAtLeast(minimumDuration),
             (sourceDuration - sourceStart).coerceAtLeast(minimumDuration),
         )
+        val safeDuration = updated.durationSec.coerceIn(minimumDuration, maxDuration)
+        val safeFades = AudioPlaybackTiming.normalizeFades(safeDuration, updated.fadeInSec, updated.fadeOutSec)
         val safeClip = updated.copy(
             startTimeSec = safeStart,
-            durationSec = updated.durationSec.coerceIn(minimumDuration, maxDuration),
+            durationSec = safeDuration,
             sourceStartSec = sourceStart,
             sourceDurationSec = sourceDuration,
             volume = updated.volume.coerceIn(0f, 1f),
+            fadeInSec = safeFades.fadeInSec,
+            fadeOutSec = safeFades.fadeOutSec,
+            volumeAutomation = AudioPlaybackTiming.normalizeVolumeAutomation(updated.volumeAutomation),
         )
         if (scene.audioClips.none { it.id == safeClip.id }) return
         mutateActiveScene(pushUndo = pushUndo) { active ->
@@ -1327,12 +1332,20 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 (activeClipIds - timelineActiveIds).forEach(audio::stopScheduledVoiceClip)
                 activeClipIds.retainAll(timelineActiveIds)
                 activeClips.forEach { clip ->
+                    val elapsedInClip = (timelineNowSec - clip.startTimeSec).coerceAtLeast(0f)
+                    val envelopeVolume = AudioPlaybackTiming.volumeAt(
+                        baseVolume = clip.volume,
+                        elapsedSec = elapsedInClip,
+                        durationSec = clip.durationSec,
+                        fadeInSec = clip.fadeInSec,
+                        fadeOutSec = clip.fadeOutSec,
+                        automation = clip.volumeAutomation,
+                    )
                     if (activeClipIds.add(clip.id)) {
-                        val elapsedInClip = (timelineNowSec - clip.startTimeSec).coerceAtLeast(0f)
                         audio.playScheduledVoiceClip(
                             clipId = clip.id,
                             path = clip.filePath,
-                            volume = clip.volume,
+                            volume = envelopeVolume,
                             sourceStartSec = AudioPlaybackTiming.sourcePosition(
                                 sourceStartSec = clip.sourceStartSec,
                                 elapsedTimelineSec = elapsedInClip,
@@ -1341,6 +1354,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             ),
                             playbackSpeed = currentPlaybackSpeed,
                         )
+                    } else {
+                        audio.setScheduledVoiceClipVolume(clip.id, envelopeVolume)
                     }
                 }
 

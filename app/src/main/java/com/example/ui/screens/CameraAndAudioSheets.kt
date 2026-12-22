@@ -385,7 +385,17 @@ fun AudioStudioSheet(
             if (scene.audioClips.isNotEmpty()) {
                 Text("المقاطع الصوتية المرفقة بالمشهد", style = MaterialTheme.typography.titleSmall)
                 scene.audioClips.forEach { clip ->
+                    val maxFade = (clip.durationSec / 2f).coerceAtLeast(0.01f)
+                    val initialAutomation = clip.volumeAutomation.takeIf { it.size == 5 } ?: List(5) { 1f }
                     var clipVolume by remember(clip.id, clip.volume) { mutableFloatStateOf(clip.volume) }
+                    var fadeIn by remember(clip.id, clip.fadeInSec) { mutableFloatStateOf(clip.fadeInSec.coerceIn(0f, maxFade)) }
+                    var fadeOut by remember(clip.id, clip.fadeOutSec) { mutableFloatStateOf(clip.fadeOutSec.coerceIn(0f, maxFade)) }
+                    var automationStart by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[0]) }
+                    var automationQuarter by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[1]) }
+                    var automationMiddle by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[2]) }
+                    var automationThreeQuarter by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[3]) }
+                    var automationEnd by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[4]) }
+                    var automationExpanded by remember(clip.id) { mutableStateOf(clip.volumeAutomation.isNotEmpty()) }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = RoundedCornerShape(14.dp),
@@ -427,6 +437,33 @@ fun AudioStudioSheet(
                                 onValueChangeFinished = { onUpdateClip(clip.copy(volume = clipVolume)) },
                                 valueRange = 0f..1f,
                             )
+                            Text("تلاشي تدريجي عند البداية: ${String.format("%.1f", fadeIn)} ث", style = MaterialTheme.typography.labelMedium)
+                            Slider(value = fadeIn, onValueChange = { fadeIn = it },
+                                onValueChangeFinished = { onUpdateClip(clip.copy(fadeInSec = fadeIn)) }, valueRange = 0f..maxFade)
+                            Text("تلاشي تدريجي عند النهاية: ${String.format("%.1f", fadeOut)} ث", style = MaterialTheme.typography.labelMedium)
+                            Slider(value = fadeOut, onValueChange = { fadeOut = it },
+                                onValueChangeFinished = { onUpdateClip(clip.copy(fadeOutSec = fadeOut)) }, valueRange = 0f..maxFade)
+                            TextButton(onClick = {
+                                if (clip.volumeAutomation.isEmpty()) {
+                                    onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd)))
+                                    automationExpanded = true
+                                } else automationExpanded = !automationExpanded
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (automationExpanded) "إخفاء نقاط التحكم بمستوى الصوت" else "التحكم بمستوى الصوت أثناء المقطع")
+                            }
+                            if (automationExpanded) {
+                                Text("خمس نقاط عند 0% و25% و50% و75% و100% من مدة المقطع. ينتقل الصوت بسلاسة بين النقاط.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("بداية المقطع: ${(automationStart * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                Slider(value = automationStart, onValueChange = { automationStart = it }, onValueChangeFinished = { onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd))) }, valueRange = 0f..1f)
+                                Text("عند 25%: ${(automationQuarter * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                Slider(value = automationQuarter, onValueChange = { automationQuarter = it }, onValueChangeFinished = { onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd))) }, valueRange = 0f..1f)
+                                Text("منتصف المقطع: ${(automationMiddle * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                Slider(value = automationMiddle, onValueChange = { automationMiddle = it }, onValueChangeFinished = { onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd))) }, valueRange = 0f..1f)
+                                Text("عند 75%: ${(automationThreeQuarter * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                Slider(value = automationThreeQuarter, onValueChange = { automationThreeQuarter = it }, onValueChangeFinished = { onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd))) }, valueRange = 0f..1f)
+                                Text("نهاية المقطع: ${(automationEnd * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                Slider(value = automationEnd, onValueChange = { automationEnd = it }, onValueChangeFinished = { onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd))) }, valueRange = 0f..1f)
+                            }
                         }
                     }
                 }

@@ -222,6 +222,9 @@ object StudioJsonCodec {
                     put("isMuted", c.isMuted)
                     put("sourceStartSec", c.sourceStartSec.toDouble())
                     put("sourceDurationSec", c.sourceDurationSec.toDouble())
+                    put("fadeInSec", c.fadeInSec.toDouble())
+                    put("fadeOutSec", c.fadeOutSec.toDouble())
+                    put("volumeAutomation", JSONArray(c.volumeAutomation.map { it.toDouble() }))
                 }
             )
         }
@@ -236,6 +239,21 @@ object StudioJsonCodec {
                 .toFloat().coerceAtLeast(storedDuration)
             val sourceStart = obj.optDouble("sourceStartSec", 0.0).toFloat()
                 .coerceIn(0f, (sourceDuration - 0.5f).coerceAtLeast(0f))
+            val requestedFadeIn = obj.optDouble("fadeInSec", 0.0).toFloat().coerceAtLeast(0f)
+            val requestedFadeOut = obj.optDouble("fadeOutSec", 0.0).toFloat().coerceAtLeast(0f)
+            val totalFade = requestedFadeIn + requestedFadeOut
+            val fadeScale = if (totalFade > storedDuration && totalFade > 0f) storedDuration / totalFade else 1f
+            val fadeIn = requestedFadeIn * fadeScale
+            val fadeOut = requestedFadeOut * fadeScale
+            val automationArr = obj.optJSONArray("volumeAutomation") ?: JSONArray()
+            val automationValues = (0 until automationArr.length()).map { automationArr.optDouble(it, 1.0).toFloat().coerceIn(0f, 1f) }.take(25)
+            val volumeAutomation = if (automationValues.size >= 2) List(5) { point ->
+                val position = point * (automationValues.lastIndex.toFloat() / 4f)
+                val left = kotlin.math.floor(position).toInt().coerceIn(0, automationValues.lastIndex)
+                val right = (left + 1).coerceAtMost(automationValues.lastIndex)
+                val fraction = position - left
+                automationValues[left] * (1f - fraction) + automationValues[right] * fraction
+            } else emptyList()
             AudioClip(
                 id = obj.optString("id", UUID.randomUUID().toString()),
                 label = obj.optString("label", "تسجيل صوتي"),
@@ -247,6 +265,9 @@ object StudioJsonCodec {
                 isMuted = obj.optBoolean("isMuted", false),
                 sourceStartSec = sourceStart,
                 sourceDurationSec = sourceDuration,
+                fadeInSec = fadeIn,
+                fadeOutSec = fadeOut,
+                volumeAutomation = volumeAutomation,
             )
         }
     }
