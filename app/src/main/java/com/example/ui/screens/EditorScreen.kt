@@ -690,6 +690,7 @@ fun EditorScreen(
                 onDeleteElement = onDeleteElement,
                 onToggleElementVisibility = onToggleElementVisibility,
                 onToggleElementLock = onToggleElementLock,
+                onUpdateElement = onUpdateElement,
                 onEditCamera = { showCameraSheet = true },
                 onOpenAudio = { showAudioSheet = true },
             )

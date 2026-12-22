@@ -87,6 +87,7 @@ fun TimelineStrip(
     onToggleElementLock: (String) -> Unit = {},
     onEditCamera: () -> Unit,
     onOpenAudio: () -> Unit,
+    onUpdateElement: (CanvasElement) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var zoomPxPerSec by remember { mutableFloatStateOf(56f) }
@@ -94,7 +95,7 @@ fun TimelineStrip(
     val pxPerSec: Dp = zoomPxPerSec.dp
     val density = LocalDensity.current
     val pxPerSecReal = with(density) { pxPerSec.toPx() }.coerceAtLeast(1f)
-    val totalDuration = scene.durationSec.coerceAtLeast(4f)
+    val totalDuration = scene.durationSec.coerceAtLeast(TimelineTrimCalculator.MIN_DURATION_SEC)
     val totalWidth: Dp = (totalDuration * pxPerSec.value).dp
     val scroll = rememberScrollState()
 
@@ -167,13 +168,23 @@ fun TimelineStrip(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            "${selectedElement.type.labelAr}: ${String.format("%.1f", selectedElement.startTimeSec)}→${String.format("%.1f", selectedElement.startTimeSec + selectedElement.durationSec)}ث",
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                        )
+                        Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                            Text(
+                                "${selectedElement.type.labelAr}: ${String.format("%.1f", selectedElement.startTimeSec)}→${String.format("%.1f", selectedElement.startTimeSec + selectedElement.durationSec)}ث",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                when {
+                                    selectedElement.isLocked -> "ألغِ قفل الطبقة أولاً لتعديل التوقيت بالسحب"
+                                    else -> "اسحب مقبضي طرفي الشريط لتغيير البداية والنهاية"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { onSplitElement(selectedElement.id, applySnap(currentTimeSec)) },
@@ -264,7 +275,7 @@ fun TimelineStrip(
                                 },
                         ) {
                             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                val secs = totalDuration.toInt().coerceAtLeast(4)
+                                val secs = totalDuration.toInt().coerceAtLeast(1)
                                 for (s in 0..secs) {
                                     Text(
                                         text = "${s}s",
@@ -283,6 +294,10 @@ fun TimelineStrip(
                             barColor = Color(0xFFD97706),
                             selectedElementId = selectedElementId,
                             onSelectElement = onSelectElement,
+                            totalDurationSec = totalDuration,
+                            pxPerSecReal = pxPerSecReal,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            onUpdateElement = onUpdateElement,
                         )
                         // Texts track
                         ElementTrackRow(
@@ -291,6 +306,10 @@ fun TimelineStrip(
                             barColor = Color(0xFF14213D),
                             selectedElementId = selectedElementId,
                             onSelectElement = onSelectElement,
+                            totalDurationSec = totalDuration,
+                            pxPerSecReal = pxPerSecReal,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            onUpdateElement = onUpdateElement,
                         )
                         // Images / shapes track
                         ElementTrackRow(
@@ -299,6 +318,10 @@ fun TimelineStrip(
                             barColor = Color(0xFF0F766E),
                             selectedElementId = selectedElementId,
                             onSelectElement = onSelectElement,
+                            totalDurationSec = totalDuration,
+                            pxPerSecReal = pxPerSecReal,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            onUpdateElement = onUpdateElement,
                         )
 
                         // Camera track bar
@@ -433,6 +456,10 @@ private fun ElementTrackRow(
     barColor: Color,
     selectedElementId: String?,
     onSelectElement: (String) -> Unit,
+    totalDurationSec: Float,
+    pxPerSecReal: Float,
+    snapIntervalSec: Float?,
+    onUpdateElement: (CanvasElement) -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -441,40 +468,174 @@ private fun ElementTrackRow(
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
     ) {
-        elements.forEach { el ->
-            val selected = el.id == selectedElementId
-            val left = (el.startTimeSec * pxPerSec.value).dp
-            val width = (el.durationSec * pxPerSec.value).dp.coerceAtLeast(42.dp)
-            val label = when (el.type) {
-                ElementType.TEXT -> el.text.ifBlank { "نص" }
-                ElementType.SKETCH -> el.sketchId
-                ElementType.SHAPE -> el.shapeKind.labelAr
-                ElementType.IMAGE -> "صورة"
-                ElementType.FREEHAND -> "رسم حر"
-            }
-            Surface(
-                color = if (el.isVisible) barColor.copy(alpha = if (selected) 1f else 0.78f) else Color.Gray.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(8.dp),
-                border = if (selected) BorderStroke(2.dp, Color(0xFFFDE047)) else null,
-                modifier = Modifier
-                    .offset(x = left)
-                    .width(width)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSelectElement(el.id) },
+        elements.forEach { element ->
+            TimelineElementClip(
+                element = element,
+                pxPerSec = pxPerSec,
+                pxPerSecReal = pxPerSecReal,
+                barColor = barColor,
+                selected = element.id == selectedElementId,
+                totalDurationSec = totalDurationSec,
+                snapIntervalSec = snapIntervalSec,
+                onSelect = { onSelectElement(element.id) },
+                onUpdateElement = onUpdateElement,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimelineElementClip(
+    element: CanvasElement,
+    pxPerSec: Dp,
+    pxPerSecReal: Float,
+    barColor: Color,
+    selected: Boolean,
+    totalDurationSec: Float,
+    snapIntervalSec: Float?,
+    onSelect: () -> Unit,
+    onUpdateElement: (CanvasElement) -> Unit,
+) {
+    var previewElement by remember(element.id) { mutableStateOf<CanvasElement?>(null) }
+    val shown = previewElement ?: element
+    val left = (shown.startTimeSec * pxPerSec.value).dp
+    val width = (shown.durationSec * pxPerSec.value).dp.coerceAtLeast(42.dp)
+    val label = when (element.type) {
+        ElementType.TEXT -> element.text.ifBlank { "نص" }
+        ElementType.SKETCH -> element.sketchId
+        ElementType.SHAPE -> element.shapeKind.labelAr
+        ElementType.IMAGE -> element.text.ifBlank { "صورة" }
+        ElementType.FREEHAND -> "رسم حر"
+    }
+
+    Surface(
+        color = if (element.isVisible) barColor.copy(alpha = if (selected) 1f else 0.78f) else Color.Gray.copy(alpha = 0.45f),
+        shape = RoundedCornerShape(8.dp),
+        border = if (selected) BorderStroke(2.dp, Color(0xFFFDE047)) else null,
+        modifier = Modifier
+            .offset(x = left)
+            .width(width)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onSelect),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 16.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                ) {
-                    if (el.isLocked) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
-                        Spacer(Modifier.width(2.dp))
-                    }
-                    Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (element.isLocked) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                    Spacer(Modifier.width(2.dp))
                 }
+                Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+
+            if (selected && !element.isLocked) {
+                TimelineTrimHandle(
+                    element = element,
+                    isStartHandle = true,
+                    totalDurationSec = totalDurationSec,
+                    pxPerSecReal = pxPerSecReal,
+                    snapIntervalSec = snapIntervalSec,
+                    onPreview = { previewElement = it },
+                    onCommit = onUpdateElement,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+                TimelineTrimHandle(
+                    element = element,
+                    isStartHandle = false,
+                    totalDurationSec = totalDurationSec,
+                    pxPerSecReal = pxPerSecReal,
+                    snapIntervalSec = snapIntervalSec,
+                    onPreview = { previewElement = it },
+                    onCommit = onUpdateElement,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineTrimHandle(
+    element: CanvasElement,
+    isStartHandle: Boolean,
+    totalDurationSec: Float,
+    pxPerSecReal: Float,
+    snapIntervalSec: Float?,
+    onPreview: (CanvasElement?) -> Unit,
+    onCommit: (CanvasElement) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .width(14.dp)
+            .fillMaxHeight()
+            .background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(5.dp))
+            .pointerInput(
+                element.id,
+                element.startTimeSec,
+                element.durationSec,
+                totalDurationSec,
+                pxPerSecReal,
+                snapIntervalSec,
+            ) {
+                var draggedPx = 0f
+                var latest = element
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        draggedPx = 0f
+                        latest = element
+                        onPreview(element)
+                    },
+                    onDragEnd = {
+                        if (latest.startTimeSec != element.startTimeSec ||
+                            latest.durationSec != element.durationSec
+                        ) {
+                            onCommit(latest)
+                        }
+                        onPreview(null)
+                    },
+                    onDragCancel = {
+                        onPreview(null)
+                    },
+                ) { change, dragAmount ->
+                    change.consume()
+                    draggedPx += dragAmount
+                    val deltaSec = draggedPx / pxPerSecReal.coerceAtLeast(1f)
+                    val timing = if (isStartHandle) {
+                        TimelineTrimCalculator.trimStart(
+                            startTimeSec = element.startTimeSec,
+                            durationSec = element.durationSec,
+                            deltaSec = deltaSec,
+                            sceneDurationSec = totalDurationSec,
+                            snapIntervalSec = snapIntervalSec,
+                        )
+                    } else {
+                        TimelineTrimCalculator.trimEnd(
+                            startTimeSec = element.startTimeSec,
+                            durationSec = element.durationSec,
+                            deltaSec = deltaSec,
+                            sceneDurationSec = totalDurationSec,
+                            snapIntervalSec = snapIntervalSec,
+                        )
+                    }
+                    latest = element.copy(
+                        startTimeSec = timing.startTimeSec,
+                        durationSec = timing.durationSec,
+                    )
+                    onPreview(latest)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.width(8.dp).fillMaxHeight().padding(vertical = 8.dp)) {
+            val x1 = size.width * 0.34f
+            val x2 = size.width * 0.66f
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(x1, 0f), androidx.compose.ui.geometry.Offset(x1, size.height), strokeWidth = 1.5f)
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(x2, 0f), androidx.compose.ui.geometry.Offset(x2, size.height), strokeWidth = 1.5f)
         }
     }
 }

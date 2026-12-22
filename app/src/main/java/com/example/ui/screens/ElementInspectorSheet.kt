@@ -78,14 +78,24 @@ fun ElementInspectorSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val minElementDurationSec = 0.4f
+    val maxStartTimeSec = (sceneDurationSec - minElementDurationSec).coerceAtLeast(0f)
     var text by remember(element.id) { mutableStateOf(element.text) }
     var fontSize by remember(element.id) { mutableFloatStateOf(element.fontSizeSp) }
     var isBold by remember(element.id) { mutableStateOf(element.isBold) }
     var scale by remember(element.id) { mutableFloatStateOf(element.scale) }
     var rotation by remember(element.id) { mutableFloatStateOf(element.rotationDeg) }
     var opacity by remember(element.id) { mutableFloatStateOf(element.opacity) }
-    var startTime by remember(element.id) { mutableFloatStateOf(element.startTimeSec) }
-    var duration by remember(element.id) { mutableFloatStateOf(element.durationSec) }
+    var startTime by remember(element.id) {
+        mutableFloatStateOf(element.startTimeSec.coerceIn(0f, maxStartTimeSec))
+    }
+    var duration by remember(element.id) {
+        val maxForInitialStart = (sceneDurationSec - startTime).coerceAtLeast(minElementDurationSec).coerceAtMost(10f)
+        mutableFloatStateOf(element.durationSec.coerceIn(minElementDurationSec, maxForInitialStart))
+    }
+    val maxDurationForCurrentStart = (sceneDurationSec - startTime)
+        .coerceAtLeast(minElementDurationSec)
+        .coerceAtMost(10f)
     var animation by remember(element.id) { mutableStateOf(element.animation) }
     var colorHex by remember(element.id) { mutableStateOf(element.colorHex) }
     var sketchId by remember(element.id) { mutableStateOf(element.sketchId) }
@@ -254,13 +264,32 @@ fun ElementInspectorSheet(
                 Text("وقت البداية", style = MaterialTheme.typography.labelMedium)
                 Text("${String.format("%.1f", startTime)} ث", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             }
-            Slider(value = startTime, onValueChange = { startTime = it }, valueRange = 0f..(sceneDurationSec - 0.5f).coerceAtLeast(0.5f))
+            Slider(
+                value = startTime,
+                onValueChange = {
+                    startTime = it
+                    duration = duration.coerceAtMost((sceneDurationSec - it).coerceAtLeast(minElementDurationSec))
+                },
+                valueRange = 0f..maxStartTimeSec,
+            )
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("مدة الحركة", style = MaterialTheme.typography.labelMedium)
+                Text("مدة الظهور", style = MaterialTheme.typography.labelMedium)
                 Text("${String.format("%.1f", duration)} ث", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             }
-            Slider(value = duration, onValueChange = { duration = it }, valueRange = 0.4f..10f)
+            Slider(
+                value = duration.coerceIn(minElementDurationSec, maxDurationForCurrentStart),
+                onValueChange = { duration = it },
+                valueRange = minElementDurationSec..maxDurationForCurrentStart,
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("نهاية العنصر", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "${String.format("%.1f", startTime + duration)} ث",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             // Transform controls
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
