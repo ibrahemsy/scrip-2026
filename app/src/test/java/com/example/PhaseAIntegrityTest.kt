@@ -91,7 +91,7 @@ class PhaseAIntegrityTest {
     fun pcmAudioProcessor_startsMixingAtTrimmedSourceOffset() {
         val source = FloatArray(100) { it / 100f }
         val mixed = PcmAudioProcessor.mixTimeline(
-            totalDurationSec = 0.1f,
+            totalDurationSec = 0.5f,
             clips = listOf(
                 PcmAudioProcessor.PositionedTrack(
                     startTimeSec = 0f,
@@ -104,7 +104,7 @@ class PhaseAIntegrityTest {
             sampleRateHz = 1000,
         )
 
-        assertEquals(100, mixed.size)
+        assertEquals(500, mixed.size)
         // At 10 ms, the trimmed source should contribute sample 60 (not sample 10).
         assertTrue("Expected the mixer to start from the trimmed source position", mixed[10].toInt() > 15_000)
         // The clip duration is still limited to 20 ms.
