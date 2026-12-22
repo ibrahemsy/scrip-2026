@@ -284,6 +284,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onStopRecord = vm::stopMicRecordingAndAttach,
                             onPreviewClip = vm::previewAudioClip,
                             onDeleteClip = vm::deleteAudioClip,
+                            onUpdateAudioClip = { clip -> vm.updateAudioClip(clip) },
                             onImportMusic = vm::attachMusicUri,
                             onMusicVolumeChange = vm::setMusicVolume,
                             onRemoveMusic = vm::removeMusic,

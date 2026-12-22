@@ -1085,6 +1085,27 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun updateAudioClip(updated: AudioClip, pushUndo: Boolean = true) {
+        val scene = activeSceneOrNull() ?: return
+        val minimumDuration = 0.5f
+        val safeStart = updated.startTimeSec.coerceIn(
+            0f,
+            (scene.durationSec - minimumDuration).coerceAtLeast(0f),
+        )
+        val maxDuration = (scene.durationSec - safeStart).coerceAtLeast(minimumDuration)
+        val safeClip = updated.copy(
+            startTimeSec = safeStart,
+            durationSec = updated.durationSec.coerceIn(minimumDuration, maxDuration),
+            volume = updated.volume.coerceIn(0f, 1f),
+        )
+        if (scene.audioClips.none { it.id == safeClip.id }) return
+        mutateActiveScene(pushUndo = pushUndo) { active ->
+            active.copy(audioClips = active.audioClips.map { clip ->
+                if (clip.id == safeClip.id) safeClip else clip
+            })
+        }
+    }
+
     fun attachMusicUri(uri: Uri) {
         viewModelScope.launch {
             val localPath = withContext(Dispatchers.IO) {

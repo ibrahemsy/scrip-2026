@@ -32,6 +32,8 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,6 +96,8 @@ fun CameraAndSceneSheet(
     var endZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.zoom) }
     var startPanX by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.panX) }
     var endPanX by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.panX) }
+    var startPanY by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.panY) }
+    var endPanY by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.panY) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -147,12 +151,15 @@ fun CameraAndSceneSheet(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("إزاحة أفقية (بداية → نهاية)", style = MaterialTheme.typography.labelMedium)
-                TextButton(onClick = { startZoom = 1f; endZoom = 1f; startPanX = 0f; endPanX = 0f }) {
+                TextButton(onClick = { startZoom = 1f; endZoom = 1f; startPanX = 0f; endPanX = 0f; startPanY = 0f; endPanY = 0f }) {
                     Text("إعادة ضبط")
                 }
             }
             Slider(value = startPanX, onValueChange = { startPanX = it }, valueRange = -0.3f..0.3f)
             Slider(value = endPanX, onValueChange = { endPanX = it }, valueRange = -0.3f..0.3f)
+            Text("إزاحة عمودية (بداية → نهاية)", style = MaterialTheme.typography.labelMedium)
+            Slider(value = startPanY, onValueChange = { startPanY = it }, valueRange = -0.3f..0.3f)
+            Slider(value = endPanY, onValueChange = { endPanY = it }, valueRange = -0.3f..0.3f)
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onDeleteScene, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp)) {
@@ -164,8 +171,8 @@ fun CameraAndSceneSheet(
                             title,
                             narration,
                             duration,
-                            CameraKeyframe(startZoom, startPanX, 0f),
-                            CameraKeyframe(endZoom, endPanX, 0f),
+                            CameraKeyframe(startZoom, startPanX, startPanY),
+                            CameraKeyframe(endZoom, endPanX, endPanY),
                         )
                     },
                     shape = RoundedCornerShape(14.dp),
@@ -193,6 +200,7 @@ fun AudioStudioSheet(
     onStopRecord: () -> Unit,
     onPreviewClip: (AudioClip) -> Unit,
     onDeleteClip: (String) -> Unit,
+    onUpdateClip: (AudioClip) -> Unit,
     onPickMusic: () -> Unit,
     onMusicVolumeChange: (Float) -> Unit,
     onRemoveMusic: () -> Unit,
@@ -336,25 +344,48 @@ fun AudioStudioSheet(
             if (scene.audioClips.isNotEmpty()) {
                 Text("التسجيلات المرفقة بالمشهد", style = MaterialTheme.typography.titleSmall)
                 scene.audioClips.forEach { clip ->
+                    var clipVolume by remember(clip.id, clip.volume) { mutableFloatStateOf(clip.volume) }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(Icons.Rounded.AudioFile, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-                            Spacer(Modifier.width(8.dp))
-                            Text(clip.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { onPreviewClip(clip) }) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "تشغيل المقطع")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.AudioFile, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                Spacer(Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(clip.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    Text(
+                                        "البداية ${String.format("%.1f", clip.startTimeSec)}ث • المدة ${String.format("%.1f", clip.durationSec)}ث",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(onClick = { onUpdateClip(clip.copy(isMuted = !clip.isMuted)) }) {
+                                    Icon(
+                                        if (clip.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                        contentDescription = if (clip.isMuted) "إلغاء كتم المقطع" else "كتم المقطع",
+                                    )
+                                }
+                                IconButton(onClick = { onPreviewClip(clip) }) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "تشغيل المقطع")
+                                }
+                                IconButton(onClick = { onDeleteClip(clip.id) }) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف المقطع", tint = MaterialTheme.colorScheme.error)
+                                }
                             }
-                            IconButton(onClick = { onDeleteClip(clip.id) }) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف المقطع", tint = MaterialTheme.colorScheme.error)
-                            }
+                            Text("مستوى صوت هذا التسجيل: ${(clipVolume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                            Slider(
+                                value = clipVolume,
+                                onValueChange = { clipVolume = it },
+                                onValueChangeFinished = { onUpdateClip(clip.copy(volume = clipVolume)) },
+                                valueRange = 0f..1f,
+                            )
                         }
                     }
                 }

@@ -170,6 +170,7 @@ fun EditorScreen(
     onStopRecord: () -> Unit,
     onPreviewClip: (AudioClip) -> Unit,
     onDeleteClip: (String) -> Unit,
+    onUpdateAudioClip: (AudioClip) -> Unit,
     onImportMusic: (Uri) -> Unit,
     onMusicVolumeChange: (Float) -> Unit,
     onRemoveMusic: () -> Unit,
@@ -691,6 +692,7 @@ fun EditorScreen(
                 onToggleElementVisibility = onToggleElementVisibility,
                 onToggleElementLock = onToggleElementLock,
                 onUpdateElement = onUpdateElement,
+                onUpdateAudioClip = onUpdateAudioClip,
                 onEditCamera = { showCameraSheet = true },
                 onOpenAudio = { showAudioSheet = true },
             )
@@ -932,6 +934,7 @@ fun EditorScreen(
             onStopRecord = onStopRecord,
             onPreviewClip = onPreviewClip,
             onDeleteClip = onDeleteClip,
+            onUpdateClip = onUpdateAudioClip,
             onPickMusic = { musicPicker.launch(arrayOf("audio/*")) },
             onMusicVolumeChange = onMusicVolumeChange,
             onRemoveMusic = onRemoveMusic,

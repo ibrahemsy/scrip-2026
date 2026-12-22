@@ -36,6 +36,9 @@ import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.FilterChip
@@ -54,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -88,6 +92,7 @@ fun TimelineStrip(
     onEditCamera: () -> Unit,
     onOpenAudio: () -> Unit,
     onUpdateElement: (CanvasElement) -> Unit = {},
+    onUpdateAudioClip: (AudioClip) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var zoomPxPerSec by remember { mutableFloatStateOf(56f) }
@@ -103,6 +108,8 @@ fun TimelineStrip(
     val textEls = scene.elements.filter { it.type == ElementType.TEXT }
     val mediaEls = scene.elements.filter { it.type == ElementType.IMAGE || it.type == ElementType.SHAPE }
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
+    var selectedAudioClipId by remember(scene.id) { mutableStateOf<String?>(null) }
+    val selectedAudioClip = scene.audioClips.firstOrNull { it.id == selectedAudioClipId }
 
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
@@ -234,6 +241,35 @@ fun TimelineStrip(
                 }
             }
 
+            if (selectedAudioClip != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("timeline_selected_audio_clip"),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(selectedAudioClip.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${String.format("%.1f", selectedAudioClip.startTimeSec)}→${String.format("%.1f", selectedAudioClip.startTimeSec + selectedAudioClip.durationSec)}ث • مستوى الصوت ${(selectedAudioClip.volume * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { onUpdateAudioClip(selectedAudioClip.copy(isMuted = !selectedAudioClip.isMuted)) }, modifier = Modifier.testTag("timeline_audio_mute")) {
+                            Icon(if (selectedAudioClip.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, contentDescription = if (selectedAudioClip.isMuted) "إلغاء كتم المقطع" else "كتم المقطع")
+                        }
+                        IconButton(onClick = onOpenAudio, modifier = Modifier.testTag("timeline_audio_settings")) {
+                            Icon(Icons.Rounded.AudioFile, contentDescription = "فتح أدوات الصوت")
+                        }
+                    }
+                }
+            }
+
             Row(modifier = Modifier.fillMaxWidth()) {
                 // Fixed track headers column
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(68.dp)) {
@@ -335,13 +371,21 @@ fun TimelineStrip(
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            val camText = "Zoom ${String.format("%.1f", scene.cameraStart.zoom)}x → ${String.format("%.1f", scene.cameraEnd.zoom)}x"
-                            Text(
-                                text = camText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF4338CA),
-                                maxLines = 1,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("● البداية • ${String.format("%.2f", scene.cameraStart.zoom)}×", style = MaterialTheme.typography.labelSmall, color = Color(0xFF4338CA))
+                                    Text("أفقي ${String.format("%.2f", scene.cameraStart.panX)} • عمودي ${String.format("%.2f", scene.cameraStart.panY)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("→", color = Color(0xFF4338CA), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 6.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("النهاية • ${String.format("%.2f", scene.cameraEnd.zoom)}×", style = MaterialTheme.typography.labelSmall, color = Color(0xFF4338CA))
+                                    Text("أفقي ${String.format("%.2f", scene.cameraEnd.panX)} • عمودي ${String.format("%.2f", scene.cameraEnd.panY)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
 
                         // Audio track bar with real WAV waveform peak previews
@@ -369,6 +413,12 @@ fun TimelineStrip(
                                     AudioClipBar(
                                         clip = clip,
                                         pxPerSec = pxPerSec,
+                                        pxPerSecReal = pxPerSecReal,
+                                        totalDurationSec = totalDuration,
+                                        snapIntervalSec = if (snapToGrid) 0.5f else null,
+                                        selected = selectedAudioClipId == clip.id,
+                                        onSelect = { selectedAudioClipId = clip.id },
+                                        onUpdateClip = onUpdateAudioClip,
                                     )
                                 }
                             }
@@ -394,19 +444,31 @@ fun TimelineStrip(
 private fun AudioClipBar(
     clip: AudioClip,
     pxPerSec: Dp,
+    pxPerSecReal: Float,
+    totalDurationSec: Float,
+    snapIntervalSec: Float?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onUpdateClip: (AudioClip) -> Unit,
 ) {
     val peaks by produceState(initialValue = emptyList(), key1 = clip.filePath) {
         value = withContext(Dispatchers.IO) {
             StudioAudioMixer.readWaveformPeaks(clip.filePath, bucketCount = 32)
         }
     }
+    var previewClip by remember(clip.id) { mutableStateOf<AudioClip?>(null) }
+    val shownClip = previewClip ?: clip
+
     Box(
         modifier = Modifier
-            .offset(x = (clip.startTimeSec * pxPerSec.value).dp)
-            .width((clip.durationSec * pxPerSec.value).dp.coerceAtLeast(48.dp))
+            .offset(x = (shownClip.startTimeSec * pxPerSec.value).dp)
+            .width((shownClip.durationSec * pxPerSec.value).dp.coerceAtLeast(48.dp))
             .fillMaxHeight()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (clip.isMuted) Color.Gray else Color(0xFFDC4C3E)),
+            .background(if (clip.isMuted) Color.Gray else Color(0xFFDC4C3E))
+            .then(if (selected) Modifier.border(2.dp, Color(0xFFFDE047), RoundedCornerShape(8.dp)) else Modifier)
+            .clickable(onClick = onSelect)
+            .testTag("timeline_audio_clip_${clip.id}"),
         contentAlignment = Alignment.Center,
     ) {
         if (peaks.isNotEmpty()) {
@@ -426,14 +488,89 @@ private fun AudioClipBar(
                 }
             }
         }
-        Text(
-            clip.label,
-            color = Color.White,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 6.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp)
+                .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
+                    var draggedPx = 0f
+                    var latest = clip
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            draggedPx = 0f
+                            latest = clip
+                            onSelect()
+                            previewClip = clip
+                        },
+                        onDragEnd = {
+                            if (latest.startTimeSec != clip.startTimeSec) onUpdateClip(latest)
+                            previewClip = null
+                        },
+                        onDragCancel = { previewClip = null },
+                    ) { change, dragAmount ->
+                        change.consume()
+                        draggedPx += dragAmount
+                        val movedStart = AudioClipTimingCalculator.move(
+                            startTimeSec = clip.startTimeSec,
+                            durationSec = clip.durationSec,
+                            deltaSec = draggedPx / pxPerSecReal.coerceAtLeast(1f),
+                            sceneDurationSec = totalDurationSec,
+                            snapIntervalSec = snapIntervalSec,
+                        )
+                        latest = clip.copy(startTimeSec = movedStart)
+                        previewClip = latest
+                    }
+                },
+        ) {
+            Text(clip.label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(16.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(topEnd = 7.dp, bottomEnd = 7.dp))
+                    .testTag("timeline_audio_trim_end")
+                    .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
+                        var draggedPx = 0f
+                        var latest = clip
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                draggedPx = 0f
+                                latest = clip
+                                onSelect()
+                                previewClip = clip
+                            },
+                            onDragEnd = {
+                                if (latest.durationSec != clip.durationSec) onUpdateClip(latest)
+                                previewClip = null
+                            },
+                            onDragCancel = { previewClip = null },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            draggedPx += dragAmount
+                            val duration = AudioClipTimingCalculator.resizeEnd(
+                                startTimeSec = clip.startTimeSec,
+                                durationSec = clip.durationSec,
+                                deltaSec = draggedPx / pxPerSecReal.coerceAtLeast(1f),
+                                sceneDurationSec = totalDurationSec,
+                                snapIntervalSec = snapIntervalSec,
+                            )
+                            latest = clip.copy(durationSec = duration)
+                            previewClip = latest
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.width(7.dp).fillMaxHeight().padding(vertical = 7.dp)) {
+                    drawLine(Color.White, Offset(size.width * 0.35f, 0f), Offset(size.width * 0.35f, size.height), strokeWidth = 1.5f)
+                    drawLine(Color.White, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.7f, size.height), strokeWidth = 1.5f)
+                }
+            }
+        }
     }
 }
 
