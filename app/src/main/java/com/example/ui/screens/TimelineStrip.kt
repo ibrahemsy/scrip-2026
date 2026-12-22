@@ -259,6 +259,11 @@ fun TimelineStrip(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Text(
+                                "تلاشي ${String.format("%.1f", selectedAudioClip.fadeInSec)}ث / ${String.format("%.1f", selectedAudioClip.fadeOutSec)}ث • ${if (selectedAudioClip.volumeAutomation.size == 5) "منحنى 5 نقاط" else "مستوى ثابت"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         IconButton(onClick = { onUpdateAudioClip(selectedAudioClip.copy(isMuted = !selectedAudioClip.isMuted)) }, modifier = Modifier.testTag("timeline_audio_mute")) {
                             Icon(if (selectedAudioClip.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, contentDescription = if (selectedAudioClip.isMuted) "إلغاء كتم المقطع" else "كتم المقطع")
@@ -502,6 +507,39 @@ private fun AudioClipBar(
                         cap = StrokeCap.Round,
                     )
                 }
+            }
+        }
+        if (clip.fadeInSec > 0f || clip.fadeOutSec > 0f || clip.volumeAutomation.isNotEmpty()) {
+            Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                val controls = clip.volumeAutomation.takeIf { it.size == 5 } ?: List(5) { 1f }
+                val duration = clip.durationSec.coerceAtLeast(0.01f)
+                val envelope = Path()
+                controls.forEachIndexed { index, level ->
+                    val progress = index / 4f
+                    val elapsed = progress * duration
+                    val fadeInGain = if (clip.fadeInSec > 0f) {
+                        (elapsed / clip.fadeInSec).coerceIn(0f, 1f)
+                    } else 1f
+                    val remaining = duration - elapsed
+                    val fadeOutGain = if (clip.fadeOutSec > 0f) {
+                        (remaining / clip.fadeOutSec).coerceIn(0f, 1f)
+                    } else 1f
+                    val gain = (level.coerceIn(0f, 1f) * fadeInGain.coerceAtMost(fadeOutGain))
+                        .coerceIn(0f, 1f)
+                    val x = progress * size.width
+                    val y = size.height * (0.88f - gain * 0.24f)
+                    if (index == 0) envelope.moveTo(x, y) else envelope.lineTo(x, y)
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.95f),
+                        radius = 2.2f,
+                        center = Offset(x, y),
+                    )
+                }
+                drawPath(
+                    path = envelope,
+                    color = Color.White.copy(alpha = 0.95f),
+                    style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
         }
         Row(
