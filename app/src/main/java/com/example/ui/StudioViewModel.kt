@@ -1169,25 +1169,65 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
         _selectedElementId.value = null
         _isPlaying.value = true
+        audio.stopVoiceFile()
+        audio.stopScheduledVoiceClips()
         if (project.musicPath.isNotBlank()) {
             audio.playMusicFile(project.musicPath, project.musicVolume)
         }
         playbackJob?.cancel()
         playbackJob = viewModelScope.launch {
-            var lastVoicedScene = -1
+            var lastPlaybackSceneId: String? = null
+            var lastTimelineTimeSec: Float? = null
+            val activeClipIds = mutableSetOf<String>()
             val tickMs = 33L
             while (_isPlaying.value) {
                 val proj = _activeProject.value ?: break
                 val idx = _activeSceneIndex.value.coerceIn(0, proj.scenes.lastIndex)
                 val scene = proj.scenes[idx]
 
-                if (lastVoicedScene != idx) {
-                    lastVoicedScene = idx
-                    val voiceClip = scene.audioClips.firstOrNull { it.kind == AudioKind.VOICEOVER && !it.isMuted && it.filePath.isNotBlank() }
-                    if (voiceClip != null) {
-                        audio.playVoiceFile(voiceClip.filePath, voiceClip.volume, voiceClip.sourceStartSec)
-                    } else if (proj.enableVoice && scene.narration.isNotBlank()) {
+                if (lastPlaybackSceneId != scene.id) {
+                    audio.stopScheduledVoiceClips()
+                    activeClipIds.clear()
+                    lastTimelineTimeSec = null
+                    lastPlaybackSceneId = scene.id
+                    val hasVoiceover = scene.audioClips.any {
+                        it.kind == AudioKind.VOICEOVER && !it.isMuted && it.filePath.isNotBlank()
+                    }
+                    if (!hasVoiceover && proj.enableVoice && scene.narration.isNotBlank()) {
                         audio.speak(scene.narration, proj.language)
+                    }
+                }
+
+                val timelineNowSec = _currentTimeSec.value.coerceIn(0f, scene.durationSec)
+                val expectedStepSec = (tickMs / 1000f) * _playbackSpeed.value
+                val previousTimelineTime = lastTimelineTimeSec
+                if (previousTimelineTime != null) {
+                    val actualStepSec = timelineNowSec - previousTimelineTime
+                    if (actualStepSec < -0.02f || actualStepSec > expectedStepSec + 0.08f) {
+                        audio.stopScheduledVoiceClips()
+                        activeClipIds.clear()
+                    }
+                }
+                lastTimelineTimeSec = timelineNowSec
+
+                val activeClips = scene.audioClips.filter { clip ->
+                    !clip.isMuted &&
+                        clip.filePath.isNotBlank() &&
+                        timelineNowSec >= clip.startTimeSec &&
+                        timelineNowSec < clip.startTimeSec + clip.durationSec
+                }
+                val timelineActiveIds = activeClips.mapTo(mutableSetOf()) { it.id }
+                (activeClipIds - timelineActiveIds).forEach(audio::stopScheduledVoiceClip)
+                activeClipIds.retainAll(timelineActiveIds)
+                activeClips.forEach { clip ->
+                    if (activeClipIds.add(clip.id)) {
+                        val elapsedInClip = (timelineNowSec - clip.startTimeSec).coerceAtLeast(0f)
+                        audio.playScheduledVoiceClip(
+                            clipId = clip.id,
+                            path = clip.filePath,
+                            volume = clip.volume,
+                            sourceStartSec = clip.sourceStartSec + elapsedInClip,
+                        )
                     }
                 }
 

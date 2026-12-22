@@ -23,6 +23,7 @@ class AudioStudioController(private val context: Context) {
     private var recordingStartMs: Long = 0L
 
     private var voicePlayer: MediaPlayer? = null
+    private val scheduledVoicePlayers = mutableMapOf<String, MediaPlayer>()
     private var musicPlayer: MediaPlayer? = null
 
     private var tts: TextToSpeech? = null
@@ -147,6 +148,53 @@ class AudioStudioController(private val context: Context) {
         }
     }
 
+    /**
+     * Plays one timeline clip without stopping other scheduled clips.
+     * [sourceStartSec] is measured inside the original media file.
+     */
+    fun playScheduledVoiceClip(
+        clipId: String,
+        path: String,
+        volume: Float,
+        sourceStartSec: Float = 0f,
+    ) {
+        stopScheduledVoiceClip(clipId)
+        if (clipId.isBlank() || path.isBlank() || !File(path).exists()) return
+        var player: MediaPlayer? = null
+        try {
+            player = MediaPlayer().apply {
+                setDataSource(path)
+                setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
+                setOnCompletionListener { completed ->
+                    if (scheduledVoicePlayers[clipId] === completed) {
+                        scheduledVoicePlayers.remove(clipId)
+                    }
+                    try { completed.release() } catch (_: Exception) {}
+                }
+                prepare()
+                val startMs = (sourceStartSec.coerceAtLeast(0f) * 1000f).toInt()
+                if (startMs > 0) seekTo(startMs)
+            }
+            scheduledVoicePlayers[clipId] = player
+            player.start()
+        } catch (e: Exception) {
+            scheduledVoicePlayers.remove(clipId)
+            try { player?.release() } catch (_: Exception) {}
+            Log.e(TAG, "Failed playing scheduled voice clip $clipId", e)
+        }
+    }
+
+    fun stopScheduledVoiceClip(clipId: String) {
+        val player = scheduledVoicePlayers.remove(clipId) ?: return
+        try { player.setOnCompletionListener(null) } catch (_: Exception) {}
+        try { player.stop() } catch (_: Exception) {}
+        try { player.release() } catch (_: Exception) {}
+    }
+
+    fun stopScheduledVoiceClips() {
+        scheduledVoicePlayers.keys.toList().forEach(::stopScheduledVoiceClip)
+    }
+
     fun playMusicFile(path: String, volume: Float = 0.25f) {
         stopMusic()
         if (path.isBlank() || !File(path).exists()) return
@@ -179,6 +227,7 @@ class AudioStudioController(private val context: Context) {
         pendingTts = null
         try { tts?.stop() } catch (_: Exception) {}
         stopVoiceFile()
+        stopScheduledVoiceClips()
         stopMusic()
     }
 
