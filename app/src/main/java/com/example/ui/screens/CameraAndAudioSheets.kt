@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.audio.GeminiVoicePreset
 import com.example.model.AudioClip
+import com.example.model.AudioKind
 import com.example.model.CameraKeyframe
 import com.example.model.CustomStroke
 import com.example.model.StrokePoint
@@ -202,6 +203,7 @@ fun AudioStudioSheet(
     onDeleteClip: (String) -> Unit,
     onUpdateClip: (AudioClip) -> Unit,
     onPickMusic: () -> Unit,
+    onPickSceneAudio: (AudioKind) -> Unit,
     onMusicVolumeChange: (Float) -> Unit,
     onRemoveMusic: () -> Unit,
     onPermissionDenied: () -> Unit,
@@ -215,6 +217,7 @@ fun AudioStudioSheet(
     onGenerateGeminiVoiceAll: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var sceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -340,9 +343,47 @@ fun AudioStudioSheet(
                 }
             }
 
+            // Import independent audio clip for this scene.
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("إضافة ملف صوتي إلى هذا المشهد", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "استورد تعليقاً أو موسيقى خاصة بالمشهد أو مؤثراً صوتياً. سيُنسخ الملف إلى مساحة التطبيق ويظهر في الخط الزمني.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(AudioKind.entries, key = { it.id }) { kind ->
+                            FilterChip(
+                                selected = sceneAudioKind == kind,
+                                onClick = { sceneAudioKind = kind },
+                                label = { Text(kind.labelAr) },
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { onPickSceneAudio(sceneAudioKind) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Icon(Icons.Rounded.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("اختيار ملف صوتي من الجهاز")
+                    }
+                }
+            }
+
             // Attached clips on this scene
             if (scene.audioClips.isNotEmpty()) {
-                Text("التسجيلات المرفقة بالمشهد", style = MaterialTheme.typography.titleSmall)
+                Text("المقاطع الصوتية المرفقة بالمشهد", style = MaterialTheme.typography.titleSmall)
                 scene.audioClips.forEach { clip ->
                     var clipVolume by remember(clip.id, clip.volume) { mutableFloatStateOf(clip.volume) }
                     Surface(
@@ -359,7 +400,7 @@ fun AudioStudioSheet(
                                 Icon(Icons.Rounded.AudioFile, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                                 Spacer(Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(clip.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    Text("${clip.kind.labelAr} • ${clip.label}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                                     Text(
                                         "البداية ${String.format("%.1f", clip.startTimeSec)}ث • المدة ${String.format("%.1f", clip.durationSec)}ث • المصدر ${String.format("%.1f", clip.sourceStartSec)}ث",
                                         style = MaterialTheme.typography.labelSmall,

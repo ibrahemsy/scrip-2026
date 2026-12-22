@@ -253,7 +253,7 @@ fun TimelineStrip(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(selectedAudioClip.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${selectedAudioClip.kind.labelAr}: ${selectedAudioClip.label}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${String.format("%.1f", selectedAudioClip.startTimeSec)}→${String.format("%.1f", selectedAudioClip.startTimeSec + selectedAudioClip.durationSec)}ث • مستوى الصوت ${(selectedAudioClip.volume * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
@@ -475,7 +475,13 @@ private fun AudioClipBar(
             .width((shownClip.durationSec * pxPerSec.value).dp.coerceAtLeast(48.dp))
             .fillMaxHeight()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (clip.isMuted) Color.Gray else Color(0xFFDC4C3E))
+            .background(
+                if (clip.isMuted) Color.Gray else when (clip.kind.id) {
+                    "music" -> Color(0xFF0F766E)
+                    "sfx" -> Color(0xFF7C3AED)
+                    else -> Color(0xFFDC4C3E)
+                }
+            )
             .then(if (selected) Modifier.border(2.dp, Color(0xFFFDE047), RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onSelect)
             .testTag("timeline_audio_clip_${clip.id}"),

@@ -3,6 +3,8 @@ package com.example.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.media.MediaMetadataRetriever
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -1085,6 +1087,102 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             scene.copy(audioClips = scene.audioClips.filterNot { it.id == clipId })
         }
     }
+    fun importAudioClip(uri: Uri, kind: AudioKind) {
+        val targetSceneId = activeSceneOrNull()?.id ?: return
+        viewModelScope.launch {
+            var copiedFile: File? = null
+            try {
+                val imported = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val displayName = resolver.query(
+                        uri,
+                        arrayOf(OpenableColumns.DISPLAY_NAME),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
+                    }?.takeIf { it.isNotBlank() } ?: "مقطع صوتي"
+
+                    val directory = File(getApplication<Application>().filesDir, "audio").apply { mkdirs() }
+                    val target = File(directory, "scene_${UUID.randomUUID()}.media")
+                    try {
+                        val input = resolver.openInputStream(uri)
+                            ?: throw IllegalStateException("تعذر فتح ملف الصوت المحدد")
+                        input.use { source ->
+                            FileOutputStream(target).use { output -> source.copyTo(output) }
+                        }
+                        if (!target.exists() || target.length() <= 0L) {
+                            throw IllegalStateException("ملف الصوت فارغ")
+                        }
+
+                        val retriever = MediaMetadataRetriever()
+                        val durationSec = try {
+                            retriever.setDataSource(target.absolutePath)
+                            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                                ?.toLongOrNull()
+                                ?.div(1000f)
+                        } finally {
+                            try { retriever.release() } catch (_: Exception) {}
+                        } ?: throw IllegalStateException("تعذر قراءة مدة ملف الصوت")
+
+                        Triple(target, displayName, durationSec.coerceAtLeast(0.5f))
+                    } catch (e: Exception) {
+                        target.delete()
+                        throw e
+                    }
+                }
+                copiedFile = imported.first
+
+                val active = activeSceneOrNull()
+                if (active?.id != targetSceneId) {
+                    imported.first.delete()
+                    return@launch
+                }
+
+                val startTime = _currentTimeSec.value.coerceIn(0f, 29.5f)
+                val sourceDuration = imported.third.coerceAtLeast(0.5f)
+                val clipDuration = sourceDuration.coerceAtMost((30f - startTime).coerceAtLeast(0.5f))
+                val cleanName = imported.second.substringAfterLast('/').substringBeforeLast('.')
+                    .ifBlank { "مقطع صوتي" }
+                val clip = AudioClip(
+                    label = cleanName,
+                    kind = kind,
+                    filePath = imported.first.absolutePath,
+                    startTimeSec = startTime,
+                    durationSec = clipDuration,
+                    volume = 1f,
+                    sourceStartSec = 0f,
+                    sourceDurationSec = sourceDuration,
+                )
+                mutateActiveScene(pushUndo = true) { scene ->
+                    if (scene.id != targetSceneId) scene else {
+                        val newSceneDuration = maxOf(
+                            scene.durationSec,
+                            startTime + clipDuration + 0.3f,
+                        ).coerceAtMost(30f)
+                        scene.copy(
+                            audioClips = scene.audioClips + clip,
+                            durationSec = newSceneDuration,
+                        )
+                    }
+                }
+                copiedFile = null
+                val kindPrefix = when (kind) {
+                    AudioKind.VOICEOVER -> "تعليق"
+                    AudioKind.MUSIC -> "موسيقى"
+                    AudioKind.SFX -> "مؤثر"
+                }
+                _toastMessage.value = "تم استيراد $kindPrefix «$cleanName» وإضافته إلى المشهد"
+            } catch (e: Exception) {
+                copiedFile?.delete()
+                Log.e(TAG, "Scene audio import failed", e)
+                _toastMessage.value = "تعذر استيراد ملف الصوت: ${e.localizedMessage ?: "تحقق من صيغة الملف"}"
+            }
+        }
+    }
+
 
     fun updateAudioClip(updated: AudioClip, pushUndo: Boolean = true) {
         val scene = activeSceneOrNull() ?: return

@@ -112,6 +112,7 @@ import com.example.R
 import com.example.drawing.StudioRenderer
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
+import com.example.model.AudioKind
 import com.example.model.BoardTheme
 import com.example.model.CameraKeyframe
 import com.example.model.CanvasElement
@@ -172,6 +173,7 @@ fun EditorScreen(
     onDeleteClip: (String) -> Unit,
     onUpdateAudioClip: (AudioClip) -> Unit,
     onImportMusic: (Uri) -> Unit,
+    onImportAudioClip: (Uri, AudioKind) -> Unit,
     onMusicVolumeChange: (Float) -> Unit,
     onRemoveMusic: () -> Unit,
     onExportJson: (Uri) -> Unit,
@@ -253,6 +255,7 @@ fun EditorScreen(
     var showInspector by remember { mutableStateOf(false) }
     var showCameraSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
+    var pendingSceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
     var showFreehandSheet by remember { mutableStateOf(false) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -260,6 +263,9 @@ fun EditorScreen(
     }
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImportMusic(uri)
+    }
+    val sceneAudioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onImportAudioClip(uri, pendingSceneAudioKind)
     }
     val jsonSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) onExportJson(uri)
@@ -936,6 +942,10 @@ fun EditorScreen(
             onDeleteClip = onDeleteClip,
             onUpdateClip = onUpdateAudioClip,
             onPickMusic = { musicPicker.launch(arrayOf("audio/*")) },
+            onPickSceneAudio = { kind ->
+                pendingSceneAudioKind = kind
+                sceneAudioPicker.launch(arrayOf("audio/*"))
+            },
             onMusicVolumeChange = onMusicVolumeChange,
             onRemoveMusic = onRemoveMusic,
             onPermissionDenied = onPermissionDenied,
