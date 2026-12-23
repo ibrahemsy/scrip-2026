@@ -211,3 +211,5 @@ The study hub now registers 126 specialist workspaces, including 36 additional a
 ## مكتبة 100 رسمة لكل مادة وتخصص
 
 يولد `tools/generate_specialty_drawing_packs.py` 100 رسمة SVG مستقلة لكل تخصص من التخصصات والمجالات الفرعية الـ365: 36,500 رسمة في 365 حزمة ZIP، وملف رئيسي واحد يجمعها ليستورده التطبيق مرة واحدة، مع فهرس وبصمات SHA-256. تُوسم الرسومات بمراحل رياض الأطفال والصفوف 1–12، والتعليم المهني والتقني، والجامعة، والدراسات العليا، والتطوير المهني وإعداد المدربين. راجع [دليل المكتبة](docs/SPECIALTY_DRAWING_LIBRARY_100_PER_FIELD_AR.md).
+
+ينشر GitHub Actions المكتبة بعد التحقق منها في Artifact باسم `scrip-2026-specialty-drawing-library-365` ضمن [سير توليد الرسومات التخصصية](https://github.com/ibrahemsy/scrip-2026/actions/workflows/specialty-drawing-packs.yml). نزّل Artifact وفك غلاف ZIP الخارجي، ثم اختر الملف الداخلي `specialty-drawing-library.zip` من زر **عرض رسومات التخصص (100) من المكتبة الشاملة** في التطبيق؛ يُحفظ الربط مرة واحدة وتُقرأ حزمة التخصص المحدد عند الطلب. خطوات الاستخدام والمرشحات وإدراج الرسومات موضحة في القسم 10.8 من [دليل المستخدم العربي](docs/USER_GUIDE_AR.md).
