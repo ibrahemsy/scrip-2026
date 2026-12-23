@@ -281,7 +281,7 @@ fun EducationDomainsDialog(
                     onClick = { showExpandedCatalog = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("استعراض التخصصات والمجالات الفرعية الـ365")
+                    Text("استعراض التخصصات والمجالات الفرعية الـ425")
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -298,18 +298,27 @@ fun EducationDomainsDialog(
                         if (universeImportBusy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("استيراد ${"%,d".format(universeImportProgress)} / 182,500")
+                            Text("استيراد ${"%,d".format(universeImportProgress)} / 212,500")
                         } else {
-                            Text("استيراد فهرس 182,500 مسار")
+                            Text("استيراد/تحديث فهرس 212,500 مسار")
                         }
                     }
                     Button(
                         onClick = { showUniverseCatalog = true },
-                        enabled = universeCatalogCount > 0 && !universeImportBusy,
+                        enabled = universeCatalogCount == EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT && !universeImportBusy,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("بحث في الموسوعة (${"%,d".format(universeCatalogCount)})")
                     }
+                }
+                if (universeCatalogCount > 0 &&
+                    universeCatalogCount != EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT
+                ) {
+                    Text(
+                        "الفهرس المحلي قديم: يحتوي ${"%,d".format(universeCatalogCount)} مساراً، بينما الإصدار الحالي يحتوي 212,500 مسار. استورد/حدّث الفهرس من الملف الجديد لإظهار التخصصات الستين المضافة؛ البحث في النسخة القديمة متوقف حتى اكتمال التحديث.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
                 universeImportStatus?.let { status ->
                     Text(
