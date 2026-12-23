@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 100 editable SVG teaching drawings for each of 365 specialty anchors.
+"""Generate 100 editable SVG teaching drawings for each of 425 specialty anchors.
 
 The pack is independent from the 100k composite learning tracks: grade, audience,
 and training variants reuse the same canonical specialty pack rather than copying
@@ -33,7 +33,7 @@ DRAWING_TYPES = [
     "data-chart",
 ]
 DRAWINGS_PER_SPECIALTY = 100
-SPECIALTY_COUNT = 365
+SPECIALTY_COUNT = 425
 
 STAGE_BY_ID = None
 
