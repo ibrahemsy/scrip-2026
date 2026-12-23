@@ -2,7 +2,7 @@
 
 ## الهدف
 
-ينشئ `tools/generate_domain_universe.py` مجموعة قابلة للتوسع من 182,500 مسار تعلم مركب ومليون رسم SVG، اعتماداً على 365 تخصصاً ومجالاً فرعياً موجود في `domain-taxonomy-200.json`.
+ينشئ `tools/generate_domain_universe.py` مجموعة قابلة للتوسع من 182,500 مسار تعلم مركب و1,825,000 رسم SVG، اعتماداً على 365 تخصصاً ومجالاً فرعياً موجود في `domain-taxonomy-200.json`.
 
 ## طريقة الاشتقاق
 
@@ -42,7 +42,7 @@
 
 ينشر سير العمل [Generate 182.5k educational domain universe](../.github/workflows/domain-universe.yml) ملفين مستقلين:
 - `scrip-2026-domain-catalog-182500`: ملف `domain-catalog.jsonl` وحده، مخصص للاستيراد في تطبيق Android والبحث دون اتصال.
-- `scrip-2026-182500-domains-1825k-drawings`: الأرشيف الكامل الذي يضم فهارس JSONL و183 حزمة ZIP وبداخلها ملفات SVG المليون.
+- `scrip-2026-182500-domains-1825k-drawings`: الأرشيف الكامل الذي يضم فهارس JSONL و183 حزمة ZIP وبداخلها ملفات SVG الـ1,825,000.
 
 يمكن تنزيل الملف المختصر وحده عند الحاجة إلى البحث والبطاقات التعليمية؛ أما ملفات SVG الفعلية فتوجد في الأرشيف الكامل.
 

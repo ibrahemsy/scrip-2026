@@ -17,7 +17,7 @@
 
 ## الصفوف والمراحل التعليمية
 
-كل حزمة تحتوي 100 رسمة موزعة على عشرة مستويات توجيه:
+كل حزمة تحتوي 100 رسمة موزعة على عشرة مستويات توجيه. هذه المكتبة توفر 100 رسمة لكل تخصص إجمالاً، وليست 100 رسمة مستقلة لكل صف مدرسي أو لكل مرحلة على حدة.:
 1. رياض الأطفال والطفولة المبكرة.
 2. الصفوف 1–3.
 3. الصفوف 4–6.
@@ -48,7 +48,7 @@ python -m unittest tools.tests.test_specialty_drawing_packs -v
 python tools/generate_specialty_drawing_packs.py --output-dir build/specialty-drawings
 ```
 
-ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
+ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact المفرد `scrip-2026-specialty-drawing-library-365` وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
 
 ## حدود الاعتماد
 
