@@ -298,9 +298,9 @@ fun EducationDomainsDialog(
                         if (universeImportBusy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("استيراد ${"%,d".format(universeImportProgress)} / 100,000")
+                            Text("استيراد ${"%,d".format(universeImportProgress)} / 182,500")
                         } else {
-                            Text("استيراد فهرس 100 ألف")
+                            Text("استيراد فهرس 182,500 مسار")
                         }
                     }
                     Button(
