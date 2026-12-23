@@ -1,6 +1,7 @@
 package com.example.education
 
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -72,6 +73,7 @@ class EducationSpecialtyDrawingRepositoryTest {
                 .put("baseSpecialties", manifestIds.size)
                 .put("generatedPacks", manifestIds.size)
                 .put("drawingsPerSpecialty", 100)
+                .put("stageBandCount", 10)
                 .put("includedSpecialtyIds", JSONArray(manifestIds))
             zip.putNextEntry(ZipEntry("library-manifest.json"))
             zip.write(libraryManifest.toString().toByteArray(Charsets.UTF_8))
@@ -93,6 +95,22 @@ class EducationSpecialtyDrawingRepositoryTest {
         )
         assertEquals((1..100).toSet(), result.keys)
         assertTrue(result[100].orEmpty().contains("D046 100"))
+    }
+
+    @Test
+    fun readsSelectedSpecialtyFromInstalledMasterLibraryFile() {
+        val archive = File.createTempFile("scrip-specialty-library", ".zip")
+        try {
+            archive.writeBytes(makeMasterLibrary())
+            val result = EducationSpecialtyDrawingRepository.readDrawingsFromLibraryFile(
+                archive,
+                "D046",
+            )
+            assertEquals((1..100).toSet(), result.keys)
+            assertTrue(result[100].orEmpty().contains("D046 100"))
+        } finally {
+            archive.delete()
+        }
     }
 
     @Test
