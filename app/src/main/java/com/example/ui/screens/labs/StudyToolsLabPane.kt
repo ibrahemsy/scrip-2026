@@ -37,7 +37,7 @@ fun StudyToolsLabPane(
     labId: String,
     modifier: Modifier = Modifier,
 ) {
-    val definition = remember(labId) { StudyLabCatalog.get(labId) ?: CoreScienceLabCatalog.get(labId) }
+    val definition = remember(labId) { StudyLabCatalog.get(labId) ?: CoreScienceLabCatalog.get(labId) ?: AdvancedScienceLabCatalog.get(labId) }
     if (definition == null) {
         Column(modifier = modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("لم يتم العثور على المختبر", style = MaterialTheme.typography.titleLarge)
@@ -115,7 +115,7 @@ fun StudyToolsLabPane(
                 Button(
                     onClick = {
                         try {
-                            outcome = if (CoreScienceLabCatalog.contains(labId)) CoreScienceLabCatalog.calculate(labId, values) else StudyLabCatalog.calculate(labId, values)
+                            outcome = if (AdvancedScienceLabCatalog.contains(labId)) AdvancedScienceLabCatalog.calculate(labId, values) else if (CoreScienceLabCatalog.contains(labId)) CoreScienceLabCatalog.calculate(labId, values) else StudyLabCatalog.calculate(labId, values)
                             error = null
                         } catch (e: IllegalArgumentException) {
                             outcome = null

@@ -13,6 +13,10 @@ class CoreScienceLabCatalogTest {
         assertEquals(53, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(StudioEngineRegistry.modules.map { it.id }.containsAll(ids))
+        val advancedIds = com.example.study.AdvancedScienceLabCatalog.definitions.map { it.id }
+        assertEquals(36, advancedIds.size)
+        assertEquals(advancedIds.size, advancedIds.toSet().size)
+        assertTrue(StudioEngineRegistry.modules.map { it.id }.containsAll(advancedIds))
     }
 
     @Test
@@ -86,5 +90,12 @@ class CoreScienceLabCatalogTest {
         )
         assertTrue(result.details.any { it.contains("3.313035e-19") })
         assertTrue(result.details.any { it.contains("89875517873681") })
+    }
+    @Test
+    fun advancedMathPhysicsChemistryCalculatorsReturnResults() {
+        assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("math-complex", mapOf("re" to "3", "im" to "4")).details.any { it.contains("5.000") })
+        assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("physics-projectile", mapOf("speed" to "20", "angle" to "45")).details.any { it.contains("40.789") })
+        assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("chem-buffer", mapOf("pka" to "4.76", "ratio" to "1")).details.any { it.contains("4.760") })
+        assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("chem-spectroscopy", mapOf("epsilon" to "100", "concentration" to "0.01", "path" to "1")).details.any { it.contains("1.000") })
     }
 }
