@@ -152,7 +152,7 @@ jobs:
               "generatedDrawings": 42500,
           }
           Path("build/specialty-drawings/library-release.json").write_text(
-              json.dumps(data, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           PY
