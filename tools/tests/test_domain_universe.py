@@ -36,7 +36,7 @@ class DomainUniverseTests(unittest.TestCase):
         anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
         by_id = {item["id"]: item for item in anchors}
         self.assertEqual(365, len(by_id))
-        self.assertIn("D365", by_id)
+        self.assertIn("D425", by_id)
         self.assertEqual(20, len({item["groupId"] for item in anchors}))
 
     def test_small_generation_creates_sharded_metadata_and_ten_svg_types(self):
