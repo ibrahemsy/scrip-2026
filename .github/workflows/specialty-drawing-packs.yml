@@ -1,13 +1,16 @@
 name: Generate 100 drawings for every specialty
-run-name: Generate 20,000 subject drawings — ${{ github.sha }}
+run-name: Generate 36,500 subject drawings — ${{ github.sha }}
 
 on:
   push:
     branches: [main]
     paths:
+      - "tools/build_specialty_taxonomy.py"
       - "tools/generate_specialty_drawing_packs.py"
       - "tools/tests/test_specialty_drawing_packs.py"
       - "assets/education-domains/domain-taxonomy-200.json"
+      - "assets/education-domains/catalog.json"
+      - "assets/education-domains/families/*.json"
       - "assets/education-domains/learning-stage-taxonomy.json"
       - ".github/workflows/specialty-drawing-packs.yml"
   workflow_dispatch:
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate and verify 200 specialty packs and 20,000 drawings
+    name: Generate and verify 365 specialty packs and 36,500 drawings
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -51,11 +54,11 @@ jobs:
           root = Path("build/specialty-drawings")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
           catalog = json.loads((root / "specialty-catalog.json").read_text(encoding="utf-8"))
-          assert manifest["baseSpecialties"] == 200, manifest
-          assert manifest["generatedPacks"] == 200, manifest
+          assert manifest["baseSpecialties"] == 365, manifest
+          assert manifest["generatedPacks"] == 365, manifest
           assert manifest["drawingsPerSpecialty"] == 100, manifest
-          assert manifest["generatedDrawings"] == 20000, manifest
-          assert len(catalog) == 200
+          assert manifest["generatedDrawings"] == 36500, manifest
+          assert len(catalog) == 365
           assert len({row["specialtyId"] for row in catalog}) == 200
           assert len(list((root / "packs").glob("*.zip"))) == 200
           master_path = root / manifest["masterArchive"]
@@ -97,14 +100,23 @@ jobs:
                   with zipfile.ZipFile(io.BytesIO(master.read(entry))) as nested:
                       assert nested.testzip() is None, entry
                       assert len([name for name in nested.namelist() if name.endswith(".svg")]) == 100, entry
-          print("Verified master library with 200 specialty packs, 20,000 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
+          print("Verified master library with 365 specialty packs, 36,500 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
           PY
 
       - name: Upload complete specialty drawing library
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-100-drawings-per-specialty
+          name: scrip-2026-100-drawings-per-specialty-365
           path: build/specialty-drawings/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload single master archive for one-step app import
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrip-2026-specialty-drawing-library-365
+          path: build/specialty-drawings/specialty-drawing-library.zip
           if-no-files-found: error
           retention-days: 30
           compression-level: 0

@@ -106,7 +106,7 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
         for arabic, english in area_names.items():
             if arabic in names:
                 continue
-            next_number = len(domains) + 1
+            next_number = len(domains) + len(added) + 1
             examples = [
                 f"رسم يحدد المكونات والمصطلحات الأساسية في {arabic}",
                 f"مخطط يوضح العلاقات والعمليات في {arabic}",

@@ -1,13 +1,16 @@
-name: Generate 100k educational domain universe — 1m diagrams (verified shards)
-run-name: Generate 100k domains and 1m SVG drawings — ${{ github.sha }}
+name: Generate 182.5k educational domain universe — 1.825m diagrams (verified shards)
+run-name: Generate 182.5k domains and 1.825m SVG drawings — ${{ github.sha }}
 
 on:
   push:
     branches: [main]
     paths:
+      - "tools/build_specialty_taxonomy.py"
       - "tools/generate_domain_universe.py"
       - "tools/tests/test_domain_universe.py"
       - "assets/education-domains/domain-taxonomy-200.json"
+      - "assets/education-domains/catalog.json"
+      - "assets/education-domains/families/*.json"
       - ".github/workflows/domain-universe.yml"
   workflow_dispatch:
 
@@ -20,7 +23,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate and verify 100,000 domains and 1,000,000 drawings
+    name: Generate and verify 182,500 domains and 1,825,000 drawings
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -46,14 +49,14 @@ jobs:
           from pathlib import Path
           root = Path("build/domain-universe")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-          assert manifest["generatedDomains"] == 100000, manifest
-          assert manifest["generatedDrawings"] == 1000000, manifest
-          assert manifest["shardCount"] == 100, manifest
-          assert manifest["baseSpecialtyCount"] == 200, manifest
+          assert manifest["generatedDomains"] == 182500, manifest
+          assert manifest["generatedDrawings"] == 1825000, manifest
+          assert manifest["shardCount"] == 182500, manifest
+          assert manifest["baseSpecialtyCount"] == 365, manifest
           assert manifest["visualizationProfileCount"] == 20, manifest
           assert manifest["catalogRecords"] == 100000, manifest
           assert manifest["catalog"] == "domain-catalog.jsonl", manifest
-          assert len(list(root.glob("domains-*.zip"))) == 100
+          assert len(list(root.glob("domains-*.zip"))) == 183
           catalog_lines = (root / "domain-catalog.jsonl").read_text(encoding="utf-8").splitlines()
           assert len(catalog_lines) == 100000, len(catalog_lines)
           catalog_ids = set()
@@ -90,13 +93,13 @@ jobs:
                       assert record["visualizationProfileId"] in profile_ids
                       domain_records += 1
           assert domain_records == 100000, domain_records
-          print("Verified 100,000 composite learning tracks, 1,000,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 100 valid shards.")
+          print("Verified 182,500 composite learning tracks, 1,825,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 100 valid shards.")
           PY
 
       - name: Upload domain universe
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-100k-domains-1m-drawings
+          name: scrip-2026-182500-domains-1825k-drawings
           path: build/domain-universe/
           if-no-files-found: error
           retention-days: 30
@@ -105,7 +108,7 @@ jobs:
       - name: Upload compact searchable catalogue
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-domain-catalog-100k
+          name: scrip-2026-domain-catalog-182500
           path: build/domain-universe/domain-catalog.jsonl
           if-no-files-found: error
           retention-days: 30
