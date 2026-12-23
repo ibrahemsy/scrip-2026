@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -215,6 +216,14 @@ fun AudioStudioSheet(
     onSelectGeminiVoice: (GeminiVoicePreset) -> Unit = {},
     onGenerateGeminiVoiceScene: () -> Unit = {},
     onGenerateGeminiVoiceAll: () -> Unit = {},
+    musicDuckingEnabled: Boolean = true,
+    musicDuckingLevel: Float = 0.45f,
+    musicDuckingAttackMs: Int = 140,
+    musicDuckingReleaseMs: Int = 420,
+    onMusicDuckingEnabledChange: (Boolean) -> Unit = {},
+    onMusicDuckingLevelChange: (Float) -> Unit = {},
+    onMusicDuckingAttackChange: (Int) -> Unit = {},
+    onMusicDuckingReleaseChange: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     var sceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
@@ -494,6 +503,34 @@ fun AudioStudioSheet(
                         }
                         Text("مستوى الصوت: ${(musicVolume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
                         Slider(value = musicVolume, onValueChange = onMusicVolumeChange, valueRange = 0f..1f)
+                    }
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("خفض الموسيقى تلقائياً أثناء الكلام", style = MaterialTheme.typography.titleSmall)
+                            Text("يخفض صوت الموسيقى عند وجود تعليق صوتي، ثم يعيده تدريجياً بعد انتهائه.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = musicDuckingEnabled, onCheckedChange = onMusicDuckingEnabledChange)
+                    }
+                    if (musicDuckingEnabled) {
+                        Text("مستوى الموسيقى أثناء التعليق: ${(musicDuckingLevel * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = musicDuckingLevel, onValueChange = onMusicDuckingLevelChange, valueRange = 0.05f..1f)
+                        Text("زمن خفض الموسيقى: ${musicDuckingAttackMs} مللي ثانية", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = musicDuckingAttackMs.toFloat(), onValueChange = { onMusicDuckingAttackChange(it.toInt()) }, valueRange = 20f..2000f)
+                        Text("زمن عودة الموسيقى: ${musicDuckingReleaseMs} مللي ثانية", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = musicDuckingReleaseMs.toFloat(), onValueChange = { onMusicDuckingReleaseChange(it.toInt()) }, valueRange = 20f..4000f)
                     }
                 }
             }
