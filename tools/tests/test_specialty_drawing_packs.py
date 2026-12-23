@@ -15,13 +15,20 @@ SPEC.loader.exec_module(module)
 
 
 class SpecialtyDrawingPackTests(unittest.TestCase):
-    def test_all_two_hundred_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
+    def test_all_365_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
         specialties, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
-        self.assertEqual(200, len(specialties))
+        self.assertEqual(365, len(specialties))
         self.assertEqual(10, len(stages))
         self.assertEqual(10, len(module.DRAWING_TYPES))
         self.assertEqual(100, module.DRAWINGS_PER_SPECIALTY)
-        self.assertEqual(200, len({item["id"] for item in specialties}))
+        self.assertEqual(365, len({item["id"] for item in specialties}))
+
+    def test_catalog_expands_forty_families_into_165_subspecialties(self):
+        from tools.build_specialty_taxonomy import build_taxonomy
+        taxonomy = build_taxonomy(ROOT)
+        self.assertEqual(365, taxonomy["domainCount"])
+        self.assertEqual(365, len(taxonomy["domains"]))
+        self.assertEqual(165, sum(1 for item in taxonomy["domains"] if item["id"] >= "D201"))
 
     def test_every_pack_contains_one_hundred_unique_valid_svg_drawings(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 100 editable SVG teaching drawings for each of 200 specialty anchors.
+"""Generate 100 editable SVG teaching drawings for each of 365 specialty anchors.
 
 The pack is independent from the 100k composite learning tracks: grade, audience,
 and training variants reuse the same canonical specialty pack rather than copying
@@ -33,7 +33,7 @@ DRAWING_TYPES = [
     "data-chart",
 ]
 DRAWINGS_PER_SPECIALTY = 100
-SPECIALTY_COUNT = 200
+SPECIALTY_COUNT = 365
 
 STAGE_BY_ID = None
 
@@ -51,17 +51,28 @@ def load_domain_universe_helpers():
 VISUAL_HELPERS = load_domain_universe_helpers()
 
 
+def load_expanded_taxonomy(base_path: Path):
+    script = ROOT / "tools" / "build_specialty_taxonomy.py"
+    spec = importlib.util.spec_from_file_location("expanded_specialty_taxonomy", script)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Cannot load the expanded specialty taxonomy builder.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_taxonomy(ROOT, base_taxonomy_path=base_path)
+
+
 def load_inputs(taxonomy_path: Path, stages_path: Path):
-    taxonomy = json.loads(taxonomy_path.read_text(encoding="utf-8"))
+    taxonomy = load_expanded_taxonomy(taxonomy_path)
     stages = json.loads(stages_path.read_text(encoding="utf-8"))
     specialties = taxonomy.get("domains", [])
     stage_records = stages.get("stages", [])
 
-    if len(specialties) != SPECIALTY_COUNT:
-        raise ValueError(f"Expected {SPECIALTY_COUNT} specialty anchors, found {len(specialties)}.")
+    expected_count = taxonomy.get("domainCount", SPECIALTY_COUNT)
+    if len(specialties) != expected_count:
+        raise ValueError(f"Expected {expected_count} specialty anchors, found {len(specialties)}.")
     ids = [item.get("id") for item in specialties]
     names = [item.get("titleAr") for item in specialties]
-    if len(set(ids)) != SPECIALTY_COUNT or len(set(names)) != SPECIALTY_COUNT:
+    if len(set(ids)) != expected_count or len(set(names)) != expected_count:
         raise ValueError("Specialty identifiers and Arabic titles must both be unique.")
     if {item.get("visualizationProfileId") for item in specialties} != {f"G{i:02d}" for i in range(1, 21)}:
         raise ValueError("All twenty specialty-specific visual profiles must be represented.")

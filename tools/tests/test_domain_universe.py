@@ -18,18 +18,26 @@ class DomainUniverseTests(unittest.TestCase):
     def test_target_count_and_unique_composite_names(self):
         anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
         domains = list(module.iter_domains(anchors))
-        self.assertEqual(100000, len(domains))
-        self.assertEqual(100000, len({item["id"] for item in domains}))
-        self.assertEqual(100000, len({item["titleAr"] for item in domains}))
-        self.assertEqual(100000, len({item["stableKey"] for item in domains}))
+        self.assertEqual(182500, len(domains))
+        self.assertEqual(182500, len({item["id"] for item in domains}))
+        self.assertEqual(182500, len({item["titleAr"] for item in domains}))
+        self.assertEqual(182500, len({item["stableKey"] for item in domains}))
+        self.assertEqual(365, len(anchors))
         self.assertEqual(10, module.DRAWINGS_PER_DOMAIN)
         self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
         self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
-        self.assertTrue(all(item["taxonomySource"].endswith("domain-taxonomy-200.json") for item in domains))
+        self.assertTrue(all("domain-taxonomy-200.json" in item["taxonomySource"] for item in domains))
         self.assertTrue(all(len(item["visualizationExamplesAr"]) >= 6 for item in domains))
         self.assertTrue(all(item["visualizationProfileId"] == item["groupId"] for item in domains))
         self.assertTrue(all(item["specialtyScopeNoteAr"] for item in domains))
         self.assertEqual({f"G{i:02d}" for i in range(1, 21)}, {item["visualizationProfileId"] for item in domains})
+
+    def test_every_added_subject_area_is_a_distinct_specialty_anchor(self):
+        anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
+        by_id = {item["id"]: item for item in anchors}
+        self.assertEqual(365, len(by_id))
+        self.assertIn("D365", by_id)
+        self.assertEqual(20, len({item["groupId"] for item in anchors}))
 
     def test_small_generation_creates_sharded_metadata_and_ten_svg_types(self):
         with tempfile.TemporaryDirectory() as folder:

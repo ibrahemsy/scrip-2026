@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TAXONOMY = ROOT / "assets/education-domains/domain-taxonomy-200.json"
+TAXONOMY_SOURCE = "assets/education-domains/domain-taxonomy-200.json + catalog.json + families/*.json"
 
 AUDIENCES = [
     ("school", "طلاب المدارس", "school learners"),
@@ -51,7 +52,7 @@ LEVELS = [
     ("researcher", "بحثي", "research"),
 ]
 DOMAINS_PER_ANCHOR = len(AUDIENCES) * len(CONTEXTS) * len(LEVELS)
-TOTAL_DOMAINS = 200 * DOMAINS_PER_ANCHOR
+
 DRAWING_TYPES = [
     "labeled-diagram",
     "process-flow",
@@ -66,12 +67,23 @@ DRAWING_TYPES = [
 ]
 DRAWINGS_PER_DOMAIN = len(DRAWING_TYPES)
 
+def load_expanded_taxonomy(base_path: Path):
+    script = ROOT / "tools" / "build_specialty_taxonomy.py"
+    spec = importlib.util.spec_from_file_location("expanded_specialty_taxonomy", script)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Cannot load the expanded specialty taxonomy builder.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_taxonomy(ROOT, base_taxonomy_path=base_path)
+
+
 def load_anchors(path: Path):
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = load_expanded_taxonomy(path)
     anchors = payload["domains"]
-    if len(anchors) != 200 or len({x["id"] for x in anchors}) != 200:
-        raise ValueError("The seed taxonomy must contain 200 unique specialty anchors.")
-    if len({x["titleAr"] for x in anchors}) != 200:
+    expected_count = payload.get("domainCount", len(anchors))
+    if len(anchors) != expected_count or len({x["id"] for x in anchors}) != expected_count:
+        raise ValueError(f"The expanded taxonomy must contain {expected_count} unique specialty anchors.")
+    if len({x["titleAr"] for x in anchors}) != expected_count:
         raise ValueError("Duplicate specialty names in seed taxonomy.")
     profile_ids = {x.get("visualizationProfileId") for x in anchors}
     if profile_ids != {f"G{i:02d}" for i in range(1, 21)}:
@@ -107,7 +119,7 @@ def iter_domains(anchors):
                         "id": f"DOM-{number:06d}",
                         "domainKind": "composite-learning-track",
                         "isIndependentSpecialty": False,
-                        "taxonomySource": "assets/education-domains/domain-taxonomy-200.json",
+                        "taxonomySource": TAXONOMY_SOURCE,
                         "slug": key.lower(),
                         "stableKey": digest,
                         "titleAr": title_ar,
@@ -613,7 +625,7 @@ def generate(output: Path, taxonomy: Path, shard_size: int, limit: int | None = 
     manifest = {
         "schemaVersion": "1.0.0",
         "generatedDomains": total,
-        "targetDomains": TOTAL_DOMAINS,
+        "targetDomains": len(anchors) * DOMAINS_PER_ANCHOR,
         "baseSpecialtyCount": len(anchors),
         "visualizationProfileCount": len({item.get("visualizationProfileId", item["groupId"]) for item in anchors}),
         "drawingsPerDomain": DRAWINGS_PER_DOMAIN,
