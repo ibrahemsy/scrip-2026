@@ -17,7 +17,7 @@ import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /**
- * Imports and searches the optional 182.5k learning-track catalogue.
+ * Imports and searches the optional 212.5k learning-track catalogue.
  *
  * The JSONL file is streamed line-by-line into SQLite. The application never
  * loads the complete catalogue into memory.
