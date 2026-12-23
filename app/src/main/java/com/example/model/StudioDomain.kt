@@ -60,7 +60,7 @@ enum class StudioDomain(
         defaultTheme = BoardTheme.NOTEBOOK,
         accentHex = 0xFF047857,
         defaultSketchId = "dna",
-        suggestedLabId = "studio3d",
+        suggestedLabId = "biology",
     ),
     MEDICAL(
         id = "medical",
@@ -72,7 +72,7 @@ enum class StudioDomain(
         accentHex = 0xFFDC4C3E,
         defaultSketchId = "heart",
         safetyDisclaimerAr = "محتوى تعليمي مرجعي فقط — لا يمثل تشخيصاً طبياً أو توجيهاً علاجياً فردياً. راجع طبيباً مختصاً أو مرجعاً طبياً معتمداً.",
-        suggestedLabId = "biology",
+        suggestedLabId = "medical",
     ),
     ENGINEERING(
         id = "engineering",
@@ -130,7 +130,7 @@ enum class StudioDomain(
         defaultTheme = BoardTheme.NOTEBOOK,
         accentHex = 0xFF0D9488,
         defaultSketchId = "globe",
-        suggestedLabId = "weather",
+        suggestedLabId = "geography",
     ),
     PROGRAMMING(
         id = "programming",
