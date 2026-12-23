@@ -44,7 +44,12 @@ class EducationMediaGeneratorTest {
                     "comparison-matrix-12.svg", "radial-map-13.svg", "data-chart-14.svg",
                     "labeled-parts-15.svg", "decision-tree-16.svg",
                 ).forEach { suffix ->
-                    assertTrue("Missing generated drawing $suffix", drawings.any { it.endsWith("/drawings/$suffix") })
+                    val entry = drawings.singleOrNull { it.endsWith("/drawings/$suffix") }
+                    assertTrue("Missing generated drawing $suffix", entry != null)
+                    val svg = zip.getInputStream(zip.getEntry(entry!!)).use { it.readBytes() }
+                    javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                        .newDocumentBuilder()
+                        .parse(java.io.ByteArrayInputStream(svg))
                 }
             }
             archive.delete()
