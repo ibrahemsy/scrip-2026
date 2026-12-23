@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.graphics.Bitmap
+import android.text.Html
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.os.SystemClock
@@ -36,6 +37,7 @@ import com.example.education.EducationDomainUniverseRepository
 import com.example.education.EducationDomainDrawingRepository
 import com.example.education.EducationSpecialtyDrawingRepository
 import com.example.education.EducationUniverseTrack
+import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -761,6 +763,45 @@ private val PROFICIENCY_FILTERS = listOf(
 
 private const val PAGE_SIZE = 50
 
+private val SPECIALTY_DRAWING_TYPE_LABELS = mapOf(
+    "labeled-diagram" to "رسم توضيحي مُعنون",
+    "process-flow" to "مخطط تدفق",
+    "concept-map" to "خريطة مفاهيم",
+    "comparison-matrix" to "مصفوفة مقارنة",
+    "timeline" to "خط زمني",
+    "hierarchy-tree" to "شجرة هرمية",
+    "cycle-diagram" to "مخطط دورة",
+    "radial-map" to "خريطة شعاعية",
+    "worked-example" to "مثال تطبيقي",
+    "data-chart" to "مخطط بيانات",
+)
+
+private fun readSpecialtyDrawingMetadata(svg: String): JSONObject? {
+    val encoded = Regex(
+        pattern = "<metadata>(.*?)</metadata>",
+        option = RegexOption.DOT_MATCHES_ALL,
+    ).find(svg)?.groupValues?.getOrNull(1) ?: return null
+    val decoded = Html.fromHtml(encoded, Html.FROM_HTML_MODE_LEGACY).toString()
+    return runCatching { JSONObject(decoded) }.getOrNull()
+}
+
+private fun specialtyDrawingStageLabel(metadata: JSONObject?): String {
+    if (metadata == null) return "مرحلة غير محددة"
+    return when (metadata.optString("stageId")) {
+        "early-childhood" -> "رياض الأطفال"
+        "grades-01-03" -> "الصفوف 1–3"
+        "grades-04-06" -> "الصفوف 4–6"
+        "grades-07-09" -> "الصفوف 7–9"
+        "grades-10-12" -> "الصفوف 10–12"
+        "vocational-foundation" -> "التأسيس المهني"
+        "technical-diploma" -> "المعاهد والدبلومات"
+        "university-undergraduate" -> "الجامعة والكليات"
+        "postgraduate-research" -> "الدراسات العليا"
+        "professional-continuing" -> "التدريب المهني المستمر"
+        else -> metadata.optString("stageTitleAr", "مرحلة غير محددة")
+    }
+}
+
 
 @Composable
 private fun SvgDrawingPreviewDialog(
@@ -772,13 +813,21 @@ private fun SvgDrawingPreviewDialog(
     onDismiss: () -> Unit,
 ) {
     val selectedSvg = drawings[selectedVariant]
+    val metadataByVariant = remember(drawings) {
+        drawings.mapValues { (_, svg) -> readSpecialtyDrawingMetadata(svg) }
+    }
+    val selectedMetadata = metadataByVariant[selectedVariant]
     var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
     var capturing by remember(selectedSvg) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val labels = if (drawings.size == EducationSpecialtyDrawingRepository.DRAWING_COUNT) {
         drawings.keys.sorted().map { variant ->
-            variant to ("رسم " + variant.toString().padStart(3, '0'))
+            val metadata = metadataByVariant[variant]
+            val stage = specialtyDrawingStageLabel(metadata)
+            val drawingType = SPECIALTY_DRAWING_TYPE_LABELS[metadata?.optString("drawingType")]
+                ?: "رسم " + variant.toString().padStart(3, '0')
+            variant to ("${variant.toString().padStart(3, '0')} • $stage • $drawingType")
         }
     } else {
         listOf(
@@ -831,7 +880,24 @@ private fun SvgDrawingPreviewDialog(
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                selectedMetadata?.let { metadata ->
+                    val stage = specialtyDrawingStageLabel(metadata)
+                    val topic = metadata.optString("topicAr").takeIf { it.isNotBlank() }
+                    val drawingType = SPECIALTY_DRAWING_TYPE_LABELS[metadata.optString("drawingType")]
+                        ?: "رسم تعليمي"
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("المرحلة: $stage", style = MaterialTheme.typography.labelLarge)
+                            topic?.let { Text("الموضوع: $it", style = MaterialTheme.typography.bodyMedium) }
+                            Text("نوع الرسم: $drawingType", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                } ?: Spacer(Modifier.height(8.dp))
                 val svg = drawings[selectedVariant]
                 if (svg == null) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
