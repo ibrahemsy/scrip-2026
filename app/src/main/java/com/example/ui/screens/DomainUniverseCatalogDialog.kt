@@ -428,7 +428,7 @@ fun DomainUniverseCatalogDialog(
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     onOpenSpecialtyDrawings = openSpecialtyDrawings,
                                     onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
-                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedLibraryUri() != null } == true,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.isLibraryInstalled() } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )
