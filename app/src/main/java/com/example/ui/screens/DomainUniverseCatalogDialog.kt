@@ -817,6 +817,13 @@ private fun SvgDrawingPreviewDialog(
         drawings.mapValues { (_, svg) -> readSpecialtyDrawingMetadata(svg) }
     }
     val selectedMetadata = metadataByVariant[selectedVariant]
+    var selectedStageId by remember(drawings) { mutableStateOf<String?>(null) }
+    val stageFilters = remember(metadataByVariant) {
+        metadataByVariant.values.mapNotNull { metadata ->
+            val id = metadata?.optString("stageId")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            id to specialtyDrawingStageLabel(metadata)
+        }.distinctBy { it.first }
+    }
     var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
     var capturing by remember(selectedSvg) { mutableStateOf(false) }
@@ -844,7 +851,10 @@ private fun SvgDrawingPreviewDialog(
             10 to "مخطط بيانات",
         )
     }
-    val visibleLabels = labels.filter { (variant, _) -> drawings.containsKey(variant) }
+    val visibleLabels = labels.filter { (variant, _) ->
+        drawings.containsKey(variant) &&
+            (selectedStageId == null || metadataByVariant[variant]?.optString("stageId") == selectedStageId)
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -869,6 +879,33 @@ private fun SvgDrawingPreviewDialog(
                         Icon(Icons.Outlined.Close, contentDescription = "إغلاق معاينة الرسومات")
                     }
                 }
+                if (stageFilters.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = selectedStageId == null,
+                            onClick = {
+                                selectedStageId = null
+                                labels.firstOrNull()?.first?.let(onSelectVariant)
+                            },
+                            label = { Text("كل المراحل") },
+                        )
+                        stageFilters.forEach { (stageId, stageTitle) ->
+                            FilterChip(
+                                selected = selectedStageId == stageId,
+                                onClick = {
+                                    selectedStageId = stageId
+                                    labels.firstOrNull { (variant, _) ->
+                                        metadataByVariant[variant]?.optString("stageId") == stageId
+                                    }?.first?.let(onSelectVariant)
+                                },
+                                label = { Text(stageTitle) },
+                            )
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -877,7 +914,7 @@ private fun SvgDrawingPreviewDialog(
                         FilterChip(
                             selected = selectedVariant == variant,
                             onClick = { onSelectVariant(variant) },
-                            label = { Text(label) },
+                            label = { Text(label, maxLines = 1) },
                         )
                     }
                 }
