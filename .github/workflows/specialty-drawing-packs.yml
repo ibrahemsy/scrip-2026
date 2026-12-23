@@ -59,8 +59,8 @@ jobs:
           assert manifest["drawingsPerSpecialty"] == 100, manifest
           assert manifest["generatedDrawings"] == 36500, manifest
           assert len(catalog) == 365
-          assert len({row["specialtyId"] for row in catalog}) == 200
-          assert len(list((root / "packs").glob("*.zip"))) == 200
+          assert len({row["specialtyId"] for row in catalog}) == 365
+          assert len(list((root / "packs").glob("*.zip"))) == 365
           master_path = root / manifest["masterArchive"]
           assert master_path.is_file()
           with zipfile.ZipFile(master_path) as master:
@@ -68,16 +68,16 @@ jobs:
               master_manifest = json.loads(master.read("library-manifest.json"))
               assert master_manifest["libraryType"] == "scrip-specialty-drawing-library"
               nested_pack_entries = [name for name in master.namelist() if name.startswith("specialties/") and name.endswith(".zip")]
-              assert len(nested_pack_entries) == 200
+              assert len(nested_pack_entries) == 365
 
           indexed = (root / "drawing-index.jsonl").read_text(encoding="utf-8").splitlines()
-          assert len(indexed) == 20000, len(indexed)
+          assert len(indexed) == 36500, len(indexed)
           digests = set()
           for line in indexed:
               item = json.loads(line)
               digests.add(item["sha256"])
               assert item["specialtyId"] and item["stageId"] and item["drawingType"] and item["path"]
-          assert len(digests) == 20000, len(digests)
+          assert len(digests) == 36500, len(digests)
 
           for row in catalog:
               pack = root / row["packFile"]
