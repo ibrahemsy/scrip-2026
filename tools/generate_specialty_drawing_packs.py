@@ -349,10 +349,27 @@ def generate(output_dir: Path, taxonomy_path: Path = DEFAULT_TAXONOMY, stages_pa
         "generatedDrawings": total_drawings,
         "catalog": "specialty-catalog.json",
         "index": "drawing-index.jsonl",
+        "masterArchive": "specialty-drawing-library.zip",
+        "masterPackPathPattern": "specialties/{specialtyId}.zip",
         "reviewStatus": "illustrative-needs-expert-review",
     }
-    (output_dir / "specialty-catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+    catalog_path = output_dir / "specialty-catalog.json"
+    catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
     (output_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # One master ZIP allows the Android app to import the whole library once and
+    # stream only the selected specialty's nested 100-drawing pack on demand.
+    master_path = output_dir / manifest["masterArchive"]
+    with zipfile.ZipFile(master_path, "w", compression=zipfile.ZIP_STORED) as master:
+        master.writestr("library-manifest.json", json.dumps({
+            **manifest,
+            "libraryType": "scrip-specialty-drawing-library",
+            "includedSpecialtyIds": [item["specialtyId"] for item in catalog],
+        }, ensure_ascii=False, indent=2))
+        master.write(catalog_path, "specialty-catalog.json")
+        for item in catalog:
+            pack_path = output_dir / item["packFile"]
+            master.write(pack_path, "specialties/" + item["specialtyId"] + ".zip")
     return manifest
 
 

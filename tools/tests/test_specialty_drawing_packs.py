@@ -63,6 +63,23 @@ class SpecialtyDrawingPackTests(unittest.TestCase):
                     self.assertEqual(10, len(stages))
                     self.assertEqual(100, len(hashes))
 
+    def test_master_archive_contains_every_specialty_pack(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "library"
+            result = module.generate(output, limit=3)
+            self.assertEqual("specialty-drawing-library.zip", result["masterArchive"])
+            with zipfile.ZipFile(output / result["masterArchive"]) as master:
+                self.assertIsNone(master.testzip())
+                library_manifest = json.loads(master.read("library-manifest.json"))
+                self.assertEqual(3, library_manifest["generatedPacks"])
+                self.assertEqual("scrip-specialty-drawing-library", library_manifest["libraryType"])
+                self.assertIn("specialties/D001.zip", master.namelist())
+                nested = master.read("specialties/D001.zip")
+                import io
+                with zipfile.ZipFile(io.BytesIO(nested)) as pack:
+                    self.assertIsNone(pack.testzip())
+                    self.assertEqual(100, len([name for name in pack.namelist() if name.endswith(".svg")]))
+
     def test_each_school_grade_is_present_in_stage_metadata(self):
         _, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
         grades = {code for stage in stages for code in stage.get("gradeCodes", [])}

@@ -10,6 +10,7 @@
 - 100 رسمة لكل تخصص.
 - 20,000 رسمة SVG إجمالاً.
 - 200 حزمة ZIP مستقلة؛ كل حزمة تضم 100 رسمة وفهرس التخصص.
+- ملف رئيسي واحد `specialty-drawing-library.zip` يحتوي الحزم المئتين داخله، حتى يستورده التطبيق مرة واحدة ويقرأ حزمة التخصص المطلوبة فقط.
 - عشرة أنواع بصرية لكل موضوع: رسم تخصصي مُعنون، تدفق، خريطة مفاهيم، مقارنة، خط زمني، شجرة، دورة، خريطة شعاعية، مثال تطبيقي، ومخطط بيانات.
 
 وبذلك يحصل كل تخصص مرجعي على 100 رسمة خاصة به؛ فعلى سبيل المثال، الفيزياء الكلاسيكية، فيزياء الكم، الفيزياء النووية، الرياضيات، الجبر، الهندسة الرياضية، والكيمياء العامة والعضوية والتحليلية وغيرها لها حزم منفصلة.
@@ -37,6 +38,7 @@
 - `tools/generate_specialty_drawing_packs.py`: مولد الحزم.
 - `tools/tests/test_specialty_drawing_packs.py`: فحوص التفرد وصحة XML والأعداد.
 - `specialty-catalog.json`: فهرس الحزم.
+- `specialty-drawing-library.zip`: الأرشيف الرئيسي الذي يحتوي `specialties/D001.zip` حتى `specialties/D200.zip`.
 - `drawing-index.jsonl`: فهرس كل رسم وبصمة SHA-256.
 
 ## التوليد والتحقق
@@ -46,7 +48,7 @@ python -m unittest tools.tests.test_specialty_drawing_packs -v
 python tools/generate_specialty_drawing_packs.py --output-dir build/specialty-drawings
 ```
 
-ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`.
+ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
 
 ## حدود الاعتماد
 

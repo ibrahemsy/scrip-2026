@@ -58,6 +58,14 @@ jobs:
           assert len(catalog) == 200
           assert len({row["specialtyId"] for row in catalog}) == 200
           assert len(list((root / "packs").glob("*.zip"))) == 200
+          master_path = root / manifest["masterArchive"]
+          assert master_path.is_file()
+          with zipfile.ZipFile(master_path) as master:
+              assert master.testzip() is None
+              master_manifest = json.loads(master.read("library-manifest.json"))
+              assert master_manifest["libraryType"] == "scrip-specialty-drawing-library"
+              nested_pack_entries = [name for name in master.namelist() if name.startswith("specialties/") and name.endswith(".zip")]
+              assert len(nested_pack_entries) == 200
 
           indexed = (root / "drawing-index.jsonl").read_text(encoding="utf-8").splitlines()
           assert len(indexed) == 20000, len(indexed)
@@ -82,10 +90,17 @@ jobs:
                       svg = ET.fromstring(payload)
                       assert svg.tag.endswith("svg")
                       assert hashlib.sha256(payload).hexdigest() in digests
-          print("Verified 200 specialty ZIP packs, 20,000 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
+          import io
+          with zipfile.ZipFile(master_path) as master:
+              for row in catalog:
+                  entry = "specialties/" + row["specialtyId"] + ".zip"
+                  with zipfile.ZipFile(io.BytesIO(master.read(entry))) as nested:
+                      assert nested.testzip() is None, entry
+                      assert len([name for name in nested.namelist() if name.endswith(".svg")]) == 100, entry
+          print("Verified master library with 200 specialty packs, 20,000 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
           PY
 
-      - name: Upload individual specialty packs
+      - name: Upload complete specialty drawing library
         uses: actions/upload-artifact@v4
         with:
           name: scrip-2026-100-drawings-per-specialty
