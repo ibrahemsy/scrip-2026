@@ -1,0 +1,77 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "tools" / "generate_specialty_drawing_packs.py"
+SPEC = importlib.util.spec_from_file_location("specialty_drawing_packs", SCRIPT)
+module = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(module)
+
+
+class SpecialtyDrawingPackTests(unittest.TestCase):
+    def test_all_two_hundred_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
+        specialties, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
+        self.assertEqual(200, len(specialties))
+        self.assertEqual(10, len(stages))
+        self.assertEqual(10, len(module.DRAWING_TYPES))
+        self.assertEqual(100, module.DRAWINGS_PER_SPECIALTY)
+        self.assertEqual(200, len({item["id"] for item in specialties}))
+
+    def test_every_pack_contains_one_hundred_unique_valid_svg_drawings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "packs"
+            manifest = module.generate(out, limit=3)
+            self.assertEqual(3, manifest["generatedPacks"])
+            self.assertEqual(300, manifest["generatedDrawings"])
+            self.assertEqual(100, manifest["drawingsPerSpecialty"])
+            catalog = json.loads((out / "specialty-catalog.json").read_text(encoding="utf-8"))
+            self.assertEqual(3, len(catalog))
+            index = [json.loads(line) for line in (out / "drawing-index.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(300, len(index))
+            self.assertEqual(300, len({row["sha256"] for row in index}))
+            for record in catalog:
+                path = out / record["packFile"]
+                with zipfile.ZipFile(path) as archive:
+                    self.assertIsNone(archive.testzip())
+                    manifest_entry = json.loads(archive.read("specialty-manifest.json"))
+                    self.assertEqual(record["specialtyId"], manifest_entry["specialtyId"])
+                    self.assertEqual(100, manifest_entry["drawingsPerSpecialty"])
+                    names = [name for name in archive.namelist() if name.endswith(".svg")]
+                    self.assertEqual(100, len(names))
+                    types = set()
+                    stages = set()
+                    hashes = set()
+                    for name in names:
+                        payload = archive.read(name)
+                        root = ET.fromstring(payload)
+                        self.assertTrue(root.tag.endswith("svg"))
+                        metadata = root.find("{http://www.w3.org/2000/svg}metadata")
+                        self.assertIsNotNone(metadata)
+                        meta = json.loads(metadata.text)
+                        self.assertEqual(record["specialtyId"], meta["specialtyId"])
+                        self.assertEqual("illustrative-needs-expert-review", meta["reviewStatus"])
+                        types.add(meta["drawingType"])
+                        stages.add(meta["stageId"])
+                        hashes.add(__import__("hashlib").sha256(payload).hexdigest())
+                    self.assertEqual(set(module.DRAWING_TYPES), types)
+                    self.assertEqual(10, len(stages))
+                    self.assertEqual(100, len(hashes))
+
+    def test_each_school_grade_is_present_in_stage_metadata(self):
+        _, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
+        grades = {code for stage in stages for code in stage.get("gradeCodes", [])}
+        self.assertEqual({f"G{i:02d}" for i in range(1, 13)}, grades)
+        self.assertIn("early-childhood", {stage["id"] for stage in stages})
+        self.assertIn("university-undergraduate", {stage["id"] for stage in stages})
+        self.assertIn("vocational-foundation", {stage["id"] for stage in stages})
+        self.assertIn("professional-continuing", {stage["id"] for stage in stages})
+
+
+if __name__ == "__main__":
+    unittest.main()

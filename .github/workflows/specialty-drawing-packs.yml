@@ -1,0 +1,95 @@
+name: Generate 100 drawings for every specialty
+run-name: Generate 20,000 subject drawings — ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/generate_specialty_drawing_packs.py"
+      - "tools/tests/test_specialty_drawing_packs.py"
+      - "assets/education-domains/domain-taxonomy-200.json"
+      - "assets/education-domains/learning-stage-taxonomy.json"
+      - ".github/workflows/specialty-drawing-packs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specialty-drawing-packs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate and verify 200 specialty packs and 20,000 drawings
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test specialty pack generator
+        run: python -m unittest tools.tests.test_specialty_drawing_packs -v
+
+      - name: Generate all specialty packs
+        run: python tools/generate_specialty_drawing_packs.py --output-dir build/specialty-drawings
+
+      - name: Verify every pack and drawing
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          root = Path("build/specialty-drawings")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          catalog = json.loads((root / "specialty-catalog.json").read_text(encoding="utf-8"))
+          assert manifest["baseSpecialties"] == 200, manifest
+          assert manifest["generatedPacks"] == 200, manifest
+          assert manifest["drawingsPerSpecialty"] == 100, manifest
+          assert manifest["generatedDrawings"] == 20000, manifest
+          assert len(catalog) == 200
+          assert len({row["specialtyId"] for row in catalog}) == 200
+          assert len(list((root / "packs").glob("*.zip"))) == 200
+
+          indexed = (root / "drawing-index.jsonl").read_text(encoding="utf-8").splitlines()
+          assert len(indexed) == 20000, len(indexed)
+          digests = set()
+          for line in indexed:
+              item = json.loads(line)
+              digests.add(item["sha256"])
+              assert item["specialtyId"] and item["stageId"] and item["drawingType"] and item["path"]
+          assert len(digests) == 20000, len(digests)
+
+          for row in catalog:
+              pack = root / row["packFile"]
+              with zipfile.ZipFile(pack) as archive:
+                  assert archive.testzip() is None, pack
+                  pack_manifest = json.loads(archive.read("specialty-manifest.json"))
+                  assert pack_manifest["specialtyId"] == row["specialtyId"]
+                  assert pack_manifest["drawingsPerSpecialty"] == 100
+                  drawings = [name for name in archive.namelist() if name.endswith(".svg")]
+                  assert len(drawings) == 100, (pack, len(drawings))
+                  for name in drawings:
+                      payload = archive.read(name)
+                      svg = ET.fromstring(payload)
+                      assert svg.tag.endswith("svg")
+                      assert hashlib.sha256(payload).hexdigest() in digests
+          print("Verified 200 specialty ZIP packs, 20,000 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
+          PY
+
+      - name: Upload individual specialty packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrip-2026-100-drawings-per-specialty
+          path: build/specialty-drawings/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
