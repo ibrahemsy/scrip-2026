@@ -43,16 +43,16 @@ class EducationDomainDrawingRepositoryTest {
     }
 
     @Test
-    fun supportsAllExpanded182500TracksAcross183Shards() {
+    fun supportsAllExpanded212500TracksAcross213Shards() {
         val repository = EducationDomainDrawingRepository(RuntimeEnvironment.getApplication())
 
-        assertEquals(182_500, EducationDomainDrawingRepository.TOTAL_DOMAINS)
-        assertEquals(183, EducationDomainDrawingRepository.TOTAL_SHARDS)
+        assertEquals(212_500, EducationDomainDrawingRepository.TOTAL_DOMAINS)
+        assertEquals(213, EducationDomainDrawingRepository.TOTAL_SHARDS)
         assertEquals(101, repository.shardNumber("DOM-100001"))
-        assertEquals(183, repository.shardNumber("DOM-182001"))
-        assertEquals(183, repository.shardNumber("DOM-182500"))
-        assertEquals("domains-0183.zip", repository.shardFileName("DOM-182500"))
-        assertEquals("DOM-182001 إلى DOM-182500", repository.shardRange("DOM-182500"))
+        assertEquals(213, repository.shardNumber("DOM-212001"))
+        assertEquals(213, repository.shardNumber("DOM-212500"))
+        assertEquals("domains-0213.zip", repository.shardFileName("DOM-212500"))
+        assertEquals("DOM-212001 إلى DOM-212500", repository.shardRange("DOM-212500"))
     }
 
     @Test
@@ -60,7 +60,7 @@ class EducationDomainDrawingRepositoryTest {
         val repository = EducationDomainDrawingRepository(RuntimeEnvironment.getApplication())
         var rejected = false
         try {
-            repository.shardNumber("DOM-182501")
+            repository.shardNumber("DOM-212501")
         } catch (_: IllegalArgumentException) {
             rejected = true
         }
@@ -69,16 +69,16 @@ class EducationDomainDrawingRepositoryTest {
 
     @Test
     fun acceptsManifestForLastPartialShard() {
-        val bytes = makeShard(183, "DOM-182500")
+        val bytes = makeShard(213, "DOM-212500")
         assertEquals(
-            183,
+            213,
             EducationDomainDrawingRepository.readShardNumber(ByteArrayInputStream(bytes)),
         )
     }
 
     @Test
-    fun rejectsManifestForNonexistent184thShard() {
-        val bytes = makeShard(184, "DOM-182500")
+    fun rejectsManifestForNonexistent214thShard() {
+        val bytes = makeShard(214, "DOM-212500")
         var rejected = false
         try {
             EducationDomainDrawingRepository.readShardNumber(ByteArrayInputStream(bytes))
