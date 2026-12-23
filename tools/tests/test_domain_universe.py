@@ -22,7 +22,7 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertEqual(212500, len({item["id"] for item in domains}))
         self.assertEqual(212500, len({item["titleAr"] for item in domains}))
         self.assertEqual(212500, len({item["stableKey"] for item in domains}))
-        self.assertEqual(365, len(anchors))
+        self.assertEqual(425, len(anchors))
         self.assertEqual(10, module.DRAWINGS_PER_DOMAIN)
         self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
         self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
