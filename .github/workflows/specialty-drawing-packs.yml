@@ -65,7 +65,7 @@ jobs:
           print(f"Specialty catalogue diagnostics: rows={len(catalog)}, unique_ids={len(unique_specialty_ids)}, duplicate_ids={duplicates[:20]}")
           assert len(unique_specialty_ids) == 425, f"Expected 425 unique specialty IDs, got {len(unique_specialty_ids)}; duplicates={duplicates[:20]}"
           pack_files = list((root / "packs").glob("*.zip"))
-          assert len(pack_files) == 425, f"Expected 365 ZIP packs, found {len(pack_files)}"
+          assert len(pack_files) == 425, f"Expected 425 ZIP packs, found {len(pack_files)}"
           master_path = root / manifest["masterArchive"]
           assert master_path.is_file()
           with zipfile.ZipFile(master_path) as master:
