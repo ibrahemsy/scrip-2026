@@ -67,14 +67,17 @@ class EducationDomainRepository(context: Context) {
                     }
                     val records = JSONObject(readAsset(sourceFile)).getJSONArray("domains")
                     val subjectAreas = linkedMapOf<String, String>()
+                    val subjectFocuses = linkedMapOf<String, LinkedHashSet<String>>()
                     for (recordIndex in 0 until records.length()) {
                         val record = records.getJSONObject(recordIndex)
                         val arabic = record.requiredText("subjectAreaAr")
                         val english = record.requiredText("subjectAreaEn")
+                        val focus = record.requiredText("competencyFocusAr")
                         val previous = subjectAreas.putIfAbsent(arabic, english)
                         require(previous == null || previous == english) {
                             "Conflicting English labels for subject area $arabic."
                         }
+                        subjectFocuses.getOrPut(arabic) { linkedSetOf() }.add(focus)
                     }
                     require(subjectAreas.keys == family.stringArray("subjectAreasAr").toSet()) {
                         "Family subject-area index does not match $sourceFile."
@@ -82,13 +85,17 @@ class EducationDomainRepository(context: Context) {
 
                     for ((arabic, english) in subjectAreas) {
                         if (!names.add(arabic)) continue
+                        val focuses = subjectFocuses[arabic]?.toList().orEmpty()
+                        require(focuses.size == 10) {
+                            "Subject area $arabic must provide ten distinct competency focuses, got ${focuses.size}."
+                        }
                         val examples = listOf(
-                            "رسم يحدد المكونات والمصطلحات الأساسية في $arabic",
-                            "مخطط يوضح العلاقات والعمليات في $arabic",
-                            "خريطة مفاهيم تربط المبادئ الرئيسة في $arabic",
-                            "مقارنة منهجية للأنواع والنماذج في $arabic",
-                            "تسلسل يوضح المراحل أو الآليات في $arabic",
-                            "تمثيل تطبيقي للقياس أو التحليل في $arabic",
+                            "رسم تفصيلي يوضح ${focuses[3]} في $arabic",
+                            "مخطط تحليلي يشرح ${focuses[4]} ضمن $arabic",
+                            "خريطة مفاهيم تربط ${focuses[5]} بمفاهيم $arabic",
+                            "مقارنة منظمة تعرض ${focuses[6]} في $arabic",
+                            "تسلسل بصري يوضح ${focuses[7]} في $arabic",
+                            "مثال تطبيقي مصور حول ${focuses[8]} في $arabic",
                         )
                         domains += EducationSpecialtyDomain(
                             id = String.format(Locale.ROOT, "D%03d", domains.size + 1),
@@ -97,9 +104,9 @@ class EducationDomainRepository(context: Context) {
                             groupTitleAr = profile.groupTitleAr,
                             groupTitleEn = profile.groupTitleEn,
                             subdomains = listOf(
-                                "$arabic — المفاهيم الأساسية",
-                                "$arabic — النماذج والعلاقات",
-                                "$arabic — التطبيقات والتحليل",
+                                "$arabic — ${focuses[0]}",
+                                "$arabic — ${focuses[1]}",
+                                "$arabic — ${focuses[2]}",
                             ),
                             visualizationPlan = profile.visualizationPlan,
                             visualizationProfileId = profileId,

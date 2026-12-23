@@ -785,6 +785,22 @@ private fun readSpecialtyDrawingMetadata(svg: String): JSONObject? {
     return runCatching { JSONObject(decoded) }.getOrNull()
 }
 
+private fun specialtyDrawingGradeLabel(code: String): String? = when (code) {
+    "G01" -> "الصف الأول"
+    "G02" -> "الصف الثاني"
+    "G03" -> "الصف الثالث"
+    "G04" -> "الصف الرابع"
+    "G05" -> "الصف الخامس"
+    "G06" -> "الصف السادس"
+    "G07" -> "الصف السابع"
+    "G08" -> "الصف الثامن"
+    "G09" -> "الصف التاسع"
+    "G10" -> "الصف العاشر"
+    "G11" -> "الصف الحادي عشر"
+    "G12" -> "الصف الثاني عشر"
+    else -> null
+}
+
 private fun specialtyDrawingStageLabel(metadata: JSONObject?): String {
     if (metadata == null) return "مرحلة غير محددة"
     return when (metadata.optString("stageId")) {
@@ -819,10 +835,23 @@ private fun SvgDrawingPreviewDialog(
     val selectedMetadata = metadataByVariant[selectedVariant]
     var selectedStageId by remember(drawings) { mutableStateOf<String?>(null) }
     val stageFilters = remember(metadataByVariant) {
-        metadataByVariant.values.mapNotNull { metadata ->
-            val id = metadata?.optString("stageId")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            id to specialtyDrawingStageLabel(metadata)
-        }.distinctBy { it.first }
+        val filters = linkedMapOf<String, String>()
+        metadataByVariant.values.forEach metadataLoop@ { nullableMetadata ->
+            val metadata = nullableMetadata ?: return@metadataLoop
+            val stageId = metadata.optString("stageId").takeIf { it.isNotBlank() }
+                ?: return@metadataLoop
+            val stageTitle = specialtyDrawingStageLabel(metadata)
+            filters.putIfAbsent("stage:$stageId", stageTitle)
+            val gradeCodes = metadata.optJSONArray("gradeCodes")
+            if (gradeCodes != null) {
+                for (index in 0 until gradeCodes.length()) {
+                    val code = gradeCodes.optString(index)
+                    val gradeTitle = specialtyDrawingGradeLabel(code) ?: continue
+                    filters.putIfAbsent("grade:$code", "$gradeTitle • ضمن $stageTitle")
+                }
+            }
+        }
+        filters.toList()
     }
     var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
@@ -852,8 +881,17 @@ private fun SvgDrawingPreviewDialog(
         )
     }
     val visibleLabels = labels.filter { (variant, _) ->
-        drawings.containsKey(variant) &&
-            (selectedStageId == null || metadataByVariant[variant]?.optString("stageId") == selectedStageId)
+        val metadata = metadataByVariant[variant]
+        val filterMatches = when {
+            selectedStageId == null -> true
+            selectedStageId.startsWith("grade:") -> {
+                val gradeCode = selectedStageId.removePrefix("grade:")
+                val codes = metadata?.optJSONArray("gradeCodes")
+                codes != null && (0 until codes.length()).any { codes.optString(it) == gradeCode }
+            }
+            else -> metadata?.optString("stageId") == selectedStageId.removePrefix("stage:")
+        }
+        drawings.containsKey(variant) && filterMatches
     }
 
     Dialog(
@@ -890,18 +928,26 @@ private fun SvgDrawingPreviewDialog(
                                 selectedStageId = null
                                 labels.firstOrNull()?.first?.let(onSelectVariant)
                             },
-                            label = { Text("كل المراحل") },
+                            label = { Text("كل المراحل والصفوف") },
                         )
-                        stageFilters.forEach { (stageId, stageTitle) ->
+                        stageFilters.forEach { (filterId, filterTitle) ->
                             FilterChip(
-                                selected = selectedStageId == stageId,
+                                selected = selectedStageId == filterId,
                                 onClick = {
-                                    selectedStageId = stageId
+                                    selectedStageId = filterId
                                     labels.firstOrNull { (variant, _) ->
-                                        metadataByVariant[variant]?.optString("stageId") == stageId
+                                        val metadata = metadataByVariant[variant]
+                                        if (filterId.startsWith("grade:")) {
+                                            val code = filterId.removePrefix("grade:")
+                                            val codes = metadata?.optJSONArray("gradeCodes")
+                                            codes != null &&
+                                                (0 until codes.length()).any { codes.optString(it) == code }
+                                        } else {
+                                            metadata?.optString("stageId") == filterId.removePrefix("stage:")
+                                        }
                                     }?.first?.let(onSelectVariant)
                                 },
-                                label = { Text(stageTitle) },
+                                label = { Text(filterTitle, maxLines = 1) },
                             )
                         }
                     }
@@ -923,6 +969,9 @@ private fun SvgDrawingPreviewDialog(
                     val topic = metadata.optString("topicAr").takeIf { it.isNotBlank() }
                     val drawingType = SPECIALTY_DRAWING_TYPE_LABELS[metadata.optString("drawingType")]
                         ?: "رسم تعليمي"
+                    val gradeCodes = metadata.optJSONArray("gradeCodes")
+                    val applicableGrades = if (gradeCodes == null) emptyList() else
+                        (0 until gradeCodes.length()).mapNotNull { specialtyDrawingGradeLabel(gradeCodes.optString(it)) }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -930,6 +979,12 @@ private fun SvgDrawingPreviewDialog(
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text("المرحلة: $stage", style = MaterialTheme.typography.labelLarge)
+                            if (applicableGrades.isNotEmpty()) {
+                                Text(
+                                    "الصفوف الملائمة: ${applicableGrades.joinToString("، ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                             topic?.let { Text("الموضوع: $it", style = MaterialTheme.typography.bodyMedium) }
                             Text("نوع الرسم: $drawingType", style = MaterialTheme.typography.bodySmall)
                         }

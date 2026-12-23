@@ -42,6 +42,14 @@ class EducationDomainRepositoryTest {
         assertTrue(domains.any { it.titleAr == "التشريح" })
         assertTrue(domains.all { it.visualizationExamplesAr.size >= 6 })
         assertTrue(domains.all { it.specialtyScopeNoteAr.isNotBlank() })
+        val derived = domains.filter { it.id >= "D201" }
+        assertEquals(165, derived.size)
+        assertTrue(derived.all { it.subdomains.size == 3 })
+        assertTrue(derived.all { it.visualizationExamplesAr.size == 6 })
+        assertTrue(derived.all { domain ->
+            domain.subdomains.all { it.startsWith(domain.titleAr) } &&
+                domain.visualizationExamplesAr.all { it.contains(domain.titleAr) }
+        })
         assertEquals("G01", domains.first().visualizationProfileId)
     }
 
