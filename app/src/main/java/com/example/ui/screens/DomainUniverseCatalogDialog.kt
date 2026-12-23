@@ -71,7 +71,6 @@ fun DomainUniverseCatalogDialog(
     var drawingBusy by remember { mutableStateOf(false) }
     var drawingMessage by remember { mutableStateOf<String?>(null) }
     var pendingDrawingTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
-    var pendingSpecialtyTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var drawingPreviews by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var drawingPreviewTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var selectedDrawingVariant by remember { mutableIntStateOf(1) }
@@ -107,36 +106,6 @@ fun DomainUniverseCatalogDialog(
                 } finally {
                     drawingBusy = false
                     pendingDrawingTrack = null
-                }
-            }
-        }
-    }
-
-    val specialtyPackPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        val track = pendingSpecialtyTrack
-        if (uri == null) {
-            drawingMessage = "لم يتم اختيار حزمة رسومات التخصص."
-            pendingSpecialtyTrack = null
-        } else if (track != null) {
-            scope.launch {
-                drawingBusy = true
-                drawingMessage = "يجري التحقق من حزمة التخصص وتحميل الرسومات المئة..."
-                try {
-                    specialtyDrawingRepository.registerLibrary(uri, track.anchorId)
-                    drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
-                    drawingPreviewTrack = track
-                    selectedDrawingVariant = 1
-                    showDrawingPreview = true
-                    drawingMessage = "تم ربط 100 رسمة بالتخصص المرجعي " + track.anchorTitleAr + "."
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    drawingMessage = failure.localizedMessage ?: "تعذر تحميل حزمة رسومات التخصص."
-                } finally {
-                    drawingBusy = false
-                    pendingSpecialtyTrack = null
                 }
             }
         }
@@ -181,36 +150,34 @@ fun DomainUniverseCatalogDialog(
 
     val forgetSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
         specialtyDrawingRepository.forgetLibrary()
-        drawingMessage = "تم إزالة حزمة الرسومات الخاصة بالتخصص " + track.anchorTitleAr + "."
+        drawingMessage = "تم حذف نسخة مكتبة الرسومات المحلية المرتبطة بالتخصص " + track.anchorTitleAr + "."
         drawingPreviews = emptyMap()
         drawingPreviewTrack = null
         showDrawingPreview = false
     }
 
     val openSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
-        if (specialtyDrawingRepository.savedLibraryUri() == null) {
-            pendingSpecialtyTrack = track
-            drawingMessage = "اختر ملف المكتبة الرئيسي specialty-drawing-library.zip مرة واحدة؛ سيقرأ التطبيق منه 100 رسمة خاصة بـ " +
-                track.anchorTitleAr + " (" + track.anchorId + ")."
-            specialtyPackPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-        } else {
-            scope.launch {
-                drawingBusy = true
-                drawingMessage = "يجري تحميل 100 رسمة للتخصص..."
-                try {
-                    drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
-                    drawingPreviewTrack = track
-                    selectedDrawingVariant = 1
-                    showDrawingPreview = true
-                    drawingMessage = "تم تحميل 100 رسمة للتخصص من الحزمة المحفوظة."
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    drawingMessage = (failure.localizedMessage ?: "تعذر فتح رسومات التخصص.") +
-                        " احتفظنا بربط المكتبة؛ تحقق من اكتمال إصدارها أو أعد ربط ملف مكتبة صحيح."
-                } finally {
-                    drawingBusy = false
-                }
+        scope.launch {
+            drawingBusy = true
+            drawingMessage = if (specialtyDrawingRepository.isLibraryInstalled()) {
+                "يجري التحقق من إصدار المكتبة وتحديثه عند الحاجة..."
+            } else {
+                "يجري تنزيل مكتبة الرسومات من مستودع Scrip 2026 وتثبيتها داخل التطبيق..."
+            }
+            try {
+                specialtyDrawingRepository.ensureLibraryInstalled(track.anchorId)
+                drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
+                drawingPreviewTrack = track
+                selectedDrawingVariant = 1
+                showDrawingPreview = true
+                drawingMessage = "تم تثبيت مكتبة الرسومات محلياً وتحميل 100 رسمة للتخصص " +
+                    track.anchorTitleAr + ". ستبقى متاحة دون اتصال."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                drawingMessage = failure.localizedMessage ?: "تعذر تنزيل مكتبة الرسومات أو تثبيتها."
+            } finally {
+                drawingBusy = false
             }
         }
     }
@@ -428,7 +395,7 @@ fun DomainUniverseCatalogDialog(
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     onOpenSpecialtyDrawings = openSpecialtyDrawings,
                                     onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
-                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedLibraryUri() != null } == true,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.isLibraryInstalled() } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
