@@ -1248,6 +1248,22 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         mutateProject(pushUndo = false) { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
     }
 
+    fun setMusicDuckingEnabled(enabled: Boolean) {
+        mutateProject(pushUndo = false) { it.copy(musicDuckingEnabled = enabled) }
+    }
+
+    fun setMusicDuckingLevel(level: Float) {
+        mutateProject(pushUndo = false) { it.copy(musicDuckingLevel = level.coerceIn(0f, 1f)) }
+    }
+
+    fun setMusicDuckingAttackMs(durationMs: Int) {
+        mutateProject(pushUndo = false) { it.copy(musicDuckingAttackMs = durationMs.coerceIn(20, 2000)) }
+    }
+
+    fun setMusicDuckingReleaseMs(durationMs: Int) {
+        mutateProject(pushUndo = false) { it.copy(musicDuckingReleaseMs = durationMs.coerceIn(20, 4000)) }
+    }
+
     fun removeMusic() {
         audio.stopMusic()
         mutateProject(pushUndo = true) { it.copy(musicPath = "") }
@@ -1284,6 +1300,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             var lastPlaybackSceneId: String? = null
             var lastTimelineTimeSec: Float? = null
             var lastPlaybackSpeed = initialPlaybackSpeed
+            var musicDuckGain = 1f
             val activeClipIds = mutableSetOf<String>()
             val tickMs = 33L
             while (_isPlaying.value) {
@@ -1328,6 +1345,23 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         timelineNowSec >= clip.startTimeSec &&
                         timelineNowSec < clip.startTimeSec + clip.durationSec
                 }
+                val hasVoiceoverClip = activeClips.any { it.kind == AudioKind.VOICEOVER }
+                val hasFallbackNarration = proj.enableVoice &&
+                    scene.narration.isNotBlank() &&
+                    scene.audioClips.none { it.kind == AudioKind.VOICEOVER && !it.isMuted && it.filePath.isNotBlank() }
+                val speechActive = hasVoiceoverClip || hasFallbackNarration
+                musicDuckGain = if (proj.musicDuckingEnabled) {
+                    AudioPlaybackTiming.nextDuckingGain(
+                        currentGain = musicDuckGain,
+                        voiceActive = speechActive,
+                        duckingLevel = proj.musicDuckingLevel,
+                        deltaSec = tickMs / 1000f,
+                        attackMs = proj.musicDuckingAttackMs,
+                        releaseMs = proj.musicDuckingReleaseMs,
+                    )
+                } else 1f
+                audio.setMusicVolume(proj.musicVolume * musicDuckGain)
+
                 val timelineActiveIds = activeClips.mapTo(mutableSetOf()) { it.id }
                 (activeClipIds - timelineActiveIds).forEach(audio::stopScheduledVoiceClip)
                 activeClipIds.retainAll(timelineActiveIds)

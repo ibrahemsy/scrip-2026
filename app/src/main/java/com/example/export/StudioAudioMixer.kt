@@ -132,6 +132,10 @@ object PcmAudioProcessor {
         musicSamples: FloatArray? = null,
         musicVolume: Float = 0.25f,
         sampleRateHz: Int = EXPORT_AUDIO_SAMPLE_RATE,
+        musicDuckingEnabled: Boolean = true,
+        musicDuckingLevel: Float = 0.45f,
+        musicDuckingAttackMs: Int = 140,
+        musicDuckingReleaseMs: Int = 420,
     ): ShortArray {
         val totalSamples = (totalDurationSec.coerceAtLeast(0.5f) * sampleRateHz).roundToInt()
         val voiceBus = FloatArray(totalSamples)
@@ -171,19 +175,28 @@ object PcmAudioProcessor {
         val out = ShortArray(totalSamples)
         val musicFadeOut = (sampleRateHz * 0.8f).roundToInt().coerceAtLeast(1)
         val hasMusic = musicSamples != null && musicSamples.isNotEmpty() && musicVolume > 0.005f
+        var musicDuckGain = 1f
 
         for (i in 0 until totalSamples) {
             var sample = voiceBus[i]
             if (hasMusic && musicSamples != null) {
                 val m = musicSamples[i % musicSamples.size]
-                // Duck music gently when voiceover is present
-                val duckFactor = if (abs(voiceBus[i]) > 0.02f) 0.45f else 1f
+                musicDuckGain = if (musicDuckingEnabled) {
+                    AudioPlaybackTiming.nextDuckingGain(
+                        currentGain = musicDuckGain,
+                        voiceActive = abs(voiceBus[i]) > 0.02f,
+                        duckingLevel = musicDuckingLevel,
+                        deltaSec = 1f / sampleRateHz,
+                        attackMs = musicDuckingAttackMs,
+                        releaseMs = musicDuckingReleaseMs,
+                    )
+                } else 1f
                 val endFade = if (i >= totalSamples - musicFadeOut) {
                     ((totalSamples - 1 - i).toFloat() / musicFadeOut).coerceIn(0f, 1f)
                 } else {
                     1f
                 }
-                sample += m * musicVolume * duckFactor * endFade
+                sample += m * musicVolume * musicDuckGain * endFade
             }
             // Soft limiting to prevent harsh digital clipping
             val limited = if (abs(sample) > 0.92f) tanh(sample.toDouble()).toFloat() else sample
@@ -286,6 +299,10 @@ object StudioAudioMixer {
             musicSamples = musicFloat,
             musicVolume = project.musicVolume.coerceIn(0f, 1f),
             sampleRateHz = EXPORT_AUDIO_SAMPLE_RATE,
+            musicDuckingEnabled = project.musicDuckingEnabled,
+            musicDuckingLevel = project.musicDuckingLevel.coerceIn(0f, 1f),
+            musicDuckingAttackMs = project.musicDuckingAttackMs.coerceIn(20, 2000),
+            musicDuckingReleaseMs = project.musicDuckingReleaseMs.coerceIn(20, 4000),
         )
     }
 

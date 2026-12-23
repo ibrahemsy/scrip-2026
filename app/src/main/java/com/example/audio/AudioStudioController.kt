@@ -233,6 +233,15 @@ class AudioStudioController(private val context: Context) {
         musicPlayer?.let { applyPlaybackSpeed(it, speed) }
     }
 
+    fun setMusicVolume(volume: Float) {
+        val safeVolume = volume.coerceIn(0f, 1f)
+        try {
+            musicPlayer?.setVolume(safeVolume, safeVolume)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to update background music volume", e)
+        }
+    }
+
     private fun applyPlaybackSpeed(player: MediaPlayer, speed: Float) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         try {
