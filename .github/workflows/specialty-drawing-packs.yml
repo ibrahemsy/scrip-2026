@@ -1,5 +1,5 @@
 name: Generate 100 drawings for every specialty
-run-name: Generate 36,500 subject drawings — ${{ github.sha }}
+run-name: Generate 42,500 subject drawings — ${{ github.sha }}
 
 on:
   push:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate and verify 365 specialty packs and 36,500 drawings
+    name: Generate and verify 425 specialty packs and 42,500 drawings
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -54,18 +54,18 @@ jobs:
           root = Path("build/specialty-drawings")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
           catalog = json.loads((root / "specialty-catalog.json").read_text(encoding="utf-8"))
-          assert manifest["baseSpecialties"] == 365, manifest
-          assert manifest["generatedPacks"] == 365, manifest
+          assert manifest["baseSpecialties"] == 425, manifest
+          assert manifest["generatedPacks"] == 425, manifest
           assert manifest["drawingsPerSpecialty"] == 100, manifest
-          assert manifest["generatedDrawings"] == 36500, manifest
-          assert len(catalog) == 365
+          assert manifest["generatedDrawings"] == 42500, manifest
+          assert len(catalog) == 425
           specialty_ids = [row["specialtyId"] for row in catalog]
           unique_specialty_ids = set(specialty_ids)
           duplicates = sorted({item for item in specialty_ids if specialty_ids.count(item) > 1})
           print(f"Specialty catalogue diagnostics: rows={len(catalog)}, unique_ids={len(unique_specialty_ids)}, duplicate_ids={duplicates[:20]}")
-          assert len(unique_specialty_ids) == 365, f"Expected 365 unique specialty IDs, got {len(unique_specialty_ids)}; duplicates={duplicates[:20]}"
+          assert len(unique_specialty_ids) == 425, f"Expected 365 unique specialty IDs, got {len(unique_specialty_ids)}; duplicates={duplicates[:20]}"
           pack_files = list((root / "packs").glob("*.zip"))
-          assert len(pack_files) == 365, f"Expected 365 ZIP packs, found {len(pack_files)}"
+          assert len(pack_files) == 425, f"Expected 365 ZIP packs, found {len(pack_files)}"
           master_path = root / manifest["masterArchive"]
           assert master_path.is_file()
           with zipfile.ZipFile(master_path) as master:
@@ -73,16 +73,16 @@ jobs:
               master_manifest = json.loads(master.read("library-manifest.json"))
               assert master_manifest["libraryType"] == "scrip-specialty-drawing-library"
               nested_pack_entries = [name for name in master.namelist() if name.startswith("specialties/") and name.endswith(".zip")]
-              assert len(nested_pack_entries) == 365
+              assert len(nested_pack_entries) == 425
 
           indexed = (root / "drawing-index.jsonl").read_text(encoding="utf-8").splitlines()
-          assert len(indexed) == 36500, len(indexed)
+          assert len(indexed) == 42500, len(indexed)
           digests = set()
           for line in indexed:
               item = json.loads(line)
               digests.add(item["sha256"])
               assert item["specialtyId"] and item["stageId"] and item["drawingType"] and item["path"]
-          assert len(digests) == 36500, len(digests)
+          assert len(digests) == 42500, len(digests)
 
           for row in catalog:
               pack = root / row["packFile"]
@@ -105,13 +105,13 @@ jobs:
                   with zipfile.ZipFile(io.BytesIO(master.read(entry))) as nested:
                       assert nested.testzip() is None, entry
                       assert len([name for name in nested.namelist() if name.endswith(".svg")]) == 100, entry
-          print("Verified master library with 365 specialty packs, 36,500 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
+          print("Verified master library with 425 specialty packs, 42,500 unique SVG drawings, ten learning-stage bands, and all twelve school grades.")
           PY
 
       - name: Upload complete specialty drawing library
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-100-drawings-per-specialty-365
+          name: scrip-2026-100-drawings-per-specialty-425
           path: build/specialty-drawings/
           if-no-files-found: error
           retention-days: 30
@@ -120,7 +120,7 @@ jobs:
       - name: Upload single master archive for one-step app import
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-specialty-drawing-library-365
+          name: scrip-2026-specialty-drawing-library-425
           path: build/specialty-drawings/specialty-drawing-library.zip
           if-no-files-found: error
           retention-days: 30
