@@ -2,7 +2,6 @@ package com.example.study
 
 import java.util.Locale
 import kotlin.math.ln
-import kotlin.math.log2
 import kotlin.math.sqrt
 
 data class StudyLabField(
@@ -205,7 +204,8 @@ object StudyLabCatalog {
                 val title = values["title"].orEmpty().trim()
                 val publisher = values["publisher"].orEmpty().trim()
                 require(author.isNotBlank() && year.isNotBlank() && title.isNotBlank()) { "أدخل المؤلف والسنة والعنوان على الأقل." }
-                StudyLabOutcome("مسودة مرجع بأسلوب APA", listOf("$author. ($year). $title. ${publisher.takeIf { it.isNotBlank() } ?: "[اسم الناشر أو المجلة]"}", "أضف DOI أو الرابط عند انطباقه، وتحقق من نوع المصدر ودليل مؤسستك."), "هذه مسودة تحتاج مطابقة مع نوع المصدر وقواعد APA 7.")
+                val formattedAuthor = if (author.endsWith(".")) author else "$author."
+                StudyLabOutcome("مسودة مرجع بأسلوب APA", listOf("$formattedAuthor ($year). $title. ${publisher.takeIf { it.isNotBlank() } ?: "[اسم الناشر أو المجلة]"}", "أضف DOI أو الرابط عند انطباقه، وتحقق من نوع المصدر ودليل مؤسستك."), "هذه مسودة تحتاج مطابقة مع نوع المصدر وقواعد APA 7.")
             }
             "sample" -> {
                 val margin = positive("margin")
