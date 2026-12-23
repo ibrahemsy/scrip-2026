@@ -79,7 +79,7 @@ internal object AudioPlaybackTiming {
         val target = if (voiceActive) duckingLevel.coerceIn(0f, 1f) else 1f
         val timeConstantSec = (if (voiceActive) attackMs else releaseMs).coerceIn(20, 4000) / 1000f
         val elapsed = deltaSec.coerceAtLeast(0f)
-        val coefficient = exp(-elapsed / timeConstantSec)
+        val coefficient = exp(-elapsed.toDouble() / timeConstantSec.toDouble()).toFloat()
         return (target + (current - target) * coefficient).coerceIn(0f, 1f)
     }
 
