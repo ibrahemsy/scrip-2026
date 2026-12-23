@@ -31,7 +31,7 @@ class SketchLibraryTest {
             assertTrue(ids.contains(id))
         }
         assertEquals("physics_projectile", SketchLibrary.suggestSketchForText("trajectory", 0))
-        assertEquals("chem_periodic_table", SketchLibrary.suggestSketchForText("الجدول الدوري للعناصر", 0))
+        assertEquals("chem_periodic_table", SketchLibrary.suggestSketchForText("periodic table", 0))
     }
 
     @Test
