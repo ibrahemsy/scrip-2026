@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.study.StudyLabCatalog
 import com.example.study.CoreScienceLabCatalog
+import com.example.study.AdvancedScienceLabCatalog
 import com.example.study.StudyLabOutcome
 
 @Composable
