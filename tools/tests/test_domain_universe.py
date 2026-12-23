@@ -35,8 +35,12 @@ class DomainUniverseTests(unittest.TestCase):
     def test_every_added_subject_area_is_a_distinct_specialty_anchor(self):
         anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
         by_id = {item["id"]: item for item in anchors}
-        self.assertEqual(365, len(by_id))
+        self.assertEqual(425, len(by_id))
         self.assertIn("D425", by_id)
+        supplemental = [item for item in anchors if item["id"] >= "D366"]
+        self.assertEqual(60, len(supplemental))
+        self.assertEqual(20, len({item["groupId"] for item in supplemental}))
+        self.assertEqual(20, len({item["visualizationProfileId"] for item in supplemental}))
         self.assertEqual(20, len({item["groupId"] for item in anchors}))
 
     def test_small_generation_creates_sharded_metadata_and_ten_svg_types(self):
