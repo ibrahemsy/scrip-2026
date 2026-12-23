@@ -26,13 +26,27 @@ class EducationMediaGeneratorTest {
             val result = EducationMediaGenerator.generateTrackArchive(track, archive)
 
             assertEquals(1, result.tracks)
-            assertEquals(8, result.drawings)
+            assertEquals(16, result.drawings)
             assertEquals(3, result.models3d)
             assertEquals(3, result.animations)
             assertEquals(3, result.simulations)
-            assertEquals(17, result.totalFiles)
+            assertEquals(25, result.totalFiles)
             assertTrue(archive.exists())
             assertTrue(archive.length() > 1024L)
+            java.util.zip.ZipFile(archive).use { zip ->
+                val names = mutableListOf<String>()
+                val enumeration = zip.entries()
+                while (enumeration.hasMoreElements()) names += enumeration.nextElement().name
+                val drawings = names.filter { it.endsWith(".svg") }
+                assertEquals(16, drawings.size)
+                listOf(
+                    "timeline-09.svg", "hierarchy-tree-10.svg", "cycle-diagram-11.svg",
+                    "comparison-matrix-12.svg", "radial-map-13.svg", "data-chart-14.svg",
+                    "labeled-parts-15.svg", "decision-tree-16.svg",
+                ).forEach { suffix ->
+                    assertTrue("Missing generated drawing $suffix", drawings.any { it.endsWith("/drawings/$suffix") })
+                }
+            }
             archive.delete()
         }
     }

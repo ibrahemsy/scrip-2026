@@ -108,9 +108,30 @@ object EducationMediaGenerator {
         totalFiles = counts.total,
     )
 
+    private fun supplementalDrawingSpecs(track: EducationDomainTrack): List<JSONObject> {
+        val subject = track.subjectAreaAr.ifBlank { track.titleAr }
+        val focus = track.competencyFocusAr.ifBlank { track.titleAr }
+        fun spec(id: String, type: String, title: String, brief: String) = JSONObject()
+            .put("id", id)
+            .put("type", type)
+            .put("titleAr", title)
+            .put("briefAr", brief)
+        return listOf(
+            spec("timeline-09", "timeline", "الخط الزمني: ${track.titleAr}", "تسلسل زمني لموضوع $subject."),
+            spec("hierarchy-tree-10", "hierarchy-tree", "الشجرة الهرمية: ${track.titleAr}", "تنظيم المفاهيم والمحاور المرتبطة بـ $focus."),
+            spec("cycle-diagram-11", "cycle-diagram", "الدورة المترابطة: ${track.titleAr}", "مراحل متتابعة ومترابطة في $subject."),
+            spec("comparison-matrix-12", "comparison-matrix", "مصفوفة المقارنة: ${track.titleAr}", "مقارنة تعليمية لمحاور $focus."),
+            spec("radial-map-13", "radial-map", "الخريطة الشعاعية: ${track.titleAr}", "العناصر المحيطة بالمفهوم الرئيس $subject."),
+            spec("data-chart-14", "data-chart", "مخطط البيانات: ${track.titleAr}", "تمثيل بصري لأهداف $focus."),
+            spec("labeled-parts-15", "labeled-parts", "رسم بأجزاء مسماة: ${track.titleAr}", "مكونات تخطيطية توضيحية لموضوع $subject."),
+            spec("decision-tree-16", "decision-tree", "شجرة القرار: ${track.titleAr}", "مسارات اختيار وتقييم مرتبطة بـ $focus."),
+        )
+    }
+
     private fun writeTrack(zip: ZipOutputStream, track: EducationDomainTrack, counts: Counts) {
         val root = safe(track.familyId) + "/" + safe(track.id) + "/"
-        track.drawingSpecs.forEachIndexed { index, spec ->
+        val completeDrawingSpecs = track.drawingSpecs + supplementalDrawingSpecs(track)
+        completeDrawingSpecs.forEachIndexed { index, spec ->
             val id = safe(spec.optString("id").ifBlank { "drawing-" + (index + 1) })
             writeText(zip, root + "drawings/" + id + ".svg", drawingSvg(track, spec))
             counts.drawings += 1
@@ -156,7 +177,85 @@ object EducationMediaGenerator {
         val objective1 = xml(track.learningObjectivesAr.getOrNull(0) ?: track.titleAr)
         val objective2 = xml(track.learningObjectivesAr.getOrNull(1) ?: track.subjectAreaAr)
         val objective3 = xml(track.learningObjectivesAr.getOrNull(2) ?: track.competencyFocusAr)
+        fun line(x1: Int, y1: Int, x2: Int, y2: Int): String =
+            "<path d=\\"M$x1 $y1 L$x2 $y2\\" stroke=\\"#5477A8\\" stroke-width=\\"5\\" fill=\\"none\\"/>"
         val body = when (spec.optString("type")) {
+            "timeline" -> buildList {
+                add(line(130, 360, 1150, 360))
+                val positions = listOf(240, 505, 770, 1035)
+                val labels = listOf(objective1, objective2, objective3, focus)
+                positions.forEachIndexed { index, x ->
+                    add("<circle cx=\\"$x\\" cy=\\"360\\" r=\\"17\\" fill=\\"#3566A8\\"/>")
+                    add(card(x - 105, if (index % 2 == 0) 185 else 425, 210, 105, "المرحلة ${index + 1}", labels[index]))
+                }
+            }.joinToString("\\n")
+            "hierarchy-tree" -> listOf(
+                card(455, 140, 370, 100, "الموضوع الرئيس", subject),
+                line(640, 240, 180, 355), line(640, 240, 485, 355),
+                line(640, 240, 795, 355), line(640, 240, 1100, 355),
+                card(55, 355, 250, 110, "المفهوم الأول", objective1),
+                card(360, 355, 250, 110, "المفهوم الثاني", objective2),
+                card(665, 355, 250, 110, "المفهوم الثالث", objective3),
+                card(970, 355, 250, 110, "المفهوم الرابع", focus),
+            ).joinToString("\\n")
+            "cycle-diagram" -> listOf(
+                card(510, 125, 260, 100, "المرحلة 1", objective1),
+                card(895, 315, 260, 100, "المرحلة 2", objective2),
+                card(510, 505, 260, 100, "المرحلة 3", objective3),
+                card(125, 315, 260, 100, "المرحلة 4", focus),
+                "<path d=\\"M770 175 Q1035 180 1030 315 M1025 415 Q1000 560 770 555 M510 555 Q245 550 250 415 M255 315 Q280 170 510 175\\" stroke=\\"#5477A8\\" stroke-width=\\"7\\" fill=\\"none\\" stroke-linecap=\\"round\\"/>",
+            ).joinToString("\\n")
+            "comparison-matrix" -> listOf(
+                card(100, 155, 500, 95, "المعيار الأول", objective1),
+                card(680, 155, 500, 95, "المعيار الثاني", objective2),
+                card(100, 280, 500, 90, "المقارنة 1", objective1),
+                card(680, 280, 500, 90, "المقارنة 2", objective2),
+                card(100, 390, 500, 90, "المقارنة 3", objective3),
+                card(680, 390, 500, 90, "المقارنة 4", focus),
+                card(390, 505, 500, 90, "الاستنتاج", objective3),
+            ).joinToString("\\n")
+            "radial-map" -> listOf(
+                line(640, 360, 230, 190), line(640, 360, 1050, 190),
+                line(640, 360, 230, 555), line(640, 360, 1050, 555),
+                node(640, 360, 185, 105, subject),
+                node(230, 190, 150, 72, objective1),
+                node(1050, 190, 150, 72, objective2),
+                node(230, 555, 150, 72, objective3),
+                node(1050, 555, 150, 72, focus),
+            ).joinToString("\\n")
+            "data-chart" -> buildList {
+                add("<path d=\\"M145 585 H1150 M165 585 V175\\" stroke=\\"#65758B\\" stroke-width=\\"4\\" fill=\\"none\\"/>")
+                val heights = listOf(150, 230, 185, 275, 205)
+                val labels = listOf(objective1, objective2, objective3, focus, subject)
+                heights.forEachIndexed { index, height ->
+                    val x = 235 + index * 180
+                    add("<rect x=\\"$x\\" y=\\"$\{585 - height}\\" width=\\"92\\" height=\\"$height\\" rx=\\"10\\" fill=\\"#258477\\" opacity=\\"0.88\\"/>")
+                    add("<text x=\\"$\{x + 46}\\" y=\\"$\{570 - height}\\" text-anchor=\\"middle\\" class=\\"label\\">$\{index + 1}</text>")
+                    add("<text x=\\"$\{x + 46}\\" y=\\"625\\" text-anchor=\\"middle\\" class=\\"small\\">${xml(labels[index].take(18))}</text>")
+                }
+            }.joinToString("\\n")
+            "labeled-parts" -> listOf(
+                "<rect x=\\"465\\" y=\\"245\\" width=\\"350\\" height=\\"225\\" rx=\\"34\\" fill=\\"#DFEAF7\\" stroke=\\"#5477A8\\" stroke-width=\\"6\\"/>",
+                "<circle cx=\\"640\\" cy=\\"355\\" r=\\"72\\" fill=\\"#AFC8E7\\" stroke=\\"#5477A8\\" stroke-width=\\"5\\"/>",
+                line(485, 280, 300, 190), line(795, 280, 980, 190),
+                line(485, 435, 300, 545), line(795, 435, 980, 545),
+                card(45, 125, 260, 100, "جزء 1", objective1),
+                card(975, 125, 260, 100, "جزء 2", objective2),
+                card(45, 505, 260, 100, "جزء 3", objective3),
+                card(975, 505, 260, 100, "جزء 4", focus),
+            ).joinToString("\\n")
+            "decision-tree" -> listOf(
+                card(455, 125, 370, 100, "نقطة القرار", subject),
+                line(640, 225, 355, 355), line(640, 225, 925, 355),
+                card(185, 355, 340, 100, "نعم / المسار الأول", objective1),
+                card(755, 355, 340, 100, "لا / المسار البديل", objective2),
+                line(355, 455, 240, 555), line(355, 455, 475, 555),
+                line(925, 455, 810, 555), line(925, 455, 1045, 555),
+                card(110, 555, 260, 90, "النتيجة 1", objective1),
+                card(345, 555, 260, 90, "النتيجة 2", objective2),
+                card(680, 555, 260, 90, "النتيجة 3", objective3),
+                card(915, 555, 260, 90, "النتيجة 4", focus),
+            ).joinToString("\\n")
             "process-flow", "step-sequence" -> listOf(
                 "<path d=\"M190 350 H1080\" stroke=\"#3566A8\" stroke-width=\"5\" stroke-dasharray=\"10 9\" fill=\"none\"/>",
                 card(170, 245, 270, 210, "01", objective1),

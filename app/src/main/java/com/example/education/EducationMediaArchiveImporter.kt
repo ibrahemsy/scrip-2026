@@ -34,11 +34,12 @@ object EducationMediaArchiveImporter {
         val extractedBytes: Long,
     )
 
-    private const val MAX_ENTRIES = 250_000
+    private const val MAX_ENTRIES = 300_000
     private const val MAX_PATH_LENGTH = 512
     private const val MAX_PATH_SEGMENTS = 12
     private const val MAX_ENTRY_BYTES = 64L * 1024L * 1024L
     private const val MAX_TOTAL_BYTES = 2L * 1024L * 1024L * 1024L
+    private const val MAX_MEDIA_FILES = 250_000
     private const val MAX_MANIFEST_BYTES = 2L * 1024L * 1024L
     private const val MIN_FREE_SPACE_BYTES = 16L * 1024L * 1024L
     private val trackIdPattern = Regex("^[0-9]{2}-[0-9]{3}$")
@@ -212,7 +213,7 @@ object EducationMediaArchiveImporter {
             require(expectedTracks in 1..10_000) {
                 "manifest.json has an invalid track count."
             }
-            require(expectedMediaFiles in 1..170_000) {
+            require(expectedMediaFiles in 1..MAX_MEDIA_FILES) {
                 "manifest.json has an invalid media-file count."
             }
             require(trackIds.size == expectedTracks) {

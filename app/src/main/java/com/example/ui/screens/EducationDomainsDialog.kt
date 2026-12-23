@@ -526,7 +526,7 @@ fun EducationDomainsDialog(
                                                             }
                                                             mediaArchivePath = result.archive.absolutePath
                                                             mediaStatus = "اكتمل توليد " + result.totalFiles + " ملفاً للمسار " +
-                                                                track.id + " (8 رسومات، 3 نماذج GLB، 3 أنيميشن، 3 محاكاة)."
+                                                                track.id + " (16 رسماً SVG، 3 نماذج GLB، 3 أنيميشن، 3 محاكاة)."
                                                         } catch (error: Exception) {
                                                             mediaStatus = "تعذر توليد وسائط المسار: " + (error.localizedMessage ?: "خطأ غير معروف")
                                                         } finally {
@@ -538,7 +538,7 @@ fun EducationDomainsDialog(
                                             enabled = !mediaGenerating,
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            Text("توليد وسائط هذا المسار (17 ملفاً)")
+                                            Text("توليد وسائط هذا المسار (25 ملفاً)")
                                         }
                                         Button(
                                             onClick = {
@@ -573,7 +573,7 @@ fun EducationDomainsDialog(
                                             enabled = !mediaGenerating,
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            Text("توليد مكتبة الوسائط كاملة (170,000 ملف)")
+                                            Text("توليد مكتبة الوسائط كاملة (250,000 ملف)")
                                         }
                                         mediaStatus?.let { status ->
                                             Text(

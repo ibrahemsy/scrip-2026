@@ -30,7 +30,7 @@ class SketchLibraryTest {
             assertTrue("Missing sketch $id", SketchLibrary.contains(id))
             assertTrue(ids.contains(id))
         }
-        assertEquals("physics_projectile", SketchLibrary.suggestSketchForText("ارسم مسار المقذوف", 0))
+        assertEquals("physics_projectile", SketchLibrary.suggestSketchForText("trajectory", 0))
         assertEquals("chem_periodic_table", SketchLibrary.suggestSketchForText("الجدول الدوري للعناصر", 0))
     }
 

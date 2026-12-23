@@ -113,6 +113,29 @@ class EducationMediaArchiveImporterTest {
     }
 
     @Test
+    fun acceptsExpandedManifestCountRangeAboveTheOldLimitBeforeCountVerification() {
+        val archive = createArchive(
+            listOf(
+                "01-medicine/01-001/drawings/overview.svg" to "<svg/>",
+                "manifest.json" to JSONObject()
+                    .put("tracks", 1)
+                    .put("totalMediaFiles", 180_000)
+                    .toString(),
+            ),
+        )
+        val root = temporaryFolder.newFolder("expanded-count-range")
+
+        try {
+            EducationMediaArchiveImporter.importArchive(ByteArrayInputStream(archive), root)
+            throw AssertionError("Expected the actual media count to mismatch the manifest.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("Media count mismatch"))
+            assertFalse(expected.message.orEmpty().contains("invalid media-file count"))
+        }
+        assertTrue(root.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
     fun rejectsZipSlipPathsAndRemovesTheTemporaryImport() {
         val archive = createArchive(
             listOf(
