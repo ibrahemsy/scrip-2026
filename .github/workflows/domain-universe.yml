@@ -1,5 +1,5 @@
-name: Generate 182.5k educational domain universe — 1.825m diagrams (verified shards)
-run-name: Generate 182.5k domains and 1.825m SVG drawings — ${{ github.sha }}
+name: Generate 212.5k educational domain universe — 2.125m diagrams (verified shards)
+run-name: Generate 212.5k domains and 2.125m SVG drawings — ${{ github.sha }}
 
 on:
   push:
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate and verify 182,500 domains and 1,825,000 drawings
+    name: Generate and verify 212,500 domains and 2,125,000 drawings
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -49,16 +49,16 @@ jobs:
           from pathlib import Path
           root = Path("build/domain-universe")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-          assert manifest["generatedDomains"] == 182500, manifest
-          assert manifest["generatedDrawings"] == 1825000, manifest
-          assert manifest["shardCount"] == 183, manifest
-          assert manifest["baseSpecialtyCount"] == 365, manifest
+          assert manifest["generatedDomains"] == 212500, manifest
+          assert manifest["generatedDrawings"] == 2125000, manifest
+          assert manifest["shardCount"] == 213, manifest
+          assert manifest["baseSpecialtyCount"] == 425, manifest
           assert manifest["visualizationProfileCount"] == 20, manifest
-          assert manifest["catalogRecords"] == 182500, manifest
+          assert manifest["catalogRecords"] == 212500, manifest
           assert manifest["catalog"] == "domain-catalog.jsonl", manifest
-          assert len(list(root.glob("domains-*.zip"))) == 183
+          assert len(list(root.glob("domains-*.zip"))) == 213
           catalog_lines = (root / "domain-catalog.jsonl").read_text(encoding="utf-8").splitlines()
-          assert len(catalog_lines) == 182500, len(catalog_lines)
+          assert len(catalog_lines) == 212500, len(catalog_lines)
           catalog_ids = set()
           for line in catalog_lines:
               record = json.loads(line)
@@ -66,9 +66,9 @@ jobs:
               assert record["isIndependentSpecialty"] is False
               assert len(record["visualizationExamplesAr"]) >= 6
               catalog_ids.add(record["id"])
-          assert len(catalog_ids) == 182500
+          assert len(catalog_ids) == 212500
           lines = (root / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()
-          assert len(lines) == 1825000, len(lines)
+          assert len(lines) == 2125000, len(lines)
           seen = set()
           profile_ids = set()
           for line in lines:
@@ -76,7 +76,7 @@ jobs:
               assert item["domainId"] and item["sha256"] and item["visualizationProfileId"]
               seen.add(item["domainId"])
               profile_ids.add(item["visualizationProfileId"])
-          assert len(seen) == 182500
+          assert len(seen) == 212500
           assert profile_ids == {f"G{i:02d}" for i in range(1, 21)}, profile_ids
           domain_records = 0
           for path in root.glob("domains-*.zip"):
@@ -92,14 +92,14 @@ jobs:
                       assert len(record["visualizationExamplesAr"]) >= 6
                       assert record["visualizationProfileId"] in profile_ids
                       domain_records += 1
-          assert domain_records == 182500, domain_records
-          print("Verified 182,500 composite learning tracks, 1,825,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 183 valid shards.")
+          assert domain_records == 212500, domain_records
+          print("Verified 212,500 composite learning tracks, 2,125,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 213 valid shards.")
           PY
 
       - name: Upload domain universe
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-182500-domains-1825k-drawings
+          name: scrip-2026-212500-domains-1825k-drawings
           path: build/domain-universe/
           if-no-files-found: error
           retention-days: 30
@@ -108,7 +108,7 @@ jobs:
       - name: Upload compact searchable catalogue
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-domain-catalog-182500
+          name: scrip-2026-domain-catalog-212500
           path: build/domain-universe/domain-catalog.jsonl
           if-no-files-found: error
           retention-days: 30
