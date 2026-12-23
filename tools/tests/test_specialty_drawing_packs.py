@@ -15,7 +15,7 @@ SPEC.loader.exec_module(module)
 
 
 class SpecialtyDrawingPackTests(unittest.TestCase):
-    def test_all_365_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
+    def test_all_425_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
         specialties, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
         self.assertEqual(425, len(specialties))
         self.assertEqual(10, len(stages))
