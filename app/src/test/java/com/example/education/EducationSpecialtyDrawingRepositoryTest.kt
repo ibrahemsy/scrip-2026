@@ -130,11 +130,11 @@ class EducationSpecialtyDrawingRepositoryTest {
     }
 
     @Test
-    fun rejectsDuplicateNestedSpecialtyPacks() {
+    fun rejectsInvalidNestedSpecialtyPackPath() {
         val malformed = makeMasterLibrary(
             specialtyId = "D046",
             manifestIds = listOf("D046"),
-            nestedPackIds = listOf("D046", "D046"),
+            nestedPackIds = listOf("not-a-specialty"),
         )
         var rejected = false
         try {
