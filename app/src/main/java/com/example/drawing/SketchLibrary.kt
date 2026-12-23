@@ -23,7 +23,7 @@ internal fun stroke(useAccent: Boolean = false, width: Float = 1f, block: Path.(
 
 object SketchLibrary {
     val assets: List<SketchAsset> by lazy {
-        coreAssets() + extendedAssets() + specializedAssets()
+        coreAssets() + extendedAssets() + specializedAssets() + professionalAssets()
     }
 
     private val byId: Map<String, SketchAsset> by lazy {
