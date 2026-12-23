@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D365). */
+/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D425). */
 class EducationSpecialtyDrawingRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
