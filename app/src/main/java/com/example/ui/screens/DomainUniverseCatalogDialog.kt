@@ -880,16 +880,17 @@ private fun SvgDrawingPreviewDialog(
             10 to "مخطط بيانات",
         )
     }
+    val activeFilterId = selectedStageId
     val visibleLabels = labels.filter { (variant, _) ->
         val metadata = metadataByVariant[variant]
         val filterMatches = when {
-            selectedStageId == null -> true
-            selectedStageId.startsWith("grade:") -> {
-                val gradeCode = selectedStageId.removePrefix("grade:")
+            activeFilterId == null -> true
+            activeFilterId.startsWith("grade:") -> {
+                val gradeCode = activeFilterId.removePrefix("grade:")
                 val codes = metadata?.optJSONArray("gradeCodes")
                 codes != null && (0 until codes.length()).any { codes.optString(it) == gradeCode }
             }
-            else -> metadata?.optString("stageId") == selectedStageId.removePrefix("stage:")
+            else -> metadata?.optString("stageId") == activeFilterId.removePrefix("stage:")
         }
         drawings.containsKey(variant) && filterMatches
     }
