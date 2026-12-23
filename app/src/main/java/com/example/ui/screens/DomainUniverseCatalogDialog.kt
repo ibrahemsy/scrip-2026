@@ -833,6 +833,7 @@ private fun SvgDrawingPreviewDialog(
     }
     val selectedMetadata = metadataByVariant[selectedVariant]
     var selectedStageId by remember(drawings) { mutableStateOf<String?>(null) }
+    var selectedDrawingType by remember(drawings) { mutableStateOf<String?>(null) }
     val stageFilters = remember(metadataByVariant) {
         val filters = linkedMapOf<String, String>()
         metadataByVariant.values.forEach metadataLoop@ { nullableMetadata ->
@@ -851,6 +852,27 @@ private fun SvgDrawingPreviewDialog(
             }
         }
         filters.toList()
+    }
+    val drawingTypeFilters = remember(metadataByVariant) {
+        metadataByVariant.values.mapNotNull { metadata ->
+            val type = metadata?.optString("drawingType")?.takeIf {
+                SPECIALTY_DRAWING_TYPE_LABELS.containsKey(it)
+            } ?: return@mapNotNull null
+            type
+        }.distinct().mapNotNull { type ->
+            SPECIALTY_DRAWING_TYPE_LABELS[type]?.let { title -> type to title }
+        }
+    }
+    fun matchesStage(metadata: JSONObject?, filterId: String?): Boolean {
+        if (filterId == null) return true
+        return when {
+            filterId.startsWith("grade:") -> {
+                val gradeCode = filterId.removePrefix("grade:")
+                val codes = metadata?.optJSONArray("gradeCodes")
+                codes != null && (0 until codes.length()).any { codes.optString(it) == gradeCode }
+            }
+            else -> metadata?.optString("stageId") == filterId.removePrefix("stage:")
+        }
     }
     var previewWebView by remember(selectedSvg) { mutableStateOf<WebView?>(null) }
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
@@ -882,16 +904,10 @@ private fun SvgDrawingPreviewDialog(
     val activeFilterId = selectedStageId
     val visibleLabels = labels.filter { (variant, _) ->
         val metadata = metadataByVariant[variant]
-        val filterMatches = when {
-            activeFilterId == null -> true
-            activeFilterId.startsWith("grade:") -> {
-                val gradeCode = activeFilterId.removePrefix("grade:")
-                val codes = metadata?.optJSONArray("gradeCodes")
-                codes != null && (0 until codes.length()).any { codes.optString(it) == gradeCode }
-            }
-            else -> metadata?.optString("stageId") == activeFilterId.removePrefix("stage:")
-        }
-        drawings.containsKey(variant) && filterMatches
+        val stageMatches = matchesStage(metadata, activeFilterId)
+        val typeMatches = selectedDrawingType == null ||
+            metadata?.optString("drawingType") == selectedDrawingType
+        drawings.containsKey(variant) && stageMatches && typeMatches
     }
 
     Dialog(
@@ -926,7 +942,11 @@ private fun SvgDrawingPreviewDialog(
                             selected = selectedStageId == null,
                             onClick = {
                                 selectedStageId = null
-                                labels.firstOrNull()?.first?.let(onSelectVariant)
+                                labels.firstOrNull { (variant, _) ->
+                                    matchesStage(metadataByVariant[variant], null) &&
+                                        (selectedDrawingType == null ||
+                                            metadataByVariant[variant]?.optString("drawingType") == selectedDrawingType)
+                                }?.first?.let(onSelectVariant)
                             },
                             label = { Text("كل المراحل والصفوف") },
                         )
@@ -937,17 +957,43 @@ private fun SvgDrawingPreviewDialog(
                                     selectedStageId = filterId
                                     labels.firstOrNull { (variant, _) ->
                                         val metadata = metadataByVariant[variant]
-                                        if (filterId.startsWith("grade:")) {
-                                            val code = filterId.removePrefix("grade:")
-                                            val codes = metadata?.optJSONArray("gradeCodes")
-                                            codes != null &&
-                                                (0 until codes.length()).any { codes.optString(it) == code }
-                                        } else {
-                                            metadata?.optString("stageId") == filterId.removePrefix("stage:")
-                                        }
+                                        matchesStage(metadata, filterId) &&
+                                            (selectedDrawingType == null ||
+                                                metadata?.optString("drawingType") == selectedDrawingType)
                                     }?.first?.let(onSelectVariant)
                                 },
                                 label = { Text(filterTitle, maxLines = 1) },
+                            )
+                        }
+                    }
+                }
+                if (drawingTypeFilters.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = selectedDrawingType == null,
+                            onClick = {
+                                selectedDrawingType = null
+                                labels.firstOrNull { (variant, _) ->
+                                    matchesStage(metadataByVariant[variant], selectedStageId)
+                                }?.first?.let(onSelectVariant)
+                            },
+                            label = { Text("كل أنواع الرسومات") },
+                        )
+                        drawingTypeFilters.forEach { (typeId, typeTitle) ->
+                            FilterChip(
+                                selected = selectedDrawingType == typeId,
+                                onClick = {
+                                    selectedDrawingType = typeId
+                                    labels.firstOrNull { (variant, _) ->
+                                        val metadata = metadataByVariant[variant]
+                                        matchesStage(metadata, selectedStageId) &&
+                                            metadata?.optString("drawingType") == typeId
+                                    }?.first?.let(onSelectVariant)
+                                },
+                                label = { Text(typeTitle, maxLines = 1) },
                             )
                         }
                     }
