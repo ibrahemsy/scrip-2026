@@ -92,7 +92,6 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         }
     }
 
-    private val unusedPreferenceKey = Unit
 
     companion object {
         const val DRAWING_COUNT = 100
@@ -110,8 +109,8 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             Regex("^drawings/([0-9]{3})-stage-[0-9]{2}-[a-z0-9-]+\\.svg$")
 
         /**
-         * Reads either one specialty ZIP or the single master library ZIP.
-         * When given the master library, only specialties/<id>.zip is read into memory.
+         * Reads the one master library ZIP and extracts only specialties/<id>.zip.
+         * This lets the user select the large library once for all 200 subjects.
          */
         internal fun readDrawingsFromLibraryZip(input: InputStream, specialtyId: String): Map<Int, String> {
             require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
@@ -136,9 +135,16 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                             "ملف ZIP ليس مكتبة الرسومات الرئيسية."
                         }
                         require(manifest.optInt("baseSpecialties", -1) == 200 &&
+                            manifest.optInt("generatedPacks", -1) == 200 &&
                             manifest.optInt("drawingsPerSpecialty", -1) == DRAWING_COUNT
                         ) {
                             "إصدار مكتبة الرسومات أو أعداد التخصصات غير متطابقة."
+                        }
+                        val specialtyIds = manifest.optJSONArray("includedSpecialtyIds") ?: JSONArray()
+                        require(specialtyIds.length() == 200 &&
+                            (0 until specialtyIds.length()).any { specialtyIds.optString(it) == specialtyId }
+                        ) {
+                            "فهرس المكتبة الرئيسية لا يتضمن التخصص المطلوب أو أنه غير مكتمل."
                         }
                         libraryManifestVerified = true
                     } else if (!entry.isDirectory && entry.name == "specialties/$specialtyId.zip") {

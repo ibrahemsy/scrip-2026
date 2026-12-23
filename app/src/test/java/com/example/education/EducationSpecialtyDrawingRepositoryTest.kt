@@ -9,7 +9,12 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class EducationSpecialtyDrawingRepositoryTest {
     private val types = listOf(
         "labeled-diagram", "process-flow", "concept-map", "comparison-matrix",
@@ -64,6 +69,7 @@ class EducationSpecialtyDrawingRepositoryTest {
                 .put("baseSpecialties", 200)
                 .put("generatedPacks", 200)
                 .put("drawingsPerSpecialty", 100)
+                .put("includedSpecialtyIds", org.json.JSONArray((1..200).map { "D%03d".format(it) }))
             zip.putNextEntry(ZipEntry("library-manifest.json"))
             zip.write(libraryManifest.toString().toByteArray(Charsets.UTF_8))
             zip.closeEntry()
