@@ -1,0 +1,101 @@
+package com.example.education
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EducationSpecialtyDrawingRepositoryTest {
+    private val types = listOf(
+        "labeled-diagram", "process-flow", "concept-map", "comparison-matrix",
+        "timeline", "hierarchy-tree", "cycle-diagram", "radial-map", "worked-example", "data-chart",
+    )
+
+    private fun makePack(
+        specialtyId: String = "D046",
+        drawings: Int = 100,
+        svgOverride: Map<Int, String> = emptyMap(),
+    ): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            val manifest = JSONObject()
+                .put("specialtyId", specialtyId)
+                .put("drawingsPerSpecialty", 100)
+                .put("stageBandCount", 10)
+                .put("drawingTypes", JSONArray(types))
+            zip.putNextEntry(ZipEntry("specialty-manifest.json"))
+            zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            for (number in 1..drawings) {
+                val stage = ((number - 1) / 10) + 1
+                val type = types[(number - 1) % 10]
+                val svg = svgOverride[number]
+                    ?: """<svg xmlns="http://www.w3.org/2000/svg"><metadata>{"specialtyId":"$specialtyId"}</metadata><text>$specialtyId $number</text></svg>"""
+                zip.putNextEntry(ZipEntry("drawings/%03d-stage-%02d-%s.svg".format(number, stage, type)))
+                zip.write(svg.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+        return bytes.toByteArray()
+    }
+
+    @Test
+    fun readsAllOneHundredDrawingsForSpecialty() {
+        val result = EducationSpecialtyDrawingRepository.readDrawingsFromZip(
+            ByteArrayInputStream(makePack()),
+            "D046",
+        )
+        assertEquals((1..100).toSet(), result.keys)
+        assertTrue(result[1].orEmpty().contains("D046 1"))
+        assertTrue(result[100].orEmpty().contains("D046 100"))
+    }
+
+    @Test
+    fun rejectsPackForDifferentSpecialty() {
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromZip(
+                ByteArrayInputStream(makePack("D031")),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun rejectsIncompleteSpecialtyPack() {
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromZip(
+                ByteArrayInputStream(makePack(drawings = 99)),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun rejectsSvgWithActiveContent() {
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromZip(
+                ByteArrayInputStream(makePack(svgOverride = mapOf(
+                    3 to """<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><metadata>{"specialtyId":"D046"}</metadata></svg>"""
+                ))),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+}

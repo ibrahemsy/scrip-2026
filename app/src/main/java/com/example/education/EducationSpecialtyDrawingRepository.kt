@@ -1,0 +1,184 @@
+package com.example.education
+
+import android.content.Context
+import android.net.Uri
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.zip.ZipInputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D200). */
+class EducationSpecialtyDrawingRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    fun savedPackUri(specialtyId: String): Uri? {
+        require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
+        return preferences.getString(preferenceKey(specialtyId), null)?.let(Uri::parse)
+    }
+
+    suspend fun registerPack(uri: Uri, specialtyId: String): Int = withContext(Dispatchers.IO) {
+        require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
+        val input = appContext.contentResolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("تعذر فتح حزمة رسومات التخصص المحددة.")
+        input.use { readDrawingsFromZip(it, specialtyId) }
+
+        try {
+            appContext.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (failure: SecurityException) {
+            throw IllegalArgumentException(
+                "تعذر حفظ صلاحية قراءة الحزمة. أعد اختيار ملف ZIP من مدير الملفات.",
+                failure,
+            )
+        }
+
+        val previous = savedPackUri(specialtyId)
+        val saved = preferences.edit().putString(preferenceKey(specialtyId), uri.toString()).commit()
+        require(saved) { "تعذر حفظ ربط حزمة رسومات التخصص." }
+        if (previous != null && previous != uri) {
+            try {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    previous,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+                // The old grant may already have been revoked.
+            }
+        }
+        DRAWING_COUNT
+    }
+
+    suspend fun loadDrawings(specialtyId: String): Map<Int, String> = withContext(Dispatchers.IO) {
+        val uri = savedPackUri(specialtyId)
+            ?: throw IllegalStateException("لم تُربط حزمة الرسومات الخاصة بالتخصص $specialtyId بعد.")
+        val input = appContext.contentResolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("تعذر فتح حزمة التخصص المحفوظة. أعد اختيار ملف ZIP.")
+        input.use { readDrawingsFromZip(it, specialtyId) }
+    }
+
+    fun forgetPack(specialtyId: String) {
+        require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
+        val uri = savedPackUri(specialtyId)
+        preferences.edit().remove(preferenceKey(specialtyId)).apply()
+        if (uri != null) {
+            try {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+                // The provider may already have revoked the grant.
+            }
+        }
+    }
+
+    private fun preferenceKey(specialtyId: String) = "specialty_pack_$specialtyId"
+
+    companion object {
+        const val DRAWING_COUNT = 100
+        const val STAGE_BAND_COUNT = 10
+
+        private const val PREFERENCES_NAME = "education-specialty-drawing-packs"
+        private const val MAX_MANIFEST_BYTES = 128 * 1024
+        private const val MAX_SVG_BYTES = 2 * 1024 * 1024
+        private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+        private val SPECIALTY_ID_PATTERN = Regex("^D[0-9]{3}$")
+        private val DRAWING_ENTRY_PATTERN =
+            Regex("^drawings/([0-9]{3})-stage-[0-9]{2}-[a-z0-9-]+\\.svg$")
+
+        /** Validates and returns exactly the 100 SVGs for one requested specialty. */
+        internal fun readDrawingsFromZip(input: InputStream, specialtyId: String): Map<Int, String> {
+            require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
+            val drawings = linkedMapOf<Int, String>()
+            var manifestVerified = false
+            var totalBytes = 0
+
+            ZipInputStream(input.buffered()).use { archive ->
+                var entry = archive.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == "specialty-manifest.json") {
+                        val payload = readBoundedEntry(archive, MAX_MANIFEST_BYTES)
+                        val manifest = JSONObject(payload.toString(Charsets.UTF_8))
+                        require(manifest.optString("specialtyId") == specialtyId) {
+                            "هذه الحزمة تخص تخصصاً آخر."
+                        }
+                        require(manifest.optInt("drawingsPerSpecialty", -1) == DRAWING_COUNT) {
+                            "يجب أن تحتوي حزمة التخصص على 100 رسمة."
+                        }
+                        require(manifest.optInt("stageBandCount", -1) == STAGE_BAND_COUNT) {
+                            "حزمة التخصص لا تتضمن المراحل التعليمية والتدريبية العشر."
+                        }
+                        val types = manifest.optJSONArray("drawingTypes") ?: JSONArray()
+                        require(types.length() == 10) { "قائمة أنواع الرسومات في الحزمة غير مكتملة." }
+                        manifestVerified = true
+                    } else if (!entry.isDirectory && entry.name.endsWith(".svg", ignoreCase = true)) {
+                        val match = DRAWING_ENTRY_PATTERN.matchEntire(entry.name)
+                            ?: throw IllegalArgumentException("اسم ملف رسم غير صالح داخل حزمة التخصص.")
+                        val number = match.groupValues[1].toIntOrNull()
+                            ?: throw IllegalArgumentException("رقم الرسم غير صالح داخل الحزمة.")
+                        require(number in 1..DRAWING_COUNT) { "رقم الرسم خارج نطاق الحزمة." }
+                        val bytes = readBoundedEntry(archive, MAX_SVG_BYTES)
+                        totalBytes += bytes.size
+                        require(totalBytes <= MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                            "الحزمة تتجاوز الحد المسموح للحجم بعد فك الضغط."
+                        }
+                        val svg = bytes.toString(Charsets.UTF_8)
+                        validateSvg(svg, specialtyId, number)
+                        require(drawings.put(number, svg) == null) {
+                            "يوجد رقم رسم مكرر داخل الحزمة: $number."
+                        }
+                    }
+                    archive.closeEntry()
+                    entry = archive.nextEntry
+                }
+            }
+
+            require(manifestVerified) { "ملف ZIP لا يحتوي specialty-manifest.json." }
+            require(drawings.keys == (1..DRAWING_COUNT).toSet()) {
+                "حزمة التخصص $specialtyId غير مكتملة؛ المتوقع 100 رسمة والموجود ${drawings.size}."
+            }
+            return drawings.toSortedMap()
+        }
+
+        private fun validateSvg(svg: String, specialtyId: String, number: Int) {
+            require(svg.trimStart().startsWith("<svg", ignoreCase = true)) {
+                "ملف الرسم $number ليس SVG صالحاً."
+            }
+            require(svg.contains(specialtyId) && svg.contains("specialtyId")) {
+                "ملف الرسم $number لا يطابق التخصص المطلوب."
+            }
+            require(
+                !svg.contains("<script", ignoreCase = true) &&
+                    !svg.contains("javascript:", ignoreCase = true) &&
+                    !svg.contains("foreignObject", ignoreCase = true) &&
+                    !svg.contains("href=", ignoreCase = true) &&
+                    !svg.contains("url(", ignoreCase = true) &&
+                    !svg.contains("<!doctype", ignoreCase = true) &&
+                    !svg.contains("<!entity", ignoreCase = true) &&
+                    !Regex("""\\bon[a-z]+\\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
+            ) {
+                "تم رفض رسم يحتوي على عناصر أو روابط نشطة غير مسموحة."
+            }
+        }
+
+        private fun readBoundedEntry(input: InputStream, maxBytes: Int): ByteArray {
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= maxBytes) {
+                    "أحد ملفات حزمة التخصص يتجاوز الحد المسموح."
+                }
+                output.write(buffer, 0, count)
+            }
+            return output.toByteArray()
+        }
+    }
+}
