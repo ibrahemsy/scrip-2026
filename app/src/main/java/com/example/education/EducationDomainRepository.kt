@@ -24,8 +24,8 @@ class EducationDomainRepository(context: Context) {
     private var expandedDomainCache: List<EducationSpecialtyDomain>? = null
 
     /**
-     * Loads the 200 primary anchors plus 165 unique subject areas in the forty-family
-     * curriculum catalogue. IDs are stable and follow family order and source subject order.
+     * Loads 200 primary anchors, 165 unique family sub-specialties, and 60 supplemental fields.
+     * IDs are stable and appended in the order of their source catalogues.
      */
     suspend fun loadExpandedDomains(): List<EducationSpecialtyDomain> = withContext(Dispatchers.IO) {
         expandedDomainCache ?: synchronized(this@EducationDomainRepository) {
@@ -114,6 +114,44 @@ class EducationDomainRepository(context: Context) {
                             specialtyScopeNoteAr = profile.specialtyScopeNoteAr,
                         )
                     }
+                }
+
+                val supplementalArray = JSONObject(readAsset("specialty-expansion-60.json")).getJSONArray("domains")
+                val profileByGroup = (0 until baseItems.length()).map { baseItems.getJSONObject(it) }
+                    .distinctBy { it.requiredText("groupId") }
+                    .associateBy { it.requiredText("groupId") }
+                for (supplementalIndex in 0 until supplementalArray.length()) {
+                    val item = supplementalArray.getJSONObject(supplementalIndex)
+                    val arabic = item.requiredText("titleAr")
+                    val english = item.requiredText("titleEn")
+                    require(names.add(arabic)) { "Duplicate supplemental specialty title: $arabic." }
+                    val groupId = item.requiredText("groupId")
+                    val profile = profileByGroup[groupId]
+                        ?: throw IllegalArgumentException("Missing visual profile for supplemental group $groupId.")
+                    val subdomains = item.stringArray("subdomains")
+                    require(subdomains.size == 3 && subdomains.distinct().size == 3) {
+                        "Supplemental specialty $arabic must define three distinct subdomains."
+                    }
+                    val examples = listOf(
+                        "خريطة مكونات $arabic: ${subdomains[0]}",
+                        "مخطط عمليات يوضح ${subdomains[1]} ضمن $arabic",
+                        "رسم تطبيقي يربط ${subdomains[0]} و${subdomains[2]} في $arabic",
+                        "مصفوفة مقارنة بين تطبيقات ${subdomains[1]} و${subdomains[2]}",
+                        "خط زمني أو تسلسل مراحل ${subdomains[0]}",
+                        "مثال تحليلي حول ${subdomains[2]} في $arabic",
+                    )
+                    domains += EducationSpecialtyDomain(
+                        id = String.format(Locale.ROOT, "D%03d", domains.size + 1),
+                        titleAr = arabic,
+                        titleEn = english,
+                        groupTitleAr = profile.requiredText("groupTitleAr"),
+                        groupTitleEn = profile.requiredText("groupTitleEn"),
+                        subdomains = subdomains.map { "$arabic — $it" },
+                        visualizationPlan = profile.stringArray("visualizationPlan"),
+                        visualizationProfileId = profile.requiredText("visualizationProfileId"),
+                        visualizationExamplesAr = examples,
+                        specialtyScopeNoteAr = profile.requiredText("specialtyScopeNoteAr"),
+                    )
                 }
 
                 require(domains.size == EXPANDED_DOMAIN_COUNT) {
@@ -301,7 +339,7 @@ class EducationDomainRepository(context: Context) {
         List(length()) { index -> getJSONObject(index) }
 
     private companion object {
-        const val EXPANDED_DOMAIN_COUNT = 365
+        const val EXPANDED_DOMAIN_COUNT = 425
         val FAMILY_PROFILE_IDS = mapOf(
             "01-medicine" to "G01",
             "02-dentistry" to "G02",
