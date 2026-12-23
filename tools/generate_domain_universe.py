@@ -2,8 +2,8 @@
 """Build a deterministic 100,000-entry educational domain universe in ZIP shards.
 
 The universe is a structured expansion of 200 reviewed specialty anchors across
-learner audiences, application contexts and proficiency bands. It creates two
-distinct, domain-labelled SVG learning diagrams per entry. These are teaching
+learner audiences, application contexts and proficiency bands. It creates ten
+domain-specific SVG learning diagrams per entry. These are teaching
 templates, not expert-certified scientific illustrations.
 """
 from __future__ import annotations

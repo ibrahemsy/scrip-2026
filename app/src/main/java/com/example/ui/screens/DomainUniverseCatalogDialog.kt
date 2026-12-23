@@ -408,7 +408,7 @@ fun DomainUniverseCatalogDialog(
 
     if (showDrawingPreview && drawingPreviews.isNotEmpty()) {
         SvgDrawingPreviewDialog(
-            title = drawingPreviewTrack?.titleAr ?: "رسومات المسار",
+            title = (drawingPreviewTrack?.titleAr ?: "رسومات المسار") + " — " + drawingPreviews.size + " رسومات",
             drawings = drawingPreviews,
             selectedVariant = selectedDrawingVariant,
             onSelectVariant = { selectedDrawingVariant = it },

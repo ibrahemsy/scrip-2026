@@ -42,7 +42,7 @@
 
 ينشر سير العمل [Generate 100k educational domain universe](../.github/workflows/domain-universe.yml) ملفين مستقلين:
 - `scrip-2026-domain-catalog-100k`: ملف `domain-catalog.jsonl` وحده، مخصص للاستيراد في تطبيق Android والبحث دون اتصال.
-- `scrip-2026-100k-domains-300k-drawings`: الأرشيف الكامل الذي يضم فهارس JSONL و100 حزمة ZIP وبداخلها ملفات SVG المليون.
+- `scrip-2026-100k-domains-1m-drawings`: الأرشيف الكامل الذي يضم فهارس JSONL و100 حزمة ZIP وبداخلها ملفات SVG المليون.
 
 يمكن تنزيل الملف المختصر وحده عند الحاجة إلى البحث والبطاقات التعليمية؛ أما ملفات SVG الفعلية فتوجد في الأرشيف الكامل.
 
