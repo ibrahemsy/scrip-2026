@@ -48,7 +48,7 @@ class EducationDomainDrawingRepositoryTest {
 
         assertEquals(182_500, EducationDomainDrawingRepository.TOTAL_DOMAINS)
         assertEquals(183, EducationDomainDrawingRepository.TOTAL_SHARDS)
-        assertEquals(100, repository.shardNumber("DOM-100001"))
+        assertEquals(101, repository.shardNumber("DOM-100001"))
         assertEquals(183, repository.shardNumber("DOM-182001"))
         assertEquals(183, repository.shardNumber("DOM-182500"))
         assertEquals("domains-0183.zip", repository.shardFileName("DOM-182500"))
