@@ -11,6 +11,7 @@ on:
       - "assets/education-domains/domain-taxonomy-200.json"
       - "assets/education-domains/catalog.json"
       - "assets/education-domains/families/*.json"
+      - "assets/education-domains/specialty-expansion-60.json"
       - "assets/education-domains/learning-stage-taxonomy.json"
       - ".github/workflows/specialty-drawing-packs.yml"
   workflow_dispatch:
