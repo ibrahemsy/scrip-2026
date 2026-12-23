@@ -88,6 +88,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         private const val MAX_MASTER_ARCHIVE_BYTES = 256 * 1024 * 1024
         private const val MAX_NESTED_PACK_BYTES = 16 * 1024 * 1024
         private val SPECIALTY_ID_PATTERN = Regex("^D[0-9]{3}$")
+        private val MASTER_PACK_ENTRY_PATTERN = Regex("^specialties/(D[0-9]{3})\\.zip$")
         private val DRAWING_ENTRY_PATTERN =
             Regex("^drawings/([0-9]{3})-stage-[0-9]{2}-[a-z0-9-]+\\.svg$")
 
@@ -106,6 +107,8 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             }
 
             var libraryManifestVerified = false
+            var expectedSpecialtyIds: Set<String>? = null
+            val actualSpecialtyIds = linkedSetOf<String>()
             var selectedPack: ByteArray? = null
             ZipInputStream(ByteArrayInputStream(archiveBytes)).use { archive ->
                 var entry = archive.nextEntry
@@ -134,10 +137,18 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                         ) {
                             "فهرس المكتبة الرئيسية لا يتضمن التخصص المطلوب أو أنه غير مكتمل."
                         }
+                        expectedSpecialtyIds = includedIds.toSet()
                         libraryManifestVerified = true
-                    } else if (!entry.isDirectory && entry.name == "specialties/$specialtyId.zip") {
-                        require(selectedPack == null) { "توجد حزمة مكررة لهذا التخصص داخل المكتبة." }
-                        selectedPack = readBoundedEntry(archive, MAX_NESTED_PACK_BYTES)
+                    } else if (!entry.isDirectory && entry.name.startsWith("specialties/")) {
+                        val match = MASTER_PACK_ENTRY_PATTERN.matchEntire(entry.name)
+                            ?: throw IllegalArgumentException("يوجد مسار حزمة تخصص غير صالح داخل المكتبة الرئيسية.")
+                        val entrySpecialtyId = match.groupValues[1]
+                        require(actualSpecialtyIds.add(entrySpecialtyId)) {
+                            "توجد حزمة مكررة للتخصص $entrySpecialtyId داخل المكتبة."
+                        }
+                        if (entrySpecialtyId == specialtyId) {
+                            selectedPack = readBoundedEntry(archive, MAX_NESTED_PACK_BYTES)
+                        }
                     }
                     archive.closeEntry()
                     entry = archive.nextEntry
@@ -145,6 +156,9 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             }
 
             require(libraryManifestVerified) { "الأرشيف لا يحتوي library-manifest.json صالحاً." }
+            require(actualSpecialtyIds == expectedSpecialtyIds) {
+                "قائمة التخصصات في بيان المكتبة لا تطابق حزم ZIP الموجودة فعلياً."
+            }
             val nested = selectedPack
                 ?: throw IllegalArgumentException("لم يتم العثور على حزمة التخصص $specialtyId داخل المكتبة الرئيسية.")
             return readDrawingsFromZip(ByteArrayInputStream(nested), specialtyId)

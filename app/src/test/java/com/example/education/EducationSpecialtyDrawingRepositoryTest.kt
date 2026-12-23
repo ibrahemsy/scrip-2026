@@ -60,22 +60,27 @@ class EducationSpecialtyDrawingRepositoryTest {
         assertTrue(result[100].orEmpty().contains("D046 100"))
     }
 
-    private fun makeMasterLibrary(specialtyId: String = "D046"): ByteArray {
-        val nestedPack = makePack(specialtyId)
+    private fun makeMasterLibrary(
+        specialtyId: String = "D046",
+        manifestIds: List<String> = listOf(specialtyId),
+        nestedPackIds: List<String> = listOf(specialtyId),
+    ): ByteArray {
         val bytes = ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(bytes).use { zip ->
-            val libraryManifest = org.json.JSONObject()
+            val libraryManifest = JSONObject()
                 .put("libraryType", "scrip-specialty-drawing-library")
-                .put("baseSpecialties", 365)
-                .put("generatedPacks", 365)
+                .put("baseSpecialties", manifestIds.size)
+                .put("generatedPacks", manifestIds.size)
                 .put("drawingsPerSpecialty", 100)
-                .put("includedSpecialtyIds", org.json.JSONArray((1..365).map { "D%03d".format(it) }))
+                .put("includedSpecialtyIds", JSONArray(manifestIds))
             zip.putNextEntry(ZipEntry("library-manifest.json"))
             zip.write(libraryManifest.toString().toByteArray(Charsets.UTF_8))
             zip.closeEntry()
-            zip.putNextEntry(ZipEntry("specialties/$specialtyId.zip"))
-            zip.write(nestedPack)
-            zip.closeEntry()
+            for (nestedId in nestedPackIds) {
+                zip.putNextEntry(ZipEntry("specialties/$nestedId.zip"))
+                zip.write(makePack(nestedId))
+                zip.closeEntry()
+            }
         }
         return bytes.toByteArray()
     }
@@ -96,6 +101,45 @@ class EducationSpecialtyDrawingRepositoryTest {
         try {
             EducationSpecialtyDrawingRepository.readDrawingsFromLibraryZip(
                 ByteArrayInputStream(makeMasterLibrary("D031")),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+
+    @Test
+    fun rejectsMasterLibraryWhenManifestAndNestedPacksDoNotMatch() {
+        val malformed = makeMasterLibrary(
+            specialtyId = "D046",
+            manifestIds = listOf("D046", "D031"),
+            nestedPackIds = listOf("D046"),
+        )
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromLibraryZip(
+                ByteArrayInputStream(malformed),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun rejectsDuplicateNestedSpecialtyPacks() {
+        val malformed = makeMasterLibrary(
+            specialtyId = "D046",
+            manifestIds = listOf("D046"),
+            nestedPackIds = listOf("D046", "D046"),
+        )
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromLibraryZip(
+                ByteArrayInputStream(malformed),
                 "D046",
             )
         } catch (_: IllegalArgumentException) {

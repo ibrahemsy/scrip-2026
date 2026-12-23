@@ -206,9 +206,8 @@ fun DomainUniverseCatalogDialog(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    specialtyDrawingRepository.forgetLibrary()
-                    drawingMessage = (failure.localizedMessage ?: "تعذر فتح حزمة التخصص.") +
-                        " أعد اختيار الحزمة الصحيحة."
+                    drawingMessage = (failure.localizedMessage ?: "تعذر فتح رسومات التخصص.") +
+                        " احتفظنا بربط المكتبة؛ تحقق من اكتمال إصدارها أو أعد ربط ملف مكتبة صحيح."
                 } finally {
                     drawingBusy = false
                 }
