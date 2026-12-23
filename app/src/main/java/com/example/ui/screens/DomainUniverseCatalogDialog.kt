@@ -825,7 +825,8 @@ private fun SvgDrawingPreviewDialog(
         drawings.keys.sorted().map { variant ->
             val metadata = metadataByVariant[variant]
             val stage = specialtyDrawingStageLabel(metadata)
-            val drawingType = SPECIALTY_DRAWING_TYPE_LABELS[metadata?.optString("drawingType")]
+            val drawingType = metadata?.optString("drawingType")
+                ?.let { SPECIALTY_DRAWING_TYPE_LABELS[it] }
                 ?: "رسم " + variant.toString().padStart(3, '0')
             variant to ("${variant.toString().padStart(3, '0')} • $stage • $drawingType")
         }
