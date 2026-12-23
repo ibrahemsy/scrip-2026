@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.education.EducationDomainUniverseRepository
 import com.example.education.EducationDomainDrawingRepository
+import com.example.education.EducationSpecialtyDrawingRepository
 import com.example.education.EducationUniverseTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,7 @@ fun DomainUniverseCatalogDialog(
     var drawingBusy by remember { mutableStateOf(false) }
     var drawingMessage by remember { mutableStateOf<String?>(null) }
     var pendingDrawingTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
+    var pendingSpecialtyTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var drawingPreviews by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var drawingPreviewTrack by remember { mutableStateOf<EducationUniverseTrack?>(null) }
     var selectedDrawingVariant by remember { mutableIntStateOf(1) }
@@ -75,6 +77,7 @@ fun DomainUniverseCatalogDialog(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val drawingRepository = remember(context) { EducationDomainDrawingRepository(context) }
+    val specialtyDrawingRepository = remember(context) { EducationSpecialtyDrawingRepository(context) }
     val scope = rememberCoroutineScope()
 
     val mediaShardPicker = rememberLauncherForActivityResult(
@@ -102,6 +105,36 @@ fun DomainUniverseCatalogDialog(
                 } finally {
                     drawingBusy = false
                     pendingDrawingTrack = null
+                }
+            }
+        }
+    }
+
+    val specialtyPackPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val track = pendingSpecialtyTrack
+        if (uri == null) {
+            drawingMessage = "لم يتم اختيار حزمة رسومات التخصص."
+            pendingSpecialtyTrack = null
+        } else if (track != null) {
+            scope.launch {
+                drawingBusy = true
+                drawingMessage = "يجري التحقق من حزمة التخصص وتحميل الرسومات المئة..."
+                try {
+                    specialtyDrawingRepository.registerPack(uri, track.anchorId)
+                    drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
+                    drawingPreviewTrack = track
+                    selectedDrawingVariant = 1
+                    showDrawingPreview = true
+                    drawingMessage = "تم ربط 100 رسمة بالتخصص المرجعي " + track.anchorTitleAr + "."
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    drawingMessage = failure.localizedMessage ?: "تعذر تحميل حزمة رسومات التخصص."
+                } finally {
+                    drawingBusy = false
+                    pendingSpecialtyTrack = null
                 }
             }
         }
@@ -137,6 +170,43 @@ fun DomainUniverseCatalogDialog(
                     drawingRepository.forgetShard(track.id)
                     drawingMessage = (failure.localizedMessage ?: "تعذر فتح الحزمة المحفوظة.") +
                         " أعد اختيار حزمة المسار."
+                } finally {
+                    drawingBusy = false
+                }
+            }
+        }
+    }
+
+    val forgetSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
+        specialtyDrawingRepository.forgetPack(track.anchorId)
+        drawingMessage = "تم إزالة حزمة الرسومات الخاصة بالتخصص " + track.anchorTitleAr + "."
+        drawingPreviews = emptyMap()
+        drawingPreviewTrack = null
+        showDrawingPreview = false
+    }
+
+    val openSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
+        if (specialtyDrawingRepository.savedPackUri(track.anchorId) == null) {
+            pendingSpecialtyTrack = track
+            drawingMessage = "اختر ملف ZIP الخاص بالتخصص " + track.anchorTitleAr +
+                " (" + track.anchorId + ") ويجب أن يحتوي على 100 رسمة."
+            specialtyPackPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        } else {
+            scope.launch {
+                drawingBusy = true
+                drawingMessage = "يجري تحميل 100 رسمة للتخصص..."
+                try {
+                    drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
+                    drawingPreviewTrack = track
+                    selectedDrawingVariant = 1
+                    showDrawingPreview = true
+                    drawingMessage = "تم تحميل 100 رسمة للتخصص من الحزمة المحفوظة."
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    specialtyDrawingRepository.forgetPack(track.anchorId)
+                    drawingMessage = (failure.localizedMessage ?: "تعذر فتح حزمة التخصص.") +
+                        " أعد اختيار الحزمة الصحيحة."
                 } finally {
                     drawingBusy = false
                 }
@@ -355,6 +425,9 @@ fun DomainUniverseCatalogDialog(
                                     onOpenDrawings = openTrackDrawings,
                                     onForgetDrawings = forgetTrackDrawings,
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
+                                    onOpenSpecialtyDrawings = openSpecialtyDrawings,
+                                    onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedPackUri(it.anchorId) != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
@@ -385,6 +458,9 @@ fun DomainUniverseCatalogDialog(
                                     onOpenDrawings = openTrackDrawings,
                                     onForgetDrawings = forgetTrackDrawings,
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
+                                    onOpenSpecialtyDrawings = openSpecialtyDrawings,
+                                    onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedPackUri(it.anchorId) != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )
@@ -408,7 +484,7 @@ fun DomainUniverseCatalogDialog(
 
     if (showDrawingPreview && drawingPreviews.isNotEmpty()) {
         SvgDrawingPreviewDialog(
-            title = (drawingPreviewTrack?.titleAr ?: "رسومات المسار") + " — " + drawingPreviews.size + " رسومات",
+            title = (drawingPreviewTrack?.anchorTitleAr ?: "رسومات المسار") + " — " + drawingPreviews.size + " رسومات",
             drawings = drawingPreviews,
             selectedVariant = selectedDrawingVariant,
             onSelectVariant = { selectedDrawingVariant = it },
@@ -471,6 +547,9 @@ private fun UniverseTrackDetails(
     onOpenDrawings: (EducationUniverseTrack) -> Unit,
     onForgetDrawings: (EducationUniverseTrack) -> Unit,
     hasSavedDrawingShard: Boolean,
+    onOpenSpecialtyDrawings: (EducationUniverseTrack) -> Unit,
+    onForgetSpecialtyDrawings: (EducationUniverseTrack) -> Unit,
+    hasSavedSpecialtyPack: Boolean,
     drawingBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -541,6 +620,28 @@ private fun UniverseTrackDetails(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("إزالة ربط حزمة الرسومات المحفوظة")
+                }
+            }
+            if (hasSavedSpecialtyPack) {
+                TextButton(
+                    onClick = { onForgetSpecialtyDrawings(selected) },
+                    enabled = !drawingBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("إزالة ربط مكتبة الرسومات المئة لهذا التخصص")
+                }
+            }
+            OutlinedButton(
+                onClick = { onOpenSpecialtyDrawings(selected) },
+                enabled = !drawingBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (drawingBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("جارٍ تحميل رسومات التخصص...")
+                } else {
+                    Text("عرض مكتبة التخصص (100 رسمة)")
                 }
             }
             OutlinedButton(
@@ -675,18 +776,24 @@ private fun SvgDrawingPreviewDialog(
     var insertError by remember(selectedSvg) { mutableStateOf<String?>(null) }
     var capturing by remember(selectedSvg) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val labels = listOf(
-        1 to "رسم تخصصي مُعنون",
-        2 to "تسلسل تدفق",
-        3 to "خريطة مفاهيم",
-        4 to "مصفوفة مقارنة",
-        5 to "خط زمني",
-        6 to "شجرة هرمية",
-        7 to "دورة مترابطة",
-        8 to "خريطة شعاعية",
-        9 to "مثال تطبيقي",
-        10 to "مخطط بيانات",
-    )
+    val labels = if (drawings.size == EducationSpecialtyDrawingRepository.DRAWING_COUNT) {
+        drawings.keys.sorted().map { variant ->
+            variant to ("رسم " + variant.toString().padStart(3, '0'))
+        }
+    } else {
+        listOf(
+            1 to "رسم تخصصي مُعنون",
+            2 to "تسلسل تدفق",
+            3 to "خريطة مفاهيم",
+            4 to "مصفوفة مقارنة",
+            5 to "خط زمني",
+            6 to "شجرة هرمية",
+            7 to "دورة مترابطة",
+            8 to "خريطة شعاعية",
+            9 to "مثال تطبيقي",
+            10 to "مخطط بيانات",
+        )
+    }
     val visibleLabels = labels.filter { (variant, _) -> drawings.containsKey(variant) }
 
     Dialog(
