@@ -91,14 +91,19 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
         source = root / "assets/education-domains" / relative_file
         family_data = json.loads(source.read_text(encoding="utf-8"))
         area_names: dict[str, str] = {}
+        area_focuses: dict[str, list[str]] = {}
         for record in family_data.get("domains", []):
             arabic = str(record.get("subjectAreaAr", "")).strip()
             english = str(record.get("subjectAreaEn", "")).strip()
-            if not arabic or not english:
-                raise ValueError(f"Missing bilingual subject area in {relative_file}.")
+            focus = str(record.get("competencyFocusAr", "")).strip()
+            if not arabic or not english or not focus:
+                raise ValueError(f"Missing bilingual subject area or competency focus in {relative_file}.")
             previous = area_names.setdefault(arabic, english)
             if previous != english:
                 raise ValueError(f"Conflicting English labels for subject area {arabic}.")
+            focuses = area_focuses.setdefault(arabic, [])
+            if focus not in focuses:
+                focuses.append(focus)
         if set(area_names) != set(family.get("subjectAreasAr", [])):
             raise ValueError(f"Family subject-area index does not match {relative_file}.")
         subject_area_count += len(area_names)
@@ -107,13 +112,19 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
             if arabic in names:
                 continue
             next_number = len(domains) + len(added) + 1
+            focuses = area_focuses.get(arabic, [])
+            if len(focuses) != 10:
+                raise ValueError(
+                    f"Expected ten distinct competency focuses for {arabic} in {relative_file}, "
+                    f"found {len(focuses)}."
+                )
             examples = [
-                f"رسم يحدد المكونات والمصطلحات الأساسية في {arabic}",
-                f"مخطط يوضح العلاقات والعمليات في {arabic}",
-                f"خريطة مفاهيم تربط المبادئ الرئيسة في {arabic}",
-                f"مقارنة منهجية للأنواع والنماذج في {arabic}",
-                f"تسلسل يوضح المراحل أو الآليات في {arabic}",
-                f"تمثيل تطبيقي للقياس أو التحليل في {arabic}",
+                f"رسم تفصيلي يوضح {focuses[3]} في {arabic}",
+                f"مخطط تحليلي يشرح {focuses[4]} ضمن {arabic}",
+                f"خريطة مفاهيم تربط {focuses[5]} بمفاهيم {arabic}",
+                f"مقارنة منظمة تعرض {focuses[6]} في {arabic}",
+                f"تسلسل بصري يوضح {focuses[7]} في {arabic}",
+                f"مثال تطبيقي مصور حول {focuses[8]} في {arabic}",
             ]
             added.append({
                 "id": f"D{next_number:03d}",
@@ -123,10 +134,11 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
                 "groupTitleAr": profile["groupTitleAr"],
                 "groupTitleEn": profile["groupTitleEn"],
                 "subdomains": [
-                    f"{arabic} — المفاهيم الأساسية",
-                    f"{arabic} — النماذج والعلاقات",
-                    f"{arabic} — التطبيقات والتحليل",
+                    f"{arabic} — {focuses[0]}",
+                    f"{arabic} — {focuses[1]}",
+                    f"{arabic} — {focuses[2]}",
                 ],
+                "competencyFocusesAr": focuses,
                 "visualizationPlan": list(DRAWING_TYPES),
                 "reviewRequired": True,
                 "visualizationProfileId": profile_id,

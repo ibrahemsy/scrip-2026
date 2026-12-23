@@ -28,7 +28,14 @@ class SpecialtyDrawingPackTests(unittest.TestCase):
         taxonomy = build_taxonomy(ROOT)
         self.assertEqual(365, taxonomy["domainCount"])
         self.assertEqual(365, len(taxonomy["domains"]))
-        self.assertEqual(165, sum(1 for item in taxonomy["domains"] if item["id"] >= "D201"))
+        derived = [item for item in taxonomy["domains"] if item["id"] >= "D201"]
+        self.assertEqual(165, len(derived))
+        for item in derived:
+            self.assertEqual(10, len(item["competencyFocusesAr"]))
+            self.assertEqual(3, len(item["subdomains"]))
+            self.assertEqual(6, len(item["visualizationExamplesAr"]))
+            self.assertTrue(all(item["titleAr"] in example for example in item["visualizationExamplesAr"]))
+            self.assertEqual(10, len(set(module.topic_seeds(item))))
 
     def test_every_pack_contains_one_hundred_unique_valid_svg_drawings(self):
         with tempfile.TemporaryDirectory() as folder:
