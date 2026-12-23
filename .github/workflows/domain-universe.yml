@@ -93,7 +93,7 @@ jobs:
                       assert record["visualizationProfileId"] in profile_ids
                       domain_records += 1
           assert domain_records == 182500, domain_records
-          print("Verified 182,500 composite learning tracks, 1,825,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 100 valid shards.")
+          print("Verified 182,500 composite learning tracks, 1,825,000 SVG drawings (10 per track), and 20 specialty-specific visual profiles across 183 valid shards.")
           PY
 
       - name: Upload domain universe
