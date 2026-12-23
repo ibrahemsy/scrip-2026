@@ -82,7 +82,7 @@ fun ExpandedDomainCatalogDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("دليل المجالات التعليمية الموسع", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("365 تخصصاً ومجالاً فرعياً • 20 مجموعة • 3 محاور فرعية لكل مجال",
+                        Text("425 تخصصاً ومجالاً فرعياً • 20 مجموعة • 3 محاور فرعية لكل مجال",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
