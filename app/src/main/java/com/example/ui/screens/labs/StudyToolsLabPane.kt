@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.study.StudyLabCatalog
+import com.example.study.CoreScienceLabCatalog
 import com.example.study.StudyLabOutcome
 
 @Composable
@@ -36,7 +37,7 @@ fun StudyToolsLabPane(
     labId: String,
     modifier: Modifier = Modifier,
 ) {
-    val definition = remember(labId) { StudyLabCatalog.get(labId) }
+    val definition = remember(labId) { StudyLabCatalog.get(labId) ?: CoreScienceLabCatalog.get(labId) }
     if (definition == null) {
         Column(modifier = modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("لم يتم العثور على المختبر", style = MaterialTheme.typography.titleLarge)
@@ -114,7 +115,7 @@ fun StudyToolsLabPane(
                 Button(
                     onClick = {
                         try {
-                            outcome = StudyLabCatalog.calculate(labId, values)
+                            outcome = if (CoreScienceLabCatalog.contains(labId)) CoreScienceLabCatalog.calculate(labId, values) else StudyLabCatalog.calculate(labId, values)
                             error = null
                         } catch (e: IllegalArgumentException) {
                             outcome = null

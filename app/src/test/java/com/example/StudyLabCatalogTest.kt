@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.model.StudioEngineRegistry
+import com.example.study.CoreScienceLabCatalog
 import com.example.study.StudyLabCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -12,10 +13,11 @@ class StudyLabCatalogTest {
     @Test
     fun registryContainsAllSpecializedStudyLabsAndUniqueIds() {
         val ids = StudioEngineRegistry.modules.map { it.id }
-        assertEquals(37, ids.size)
+        assertEquals(90, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(StudyLabCatalog.definitions.size >= 30)
-        val specializedIds = StudyLabCatalog.definitions.map { it.id }.toSet()
+        assertEquals(53, CoreScienceLabCatalog.definitions.size)
+        val specializedIds = (StudyLabCatalog.definitions + CoreScienceLabCatalog.definitions).map { it.id }.toSet()
         assertTrue("Every study lab definition must be registered", ids.containsAll(specializedIds))
     }
 
