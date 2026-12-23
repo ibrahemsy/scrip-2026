@@ -93,6 +93,13 @@ class CoreScienceLabCatalogTest {
         assertTrue(result.details.any { it.contains("89875517873681") })
     }
     @Test
+    fun advancedScienceLabsAllHaveUniqueFormativeQuestions() {
+        val ids = com.example.study.AdvancedScienceLabCatalog.definitions.map { it.id }
+        assertEquals(ids.size, com.example.study.AdvancedScienceQuizCatalog.size)
+        assertTrue(ids.all { com.example.study.AdvancedScienceQuizCatalog.hasQuiz(it) })
+    }
+
+    @Test
     fun advancedMathPhysicsChemistryCalculatorsReturnResults() {
         assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("math-complex", mapOf("re" to "3", "im" to "4")).details.any { it.contains("5.000") })
         assertTrue(com.example.study.AdvancedScienceLabCatalog.calculate("physics-projectile", mapOf("speed" to "20", "angle" to "45")).details.any { it.contains("40.789") })

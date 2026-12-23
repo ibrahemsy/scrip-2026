@@ -165,6 +165,8 @@ fun StudyToolsLabPane(
             }
         }
 
+        AdvancedScienceLabQuizCard(labId = labId)
+
         if (definition.scopeNoteAr.isNotBlank()) {
             Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(14.dp)) {
                 Text(
@@ -173,6 +175,70 @@ fun StudyToolsLabPane(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AdvancedScienceLabQuizCard(labId: String) {
+    val quiz = remember(labId) { com.example.study.AdvancedScienceQuizCatalog.get(labId) }
+    if (quiz != null) {
+        var selectedIndex by remember(labId) { mutableStateOf<Int?>(null) }
+        var submitted by remember(labId) { mutableStateOf(false) }
+
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                Text("اختبر فهمك", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(quiz.question, style = MaterialTheme.typography.bodyMedium)
+                quiz.options.forEachIndexed { index, option ->
+                    Button(
+                        onClick = { if (!submitted) selectedIndex = index },
+                        enabled = !submitted,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("${index + 1}. $option")
+                    }
+                }
+                Button(
+                    onClick = { submitted = true },
+                    enabled = selectedIndex != null && !submitted,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("تحقق من الإجابة")
+                }
+                if (submitted) {
+                    val isCorrect = selectedIndex == quiz.correctIndex
+                    Surface(
+                        color = if (isCorrect) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Text(
+                                if (isCorrect) "إجابة صحيحة ✓" else "الإجابة غير صحيحة",
+                                fontWeight = FontWeight.Bold,
+                                color = if (isCorrect) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Text(quiz.explanation, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Button(
+                        onClick = { selectedIndex = null; submitted = false },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("إعادة المحاولة")
+                    }
+                }
             }
         }
     }
