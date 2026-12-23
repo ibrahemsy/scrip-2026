@@ -24,7 +24,7 @@ class EducationDomainRepository(context: Context) {
     private var expandedDomainCache: List<EducationSpecialtyDomain>? = null
 
     /**
-     * Loads the 200 primary anchors plus every unique subject area in the forty-family
+     * Loads the 200 primary anchors plus 165 unique subject areas in the forty-family
      * curriculum catalogue. IDs are stable and follow family order and source subject order.
      */
     suspend fun loadExpandedDomains(): List<EducationSpecialtyDomain> = withContext(Dispatchers.IO) {
