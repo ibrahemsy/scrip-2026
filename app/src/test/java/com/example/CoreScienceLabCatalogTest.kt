@@ -17,6 +17,7 @@ class CoreScienceLabCatalogTest {
         assertEquals(36, advancedIds.size)
         assertEquals(advancedIds.size, advancedIds.toSet().size)
         assertTrue(StudioEngineRegistry.modules.map { it.id }.containsAll(advancedIds))
+        assertEquals(126, StudioEngineRegistry.modules.size)
     }
 
     @Test

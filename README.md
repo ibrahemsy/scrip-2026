@@ -197,3 +197,7 @@ python tools/search_domain_catalog.py --catalog build/domain-universe/domain-cat
 ## مراكز الدراسة والمختبرات
 
 يضم التطبيق 90 بيئة دراسية تخصصية، منها 53 وحدة متخصصة للرياضيات والفيزياء والكيمياء. راجع [دليل المختبرات بالعربية](docs/STUDY_LABS_AR.md) لمعرفة المجالات والأدوات التفاعلية والقيود العلمية والسلامة.
+
+
+### Advanced science labs
+The study hub now registers 126 specialist workspaces, including 36 additional advanced mathematics, physics and chemistry stations. See [the Arabic study labs guide](docs/STUDY_LABS_AR.md) for the complete list and model limitations.
