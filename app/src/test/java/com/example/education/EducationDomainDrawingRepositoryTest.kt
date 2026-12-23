@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
@@ -39,6 +40,52 @@ class EducationDomainDrawingRepositoryTest {
             zip.closeEntry()
         }
         return bytes.toByteArray()
+    }
+
+    @Test
+    fun supportsAllExpanded182500TracksAcross183Shards() {
+        val repository = EducationDomainDrawingRepository(RuntimeEnvironment.getApplication())
+
+        assertEquals(182_500, EducationDomainDrawingRepository.TOTAL_DOMAINS)
+        assertEquals(183, EducationDomainDrawingRepository.TOTAL_SHARDS)
+        assertEquals(100, repository.shardNumber("DOM-100001"))
+        assertEquals(183, repository.shardNumber("DOM-182001"))
+        assertEquals(183, repository.shardNumber("DOM-182500"))
+        assertEquals("domains-0183.zip", repository.shardFileName("DOM-182500"))
+        assertEquals("DOM-182001 إلى DOM-182500", repository.shardRange("DOM-182500"))
+    }
+
+    @Test
+    fun rejectsTrackIdsBeyondExpandedCatalogueLimit() {
+        val repository = EducationDomainDrawingRepository(RuntimeEnvironment.getApplication())
+        var rejected = false
+        try {
+            repository.shardNumber("DOM-182501")
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
+    fun acceptsManifestForLastPartialShard() {
+        val bytes = makeShard(183, "DOM-182500")
+        assertEquals(
+            183,
+            EducationDomainDrawingRepository.readShardNumber(ByteArrayInputStream(bytes)),
+        )
+    }
+
+    @Test
+    fun rejectsManifestForNonexistent184thShard() {
+        val bytes = makeShard(184, "DOM-182500")
+        var rejected = false
+        try {
+            EducationDomainDrawingRepository.readShardNumber(ByteArrayInputStream(bytes))
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
     }
 
     @Test

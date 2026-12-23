@@ -153,7 +153,8 @@ class EducationDomainDrawingRepository(context: Context) {
     }
 
     companion object {
-        const val TOTAL_DOMAINS = 100_000
+        const val TOTAL_DOMAINS = 182_500
+        const val TOTAL_SHARDS = (TOTAL_DOMAINS + DOMAINS_PER_SHARD - 1) / DOMAINS_PER_SHARD
         const val DOMAINS_PER_SHARD = 1_000
         const val DRAWING_COUNT = 10
         private const val LEGACY_DRAWING_COUNT = 3
@@ -189,7 +190,7 @@ class EducationDomainDrawingRepository(context: Context) {
                         val payload = readBoundedEntry(archive, MAX_MANIFEST_BYTES)
                         val manifest = JSONObject(payload.toString(Charsets.UTF_8))
                         val shard = manifest.optInt("shard", -1)
-                        require(shard in 1..(TOTAL_DOMAINS / DOMAINS_PER_SHARD)) {
+                        require(shard in 1..TOTAL_SHARDS) {
                             "رقم الحزمة غير صالح داخل ملف manifest."
                         }
                         drawingCountForManifest(manifest)
