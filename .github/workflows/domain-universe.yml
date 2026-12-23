@@ -11,6 +11,7 @@ on:
       - "assets/education-domains/domain-taxonomy-200.json"
       - "assets/education-domains/catalog.json"
       - "assets/education-domains/families/*.json"
+      - "assets/education-domains/specialty-expansion-60.json"
       - ".github/workflows/domain-universe.yml"
   workflow_dispatch:
 
@@ -99,7 +100,7 @@ jobs:
       - name: Upload domain universe
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-212500-domains-1825k-drawings
+          name: scrip-2026-212500-domains-2125k-drawings
           path: build/domain-universe/
           if-no-files-found: error
           retention-days: 30
