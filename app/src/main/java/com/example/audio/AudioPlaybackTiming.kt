@@ -1,5 +1,6 @@
 package com.example.audio
 
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -63,6 +64,23 @@ internal object AudioPlaybackTiming {
         val remaining = (duration - elapsed).coerceAtLeast(0f)
         val fadeOutGain = if (fades.fadeOutSec > 0f) (remaining / fades.fadeOutSec).coerceIn(0f, 1f) else 1f
         return min(fadeInGain, fadeOutGain)
+    }
+
+    /** Smooth side-chain music ducking with independent attack and release time constants. */
+    fun nextDuckingGain(
+        currentGain: Float,
+        voiceActive: Boolean,
+        duckingLevel: Float,
+        deltaSec: Float,
+        attackMs: Int,
+        releaseMs: Int,
+    ): Float {
+        val current = currentGain.coerceIn(0f, 1f)
+        val target = if (voiceActive) duckingLevel.coerceIn(0f, 1f) else 1f
+        val timeConstantSec = (if (voiceActive) attackMs else releaseMs).coerceIn(20, 4000) / 1000f
+        val elapsed = deltaSec.coerceAtLeast(0f)
+        val coefficient = exp(-elapsed / timeConstantSec)
+        return (target + (current - target) * coefficient).coerceIn(0f, 1f)
     }
 
     fun volumeAt(

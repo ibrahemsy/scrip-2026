@@ -22,6 +22,10 @@ object StudioJsonCodec {
             put("geminiVoiceName", project.geminiVoiceName)
             put("musicPath", project.musicPath)
             put("musicVolume", project.musicVolume.toDouble())
+            put("musicDuckingEnabled", project.musicDuckingEnabled)
+            put("musicDuckingLevel", project.musicDuckingLevel.toDouble())
+            put("musicDuckingAttackMs", project.musicDuckingAttackMs)
+            put("musicDuckingReleaseMs", project.musicDuckingReleaseMs)
             put("updatedAtMillis", project.updatedAtMillis)
             put("scenes", encodeScenesArray(project.scenes))
             put("references", encodeReferencesArray(project.references))
@@ -46,6 +50,10 @@ object StudioJsonCodec {
             geminiVoiceName = obj.optString("geminiVoiceName", "Kore"),
             musicPath = obj.optString("musicPath", ""),
             musicVolume = obj.optDouble("musicVolume", 0.25).toFloat().coerceIn(0f, 1f),
+            musicDuckingEnabled = obj.optBoolean("musicDuckingEnabled", true),
+            musicDuckingLevel = obj.optDouble("musicDuckingLevel", 0.45).toFloat().coerceIn(0f, 1f),
+            musicDuckingAttackMs = obj.optInt("musicDuckingAttackMs", 140).coerceIn(20, 2000),
+            musicDuckingReleaseMs = obj.optInt("musicDuckingReleaseMs", 420).coerceIn(20, 4000),
             scenes = decodeScenesArray(obj.optJSONArray("scenes") ?: JSONArray()),
             references = decodeReferencesArray(obj.optJSONArray("references") ?: JSONArray()),
             quizQuestions = decodeQuizArray(obj.optJSONArray("quizQuestions") ?: JSONArray()),

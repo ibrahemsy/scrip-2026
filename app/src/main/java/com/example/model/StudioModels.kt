@@ -187,6 +187,12 @@ data class StudioProject(
     val geminiVoiceName: String = "Kore",
     val musicPath: String = "",
     val musicVolume: Float = 0.25f,
+    /** Automatically lower background music while spoken narration is active. */
+    val musicDuckingEnabled: Boolean = true,
+    /** Music gain while narration is active (0 = silent, 1 = no reduction). */
+    val musicDuckingLevel: Float = 0.45f,
+    val musicDuckingAttackMs: Int = 140,
+    val musicDuckingReleaseMs: Int = 420,
     val scenes: List<StudioScene> = emptyList(),
     val references: List<ScientificReference> = emptyList(),
     val quizQuestions: List<QuizQuestion> = emptyList(),
