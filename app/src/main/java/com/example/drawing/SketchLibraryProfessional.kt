@@ -75,7 +75,7 @@ internal fun professionalAssets(): List<SketchAsset> = listOf(
     SketchAsset("physics_pressure", "الضغط على سطح ومكبس", "الفيزياء", listOf("ضغط", "قوة", "مساحة", "مكبس", "pressure", "piston")) {
         listOf(
             stroke(width = 1.1f) { addRect(RectF(28f, 42f, 72f, 82f), Path.Direction.CW); moveTo(28f, 42f); lineTo(72f, 42f); moveTo(40f, 42f); lineTo(40f, 22f); moveTo(60f, 42f); lineTo(60f, 22f); moveTo(32f, 22f); lineTo(68f, 22f) },
-            stroke(useAccent = true, width = 1.15f) { moveTo(50f, 8f); lineTo(50f, 36f); moveTo(42f, 27f); lineTo(50f, 36f); lineTo(58f, 27f; ) },
+            stroke(useAccent = true, width = 1.15f) { moveTo(50f, 8f); lineTo(50f, 36f); moveTo(42f, 27f); lineTo(50f, 36f); lineTo(58f, 27f) },
         )
     },
     SketchAsset("physics_transformer", "المحول الكهربائي", "الفيزياء", listOf("محول", "ملف ابتدائي", "ملف ثانوي", "كهرومغناطيسية", "transformer")) {

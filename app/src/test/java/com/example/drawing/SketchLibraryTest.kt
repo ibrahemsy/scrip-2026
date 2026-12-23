@@ -7,15 +7,15 @@ import org.junit.Test
 
 class SketchLibraryTest {
     @Test
-    fun libraryContainsSixtyEightUniqueEditableSketches() {
+    fun libraryContainsOneHundredUniqueEditableSketches() {
         val assets = SketchLibrary.assets
         assertEquals(100, assets.size)
         assertEquals(assets.size, assets.map { it.id }.toSet().size)
         assertTrue(assets.all { it.id.isNotBlank() && it.labelAr.isNotBlank() && it.keywords.isNotEmpty() })
-        assertTrue(assets.count { it.categoryAr == "الرياضيات" } >= 10)
-        assertTrue(assets.count { it.categoryAr == "الفيزياء" } >= 10)
-        assertTrue(assets.count { it.categoryAr == "الكيمياء" } >= 12)
-        assertTrue(assets.count { it.categoryAr == "الأحياء" } >= 6)
+        assertEquals(15, assets.count { it.categoryAr == "الرياضيات" })
+        assertEquals(15, assets.count { it.categoryAr == "الفيزياء" })
+        assertEquals(16, assets.count { it.categoryAr == "الكيمياء" })
+        assertEquals(12, assets.count { it.categoryAr == "الأحياء" })
         assertTrue(assets.count { it.categoryAr == "الهندسة" } >= 5)
         assertTrue(assets.count { it.categoryAr == "العلوم الطبية" } >= 3)
         assertTrue(assets.count { it.categoryAr == "الحوسبة" } >= 3)
@@ -30,6 +30,15 @@ class SketchLibraryTest {
             "math_coordinate_plane", "math_sine_wave", "physics_projectile",
             "physics_circuit", "chem_periodic_table", "chem_distillation",
             "bio_plant_cell", "bio_lungs", "engineering_bridge", "engineering_turbine",
+            "math_derivative_tangent", "math_complex_plane", "math_histogram", "math_logarithm_curve", "math_box_plot",
+            "physics_magnetic_field", "physics_mirror_ray", "physics_pressure", "physics_transformer", "physics_thermometer",
+            "chem_bohr_model", "chem_electrolysis", "chem_ph_scale", "chem_gas_syringe",
+            "bio_heart", "bio_neuron", "bio_eye", "bio_ear", "bio_blood_cells", "bio_dna_replication",
+            "medical_skeleton", "medical_kidney", "medical_pulse",
+            "computer_network_topology", "computer_binary_tree", "computer_database_schema",
+            "geography_contour_map", "geography_volcano",
+            "engineering_gearbox", "engineering_robot_arm", "engineering_beam_loads",
+            "architecture_floor_plan",
         ).forEach { id ->
             assertTrue("Missing sketch $id", SketchLibrary.contains(id))
             assertTrue(ids.contains(id))
