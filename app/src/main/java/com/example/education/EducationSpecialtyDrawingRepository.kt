@@ -2,6 +2,7 @@ package com.example.education
 
 import android.content.Context
 import android.net.Uri
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -24,7 +25,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
         val input = appContext.contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("تعذر فتح حزمة رسومات التخصص المحددة.")
-        input.use { readDrawingsFromZip(it, specialtyId) }
+        input.use { readDrawingsFromLibraryZip(it, specialtyId) }
 
         try {
             appContext.contentResolver.takePersistableUriPermission(
@@ -59,7 +60,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             ?: throw IllegalStateException("لم تُربط حزمة الرسومات الخاصة بالتخصص $specialtyId بعد.")
         val input = appContext.contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("تعذر فتح حزمة التخصص المحفوظة. أعد اختيار ملف ZIP.")
-        input.use { readDrawingsFromZip(it, specialtyId) }
+        input.use { readDrawingsFromLibraryZip(it, specialtyId) }
     }
 
     fun forgetPack(specialtyId: String) {
@@ -88,9 +89,58 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         private const val MAX_MANIFEST_BYTES = 128 * 1024
         private const val MAX_SVG_BYTES = 2 * 1024 * 1024
         private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+        private const val MAX_MASTER_ARCHIVE_BYTES = 128 * 1024 * 1024
+        private const val MAX_NESTED_PACK_BYTES = 16 * 1024 * 1024
         private val SPECIALTY_ID_PATTERN = Regex("^D[0-9]{3}$")
         private val DRAWING_ENTRY_PATTERN =
             Regex("^drawings/([0-9]{3})-stage-[0-9]{2}-[a-z0-9-]+\\.svg$")
+
+        /**
+         * Reads either one specialty ZIP or the single master library ZIP.
+         * When given the master library, only specialties/<id>.zip is read into memory.
+         */
+        internal fun readDrawingsFromLibraryZip(input: InputStream, specialtyId: String): Map<Int, String> {
+            require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
+            val archiveBytes = readBoundedEntry(input, MAX_MASTER_ARCHIVE_BYTES)
+            val firstEntryName = ZipInputStream(ByteArrayInputStream(archiveBytes)).use { archive ->
+                archive.nextEntry?.name
+            }
+            if (firstEntryName == "specialty-manifest.json") {
+                return readDrawingsFromZip(ByteArrayInputStream(archiveBytes), specialtyId)
+            }
+
+            var libraryManifestVerified = false
+            var selectedPack: ByteArray? = null
+            ZipInputStream(ByteArrayInputStream(archiveBytes)).use { archive ->
+                var entry = archive.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == "library-manifest.json") {
+                        val manifest = JSONObject(
+                            readBoundedEntry(archive, MAX_MANIFEST_BYTES).toString(Charsets.UTF_8)
+                        )
+                        require(manifest.optString("libraryType") == "scrip-specialty-drawing-library") {
+                            "ملف ZIP ليس مكتبة الرسومات الرئيسية."
+                        }
+                        require(manifest.optInt("baseSpecialties", -1) == 200 &&
+                            manifest.optInt("drawingsPerSpecialty", -1) == DRAWING_COUNT
+                        ) {
+                            "إصدار مكتبة الرسومات أو أعداد التخصصات غير متطابقة."
+                        }
+                        libraryManifestVerified = true
+                    } else if (!entry.isDirectory && entry.name == "specialties/$specialtyId.zip") {
+                        require(selectedPack == null) { "توجد حزمة مكررة لهذا التخصص داخل المكتبة." }
+                        selectedPack = readBoundedEntry(archive, MAX_NESTED_PACK_BYTES)
+                    }
+                    archive.closeEntry()
+                    entry = archive.nextEntry
+                }
+            }
+
+            require(libraryManifestVerified) { "الأرشيف لا يحتوي library-manifest.json صالحاً." }
+            val nested = selectedPack
+                ?: throw IllegalArgumentException("لم يتم العثور على حزمة التخصص $specialtyId داخل المكتبة الرئيسية.")
+            return readDrawingsFromZip(ByteArrayInputStream(nested), specialtyId)
+        }
 
         /** Validates and returns exactly the 100 SVGs for one requested specialty. */
         internal fun readDrawingsFromZip(input: InputStream, specialtyId: String): Map<Int, String> {

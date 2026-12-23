@@ -55,6 +55,49 @@ class EducationSpecialtyDrawingRepositoryTest {
         assertTrue(result[100].orEmpty().contains("D046 100"))
     }
 
+    private fun makeMasterLibrary(specialtyId: String = "D046"): ByteArray {
+        val nestedPack = makePack(specialtyId)
+        val bytes = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(bytes).use { zip ->
+            val libraryManifest = org.json.JSONObject()
+                .put("libraryType", "scrip-specialty-drawing-library")
+                .put("baseSpecialties", 200)
+                .put("generatedPacks", 200)
+                .put("drawingsPerSpecialty", 100)
+            zip.putNextEntry(ZipEntry("library-manifest.json"))
+            zip.write(libraryManifest.toString().toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("specialties/$specialtyId.zip"))
+            zip.write(nestedPack)
+            zip.closeEntry()
+        }
+        return bytes.toByteArray()
+    }
+
+    @Test
+    fun readsSelectedSpecialtyFromMasterLibraryArchive() {
+        val result = EducationSpecialtyDrawingRepository.readDrawingsFromLibraryZip(
+            ByteArrayInputStream(makeMasterLibrary()),
+            "D046",
+        )
+        assertEquals((1..100).toSet(), result.keys)
+        assertTrue(result[100].orEmpty().contains("D046 100"))
+    }
+
+    @Test
+    fun rejectsWrongSpecialtyWhenReadingMasterLibrary() {
+        var rejected = false
+        try {
+            EducationSpecialtyDrawingRepository.readDrawingsFromLibraryZip(
+                ByteArrayInputStream(makeMasterLibrary("D031")),
+                "D046",
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
     @Test
     fun rejectsPackForDifferentSpecialty() {
         var rejected = false
