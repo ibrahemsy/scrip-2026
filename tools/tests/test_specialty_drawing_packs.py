@@ -17,17 +17,17 @@ SPEC.loader.exec_module(module)
 class SpecialtyDrawingPackTests(unittest.TestCase):
     def test_all_365_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
         specialties, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
-        self.assertEqual(365, len(specialties))
+        self.assertEqual(425, len(specialties))
         self.assertEqual(10, len(stages))
         self.assertEqual(10, len(module.DRAWING_TYPES))
         self.assertEqual(100, module.DRAWINGS_PER_SPECIALTY)
-        self.assertEqual(365, len({item["id"] for item in specialties}))
+        self.assertEqual(425, len({item["id"] for item in specialties}))
 
     def test_catalog_expands_forty_families_into_165_subspecialties(self):
         from tools.build_specialty_taxonomy import build_taxonomy
         taxonomy = build_taxonomy(ROOT)
-        self.assertEqual(365, taxonomy["domainCount"])
-        self.assertEqual(365, len(taxonomy["domains"]))
+        self.assertEqual(425, taxonomy["domainCount"])
+        self.assertEqual(425, len(taxonomy["domains"]))
         derived = [item for item in taxonomy["domains"] if item["id"] >= "D201"]
         self.assertEqual(165, len(derived))
         for item in derived:
@@ -35,6 +35,20 @@ class SpecialtyDrawingPackTests(unittest.TestCase):
             self.assertEqual(3, len(item["subdomains"]))
             self.assertEqual(6, len(item["visualizationExamplesAr"]))
             self.assertTrue(all(item["titleAr"] in example for example in item["visualizationExamplesAr"]))
+            self.assertEqual(10, len(set(module.topic_seeds(item))))
+
+    def test_sixty_supplemental_specialties_are_unique_and_topic_complete(self):
+        from tools.build_specialty_taxonomy import build_taxonomy
+        taxonomy = build_taxonomy(ROOT)
+        supplemental = [item for item in taxonomy["domains"] if item["id"] >= "D366"]
+        self.assertEqual(60, len(supplemental))
+        self.assertEqual("D366", supplemental[0]["id"])
+        self.assertEqual("D425", supplemental[-1]["id"])
+        self.assertEqual(20, len({item["groupId"] for item in supplemental}))
+        for item in supplemental:
+            self.assertEqual(3, len(item["subdomains"]))
+            self.assertEqual(6, len(item["visualizationExamplesAr"]))
+            self.assertEqual(10, len(module.topic_seeds(item)))
             self.assertEqual(10, len(set(module.topic_seeds(item))))
 
     def test_every_pack_contains_one_hundred_unique_valid_svg_drawings(self):
