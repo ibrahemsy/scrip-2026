@@ -6,7 +6,7 @@
 
 ## التغطية الحالية
 
-- 425 تخصصاً ومجالاً فرعياً موزعة على 20 مجموعة علمية ومهنية؛ تشمل 200 مرجع أساسي و165 مجالاً فرعياً و60 تخصصاً إضافياً مستخرجاً من فهرس العائلات الأربعين.
+- 425 تخصصاً ومجالاً فرعياً موزعة على 20 مجموعة علمية ومهنية؛ تشمل 200 مرجع أساسي و165 مجالاً فرعياً مستخرجاً من فهرس العائلات الأربعين، و60 تخصصاً تكميلياً موزعة على المجموعات العشرين.
 - 100 رسمة لكل تخصص.
 - 42,500 رسمة SVG إجمالاً.
 - 425 حزمة ZIP مستقلة؛ كل حزمة تضم 100 رسمة وفهرس التخصص.
@@ -33,7 +33,8 @@
 
 ## الملفات
 
-- `assets/education-domains/domain-taxonomy-200.json`: التصنيف الأساسي ذو 200 مرجع، مع `tools/build_specialty_taxonomy.py` لاشتقاق 165 مجالاً فرعياً و60 تخصصاً إضافياً إضافياً من `catalog.json` وملفات العائلات الأربعين، فيصبح الإجمالي 425.
+- `assets/education-domains/domain-taxonomy-200.json`: التصنيف الأساسي ذو 200 مرجع، مع `tools/build_specialty_taxonomy.py` لاشتقاق 165 مجالاً فرعياً من `catalog.json` وملفات العائلات الأربعين، ثم إضافة 60 تخصصاً من `specialty-expansion-60.json`، فيصبح الإجمالي 425.
+- `assets/education-domains/specialty-expansion-60.json`: 60 تخصصاً إضافياً، ثلاثة في كل مجموعة من المجموعات العشرين.
 - `assets/education-domains/learning-stage-taxonomy.json`: المراحل التعليمية والعمرية والتدريبية.
 - `tools/generate_specialty_drawing_packs.py`: مولد الحزم.
 - `tools/tests/test_specialty_drawing_packs.py`: فحوص التفرد وصحة XML والأعداد.
@@ -48,7 +49,7 @@ python -m unittest tools.tests.test_specialty_drawing_packs -v
 python tools/generate_specialty_drawing_packs.py --output-dir build/specialty-drawings
 ```
 
-ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact المفرد `scrip-2026-specialty-drawing-library-425` وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
+ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty-425`. بعد تنزيل Artifact المفرد `scrip-2026-specialty-drawing-library-425` وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
 
 ## حدود الاعتماد
 
