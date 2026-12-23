@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -22,15 +23,18 @@ class EducationDomainRepository(context: Context) {
     @Volatile
     private var expandedDomainCache: List<EducationSpecialtyDomain>? = null
 
-    /** Loads the separate 200-specialty taxonomy used by the expanded domain browser. */
+    /**
+     * Loads the 200 primary anchors plus every unique subject area in the forty-family
+     * curriculum catalogue. IDs are stable and follow family order and source subject order.
+     */
     suspend fun loadExpandedDomains(): List<EducationSpecialtyDomain> = withContext(Dispatchers.IO) {
         expandedDomainCache ?: synchronized(this@EducationDomainRepository) {
             expandedDomainCache ?: run {
-                val root = JSONObject(readAsset("domain-taxonomy-200.json"))
-                val items = root.getJSONArray("domains")
-                val domains = ArrayList<EducationSpecialtyDomain>(items.length())
-                for (index in 0 until items.length()) {
-                    val item = items.getJSONObject(index)
+                val baseRoot = JSONObject(readAsset("domain-taxonomy-200.json"))
+                val baseItems = baseRoot.getJSONArray("domains")
+                val domains = ArrayList<EducationSpecialtyDomain>(EXPANDED_DOMAIN_COUNT)
+                for (index in 0 until baseItems.length()) {
+                    val item = baseItems.getJSONObject(index)
                     domains += EducationSpecialtyDomain(
                         id = item.requiredText("id"),
                         titleAr = item.requiredText("titleAr"),
@@ -44,14 +48,78 @@ class EducationDomainRepository(context: Context) {
                         specialtyScopeNoteAr = item.requiredText("specialtyScopeNoteAr"),
                     )
                 }
-                require(domains.size == root.getInt("domainCount")) {
-                    "Expanded domain count does not match its taxonomy manifest."
+
+                val profileById = domains.distinctBy { it.visualizationProfileId }
+                    .associateBy { it.visualizationProfileId }
+                val names = domains.mapTo(mutableSetOf()) { it.titleAr }
+                val familyArray = JSONObject(readAsset("catalog.json")).getJSONArray("families")
+
+                for (familyIndex in 0 until familyArray.length()) {
+                    val family = familyArray.getJSONObject(familyIndex)
+                    val familyId = family.requiredText("id")
+                    val profileId = FAMILY_PROFILE_IDS[familyId]
+                        ?: throw IllegalArgumentException("No visual profile is mapped for $familyId.")
+                    val profile = profileById[profileId]
+                        ?: throw IllegalArgumentException("Missing visual profile $profileId for $familyId.")
+                    val sourceFile = family.requiredText("file")
+                    require(sourceFile.startsWith("families/") && !sourceFile.contains("..")) {
+                        "Invalid family asset path for $familyId."
+                    }
+                    val records = JSONObject(readAsset(sourceFile)).getJSONArray("domains")
+                    val subjectAreas = linkedMapOf<String, String>()
+                    for (recordIndex in 0 until records.length()) {
+                        val record = records.getJSONObject(recordIndex)
+                        val arabic = record.requiredText("subjectAreaAr")
+                        val english = record.requiredText("subjectAreaEn")
+                        val previous = subjectAreas.putIfAbsent(arabic, english)
+                        require(previous == null || previous == english) {
+                            "Conflicting English labels for subject area $arabic."
+                        }
+                    }
+                    require(subjectAreas.keys == family.stringArray("subjectAreasAr").toSet()) {
+                        "Family subject-area index does not match $sourceFile."
+                    }
+
+                    for ((arabic, english) in subjectAreas) {
+                        if (!names.add(arabic)) continue
+                        val examples = listOf(
+                            "رسم يحدد المكونات والمصطلحات الأساسية في $arabic",
+                            "مخطط يوضح العلاقات والعمليات في $arabic",
+                            "خريطة مفاهيم تربط المبادئ الرئيسة في $arabic",
+                            "مقارنة منهجية للأنواع والنماذج في $arabic",
+                            "تسلسل يوضح المراحل أو الآليات في $arabic",
+                            "تمثيل تطبيقي للقياس أو التحليل في $arabic",
+                        )
+                        domains += EducationSpecialtyDomain(
+                            id = String.format(Locale.ROOT, "D%03d", domains.size + 1),
+                            titleAr = arabic,
+                            titleEn = english,
+                            groupTitleAr = profile.groupTitleAr,
+                            groupTitleEn = profile.groupTitleEn,
+                            subdomains = listOf(
+                                "$arabic — المفاهيم الأساسية",
+                                "$arabic — النماذج والعلاقات",
+                                "$arabic — التطبيقات والتحليل",
+                            ),
+                            visualizationPlan = profile.visualizationPlan,
+                            visualizationProfileId = profileId,
+                            visualizationExamplesAr = examples,
+                            specialtyScopeNoteAr = profile.specialtyScopeNoteAr,
+                        )
+                    }
+                }
+
+                require(domains.size == EXPANDED_DOMAIN_COUNT) {
+                    "Expanded specialty taxonomy expected $EXPANDED_DOMAIN_COUNT entries, got ${domains.size}."
                 }
                 require(domains.map { it.id }.distinct().size == domains.size) {
                     "Expanded domain taxonomy contains duplicate IDs."
                 }
+                require(domains.map { it.titleAr }.distinct().size == domains.size) {
+                    "Expanded domain taxonomy contains duplicate Arabic titles."
+                }
                 require(domains.all { it.visualizationExamplesAr.size >= 6 }) {
-                    "Every specialty must provide at least six group-specific visual examples."
+                    "Every specialty must provide at least six subject-specific visual examples."
                 }
                 domains.toList().also { expandedDomainCache = it }
             }
@@ -226,6 +294,49 @@ class EducationDomainRepository(context: Context) {
         List(length()) { index -> getJSONObject(index) }
 
     private companion object {
+        const val EXPANDED_DOMAIN_COUNT = 365
+        val FAMILY_PROFILE_IDS = mapOf(
+            "01-medicine" to "G01",
+            "02-dentistry" to "G02",
+            "03-nursing" to "G01",
+            "04-first-aid" to "G01",
+            "05-pharmacy" to "G01",
+            "06-biology" to "G03",
+            "07-chemistry" to "G04",
+            "08-physics" to "G05",
+            "09-mathematics" to "G05",
+            "10-computer-science" to "G06",
+            "11-software" to "G06",
+            "12-artificial-intelligence" to "G07",
+            "13-cybersecurity" to "G07",
+            "14-electrical-engineering" to "G08",
+            "15-mechanical-engineering" to "G09",
+            "16-civil-engineering" to "G10",
+            "17-architecture" to "G11",
+            "18-automotive" to "G09",
+            "19-aviation" to "G20",
+            "20-agriculture" to "G12",
+            "21-veterinary" to "G03",
+            "22-environment" to "G13",
+            "23-geology" to "G13",
+            "24-astronomy" to "G13",
+            "25-business" to "G14",
+            "26-accounting" to "G14",
+            "27-finance" to "G14",
+            "28-economics" to "G14",
+            "29-law" to "G15",
+            "30-education" to "G16",
+            "31-languages" to "G16",
+            "32-literature" to "G17",
+            "33-poetry" to "G17",
+            "34-visual-arts" to "G18",
+            "35-music" to "G18",
+            "36-design" to "G18",
+            "37-beauty" to "G19",
+            "38-culinary" to "G19",
+            "39-sports" to "G20",
+            "40-logistics" to "G20",
+        )
         val TRACK_ID = Regex("^[0-9]{2}-[0-9]{3}$")
     }
 }

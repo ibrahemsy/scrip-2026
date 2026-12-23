@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D200). */
+/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D365). */
 class EducationSpecialtyDrawingRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -85,7 +85,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         private const val MAX_MANIFEST_BYTES = 128 * 1024
         private const val MAX_SVG_BYTES = 2 * 1024 * 1024
         private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
-        private const val MAX_MASTER_ARCHIVE_BYTES = 128 * 1024 * 1024
+        private const val MAX_MASTER_ARCHIVE_BYTES = 256 * 1024 * 1024
         private const val MAX_NESTED_PACK_BYTES = 16 * 1024 * 1024
         private val SPECIALTY_ID_PATTERN = Regex("^D[0-9]{3}$")
         private val DRAWING_ENTRY_PATTERN =
@@ -93,7 +93,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
 
         /**
          * Reads the one master library ZIP and extracts only specialties/<id>.zip.
-         * This lets the user select the large library once for all 200 subjects.
+         * This lets the user select the master library once for all 365 specialties.
          */
         internal fun readDrawingsFromLibraryZip(input: InputStream, specialtyId: String): Map<Int, String> {
             require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
@@ -117,15 +117,20 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                         require(manifest.optString("libraryType") == "scrip-specialty-drawing-library") {
                             "ملف ZIP ليس مكتبة الرسومات الرئيسية."
                         }
-                        require(manifest.optInt("baseSpecialties", -1) == 200 &&
-                            manifest.optInt("generatedPacks", -1) == 200 &&
+                        val baseSpecialties = manifest.optInt("baseSpecialties", -1)
+                        val generatedPacks = manifest.optInt("generatedPacks", -1)
+                        require(baseSpecialties in 1..999 &&
+                            generatedPacks == baseSpecialties &&
                             manifest.optInt("drawingsPerSpecialty", -1) == DRAWING_COUNT
                         ) {
                             "إصدار مكتبة الرسومات أو أعداد التخصصات غير متطابقة."
                         }
                         val specialtyIds = manifest.optJSONArray("includedSpecialtyIds") ?: JSONArray()
-                        require(specialtyIds.length() == 200 &&
-                            (0 until specialtyIds.length()).any { specialtyIds.optString(it) == specialtyId }
+                        val includedIds = (0 until specialtyIds.length()).map { specialtyIds.optString(it) }
+                        require(includedIds.size == baseSpecialties &&
+                            includedIds.distinct().size == baseSpecialties &&
+                            includedIds.all { SPECIALTY_ID_PATTERN.matches(it) } &&
+                            specialtyId in includedIds
                         ) {
                             "فهرس المكتبة الرئيسية لا يتضمن التخصص المطلوب أو أنه غير مكتمل."
                         }

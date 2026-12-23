@@ -66,10 +66,10 @@ class EducationSpecialtyDrawingRepositoryTest {
         java.util.zip.ZipOutputStream(bytes).use { zip ->
             val libraryManifest = org.json.JSONObject()
                 .put("libraryType", "scrip-specialty-drawing-library")
-                .put("baseSpecialties", 200)
-                .put("generatedPacks", 200)
+                .put("baseSpecialties", 365)
+                .put("generatedPacks", 365)
                 .put("drawingsPerSpecialty", 100)
-                .put("includedSpecialtyIds", org.json.JSONArray((1..200).map { "D%03d".format(it) }))
+                .put("includedSpecialtyIds", org.json.JSONArray((1..365).map { "D%03d".format(it) }))
             zip.putNextEntry(ZipEntry("library-manifest.json"))
             zip.write(libraryManifest.toString().toByteArray(Charsets.UTF_8))
             zip.closeEntry()

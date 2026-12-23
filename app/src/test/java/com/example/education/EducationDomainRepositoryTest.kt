@@ -32,12 +32,14 @@ class EducationDomainRepositoryTest {
     }
 
     @Test
-    fun loadsTwoHundredSpecialtiesWithGroupSpecificVisualProfiles() = runBlocking {
+    fun loadsThreeHundredSixtyFiveSpecialtiesIncludingCurriculumSubfields() = runBlocking {
         val domains = repository().loadExpandedDomains()
 
-        assertEquals(200, domains.size)
-        assertEquals(200, domains.map { it.id }.distinct().size)
+        assertEquals(365, domains.size)
+        assertEquals(365, domains.map { it.id }.distinct().size)
         assertEquals(20, domains.map { it.visualizationProfileId }.distinct().size)
+        assertEquals("D365", domains.last().id)
+        assertTrue(domains.any { it.titleAr == "التشريح" })
         assertTrue(domains.all { it.visualizationExamplesAr.size >= 6 })
         assertTrue(domains.all { it.specialtyScopeNoteAr.isNotBlank() })
         assertEquals("G01", domains.first().visualizationProfileId)

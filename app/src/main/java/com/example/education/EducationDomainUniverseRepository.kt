@@ -277,7 +277,7 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
         val titleAr = required("titleAr")
         val titleEn = required("titleEn")
         val anchorId = required("anchorId")
-        require(ANCHOR_ID_PATTERN.matches(anchorId) && anchorId.substringAfter("D").toInt() in 1..200) {
+        require(ANCHOR_ID_PATTERN.matches(anchorId) && anchorId.substringAfter("D").toInt() in 1..EXPECTED_BASE_SPECIALTY_COUNT) {
             "معرّف التخصص المرجعي غير صالح في السجل $id."
         }
         val anchorTitleAr = required("anchorTitleAr")
@@ -369,7 +369,8 @@ class EducationDomainUniverseRepository(context: Context) : SQLiteOpenHelper(
 
     companion object {
         const val DATABASE_NAME = "education-domain-universe.db"
-        const val EXPECTED_RECORD_COUNT = 100_000
+        const val EXPECTED_BASE_SPECIALTY_COUNT = 365
+        const val EXPECTED_RECORD_COUNT = EXPECTED_BASE_SPECIALTY_COUNT * 5 * 10 * 10
         private const val DATABASE_VERSION = 1
         private const val TABLE = "domain_catalog"
         private const val MAX_JSON_LINE_CHARS = 256_000
