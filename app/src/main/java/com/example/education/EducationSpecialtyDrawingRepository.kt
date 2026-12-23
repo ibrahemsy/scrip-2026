@@ -161,7 +161,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                     !svg.contains("url(", ignoreCase = true) &&
                     !svg.contains("<!doctype", ignoreCase = true) &&
                     !svg.contains("<!entity", ignoreCase = true) &&
-                    !Regex("""\\bon[a-z]+\\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
+                    !Regex("""\bon[a-z]+\s*=""", RegexOption.IGNORE_CASE).containsMatchIn(svg)
             ) {
                 "تم رفض رسم يحتوي على عناصر أو روابط نشطة غير مسموحة."
             }
