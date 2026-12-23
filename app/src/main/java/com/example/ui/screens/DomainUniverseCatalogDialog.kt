@@ -192,6 +192,8 @@ fun DomainUniverseCatalogDialog(
 
     val selected = records.firstOrNull { it.id == selectedId }
 
+    val visibleLabels = labels.filter { (variant, _) -> drawings.containsKey(variant) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -714,7 +716,7 @@ private fun SvgDrawingPreviewDialog(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    labels.forEach { (variant, label) ->
+                    visibleLabels.forEach { (variant, label) ->
                         FilterChip(
                             selected = selectedVariant == variant,
                             onClick = { onSelectVariant(variant) },

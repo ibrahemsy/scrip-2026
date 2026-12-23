@@ -156,6 +156,7 @@ class EducationDomainDrawingRepository(context: Context) {
         const val TOTAL_DOMAINS = 100_000
         const val DOMAINS_PER_SHARD = 1_000
         const val DRAWING_COUNT = 10
+        private const val LEGACY_DRAWING_COUNT = 3
 
         private const val PREFERENCES_NAME = "education-domain-drawing-shards"
         private const val CACHE_FILE_NAME = "education-domain-media-shard.zip"
@@ -166,6 +167,19 @@ class EducationDomainDrawingRepository(context: Context) {
         private const val MAX_SHARD_ZIP_BYTES = 128L * 1024 * 1024
         private val DOMAIN_ID_PATTERN = Regex("^DOM-[0-9]{6}$")
 
+        private fun drawingCountForManifest(manifest: JSONObject): Int {
+            val domainCount = manifest.optInt("domains", -1)
+            val drawingCount = manifest.optInt("drawings", -1)
+            require(domainCount in 1..DOMAINS_PER_SHARD && drawingCount > 0 && drawingCount % domainCount == 0) {
+                "بيانات عدد المسارات والرسومات غير متطابقة داخل manifest."
+            }
+            val perDomain = drawingCount / domainCount
+            require(perDomain == LEGACY_DRAWING_COUNT || perDomain == DRAWING_COUNT) {
+                "إصدار حزمة الرسومات غير مدعوم؛ يجب أن تحتوي كل مسار على 3 أو 10 رسومات."
+            }
+            return perDomain
+        }
+
         /** Reads and verifies the shard manifest from a ZIP stream. Closes the stream. */
         internal fun readShardNumber(input: InputStream): Int {
             ZipInputStream(BufferedInputStream(input)).use { archive ->
@@ -175,14 +189,10 @@ class EducationDomainDrawingRepository(context: Context) {
                         val payload = readBoundedEntry(archive, MAX_MANIFEST_BYTES)
                         val manifest = JSONObject(payload.toString(Charsets.UTF_8))
                         val shard = manifest.optInt("shard", -1)
-                        val domains = manifest.optInt("domains", -1)
-                        val drawings = manifest.optInt("drawings", -1)
                         require(shard in 1..(TOTAL_DOMAINS / DOMAINS_PER_SHARD)) {
                             "رقم الحزمة غير صالح داخل ملف manifest."
                         }
-                        require(domains in 1..DOMAINS_PER_SHARD && drawings == domains * DRAWING_COUNT) {
-                            "بيانات الحزمة لا تتطابق مع مواصفات مكتبة الرسومات."
-                        }
+                        drawingCountForManifest(manifest)
                         return shard
                     }
                     archive.closeEntry()
@@ -212,13 +222,7 @@ class EducationDomainDrawingRepository(context: Context) {
                 require(manifest.optInt("shard", -1) == expectedShard) {
                     "حزمة الرسومات لا تطابق المسار المطلوب."
                 }
-                val domainCount = manifest.optInt("domains", -1)
-                require(domainCount in 1..DOMAINS_PER_SHARD &&
-                    manifest.optInt("drawings", -1) == domainCount * DRAWING_COUNT
-                ) {
-                    "بيانات manifest لا تتطابق مع مواصفات الحزمة."
-                }
-
+                val expectedDrawingCount = drawingCountForManifest(manifest)
                 val drawings = linkedMapOf<Int, String>()
                 val entries = archive.entries()
                 while (entries.hasMoreElements()) {
@@ -230,7 +234,7 @@ class EducationDomainDrawingRepository(context: Context) {
 
                     val fileName = entry.name.substringAfterLast("/")
                     val variant = fileName.removeSuffix(".svg").substringAfterLast("-").toIntOrNull()
-                    if (variant == null || variant !in 1..DRAWING_COUNT) continue
+                    if (variant == null || variant !in 1..expectedDrawingCount) continue
                     require(entry.size in 1..MAX_SVG_BYTES.toLong()) {
                         "حجم ملف الرسم $variant يتجاوز الحد المسموح."
                     }
@@ -240,14 +244,14 @@ class EducationDomainDrawingRepository(context: Context) {
                     validateSvg(svg, domainId, variant)
                     drawings[variant] = svg
                 }
-                require(drawings.keys == (1..DRAWING_COUNT).toSet()) {
+                require(drawings.keys == (1..expectedDrawingCount).toSet()) {
                     "لم تكتمل رسومات المسار $domainId داخل الحزمة المحددة."
                 }
                 return drawings.toSortedMap()
             }
         }
 
-        /** Extracts only the three SVG entries for one domain; nothing is extracted to disk. */
+        /** Extracts only the requested domain's SVG entries; nothing is extracted to disk. */
         internal fun readDrawingsFromZip(
             input: InputStream,
             domainId: String,
@@ -257,6 +261,7 @@ class EducationDomainDrawingRepository(context: Context) {
             require(expectedShard == shardFor(domainId)) { "رقم الحزمة لا يطابق معرّف المسار." }
 
             val drawings = linkedMapOf<Int, String>()
+            var expectedDrawingCount = 0
             ZipInputStream(BufferedInputStream(input)).use { archive ->
                 var manifestVerified = false
                 var entry = archive.nextEntry
@@ -266,6 +271,7 @@ class EducationDomainDrawingRepository(context: Context) {
                         require(manifest.optInt("shard", -1) == expectedShard) {
                             "حزمة الرسومات لا تطابق المسار المطلوب."
                         }
+                        expectedDrawingCount = drawingCountForManifest(manifest)
                         manifestVerified = true
                     } else if (!entry.isDirectory && entry.name.startsWith("domains/$domainId/drawings/") &&
                         entry.name.endsWith(".svg", ignoreCase = true)
@@ -280,11 +286,11 @@ class EducationDomainDrawingRepository(context: Context) {
                         }
                     }
                     archive.closeEntry()
-                    if (drawings.size == DRAWING_COUNT && manifestVerified) break
+                    if (expectedDrawingCount > 0 && drawings.size == expectedDrawingCount && manifestVerified) break
                     entry = archive.nextEntry
                 }
             }
-            require(drawings.keys == (1..DRAWING_COUNT).toSet()) {
+            require(expectedDrawingCount > 0 && drawings.keys == (1..expectedDrawingCount).toSet()) {
                 "لم تكتمل رسومات المسار $domainId داخل الحزمة المحددة."
             }
             return drawings.toSortedMap()

@@ -19,10 +19,11 @@ class EducationDomainDrawingRepositoryTest {
         shard: Int,
         domainId: String,
         svgOverride: Map<Int, String> = emptyMap(),
+        drawingsPerDomain: Int = EducationDomainDrawingRepository.DRAWING_COUNT,
     ): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
-            for (variant in 1..EducationDomainDrawingRepository.DRAWING_COUNT) {
+            for (variant in 1..drawingsPerDomain) {
                 val svg = svgOverride[variant]
                     ?: """<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" aria-label="$domainId"><text>$domainId - $variant</text></svg>"""
                 zip.putNextEntry(
@@ -33,7 +34,7 @@ class EducationDomainDrawingRepositoryTest {
             }
             zip.putNextEntry(ZipEntry("shard-manifest.json"))
             zip.write(
-                """{"shard":$shard,"domains":1,"drawings":10}""".toByteArray(Charsets.UTF_8),
+                """{"shard":$shard,"domains":1,"drawings":$drawingsPerDomain}""".toByteArray(Charsets.UTF_8),
             )
             zip.closeEntry()
         }
@@ -52,6 +53,18 @@ class EducationDomainDrawingRepositoryTest {
         assertEquals((1..10).toSet(), drawings.keys)
         assertTrue(drawings.values.all { it.contains("DOM-000001") })
         assertTrue(drawings[10].orEmpty().contains("DOM-000001 - 10"))
+    }
+
+    @Test
+    fun stillReadsPreviouslyGeneratedThreeDrawingShards() {
+        val bytes = makeShard(1, "DOM-000001", drawingsPerDomain = 3)
+        val drawings = EducationDomainDrawingRepository.readDrawingsFromZip(
+            ByteArrayInputStream(bytes),
+            "DOM-000001",
+            expectedShard = 1,
+        )
+        assertEquals(setOf(1, 2, 3), drawings.keys)
+        assertTrue(drawings.values.all { it.contains("DOM-000001") })
     }
 
     @Test
