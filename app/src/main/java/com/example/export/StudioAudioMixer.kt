@@ -139,6 +139,7 @@ object PcmAudioProcessor {
     ): ShortArray {
         val totalSamples = (totalDurationSec.coerceAtLeast(0.5f) * sampleRateHz).roundToInt()
         val voiceBus = FloatArray(totalSamples)
+        val sidechainBus = FloatArray(totalSamples)
         val fadeSamples = (sampleRateHz * 0.02f).roundToInt().coerceAtLeast(1) // 20ms anti-pop fade
 
         for (clip in clips) {
@@ -168,7 +169,9 @@ object PcmAudioProcessor {
                     if (i < activeFade) gain *= i.toFloat() / activeFade
                     else if (i >= len - activeFade) gain *= (len - 1 - i).toFloat() / activeFade
                 }
-                voiceBus[startIdx + i] += clip.samples[sourceStartIdx + i] * gain
+                val mixedSample = clip.samples[sourceStartIdx + i] * gain
+                voiceBus[startIdx + i] += mixedSample
+                if (clip.triggersDucking) sidechainBus[startIdx + i] += mixedSample
             }
         }
 
@@ -184,7 +187,7 @@ object PcmAudioProcessor {
                 musicDuckGain = if (musicDuckingEnabled) {
                     AudioPlaybackTiming.nextDuckingGain(
                         currentGain = musicDuckGain,
-                        voiceActive = abs(voiceBus[i]) > 0.02f,
+                        voiceActive = abs(sidechainBus[i]) > 0.02f,
                         duckingLevel = musicDuckingLevel,
                         deltaSec = 1f / sampleRateHz,
                         attackMs = musicDuckingAttackMs,
@@ -240,6 +243,7 @@ object PcmAudioProcessor {
         val fadeInSec: Float = 0f,
         val fadeOutSec: Float = 0f,
         val volumeAutomation: List<Float> = emptyList(),
+        val triggersDucking: Boolean = false,
     )
 }
 
@@ -279,6 +283,7 @@ object StudioAudioMixer {
                         fadeInSec = clip.fadeInSec.coerceAtLeast(0f),
                         fadeOutSec = clip.fadeOutSec.coerceAtLeast(0f),
                         volumeAutomation = AudioPlaybackTiming.normalizeVolumeAutomation(clip.volumeAutomation),
+                        triggersDucking = clip.kind == com.example.model.AudioKind.VOICEOVER,
                     )
                 )
             }

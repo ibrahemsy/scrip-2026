@@ -71,4 +71,30 @@ class AudioPlaybackTimingTest {
         val gain = AudioPlaybackTiming.volumeAt(0.8f, 2f, 4f, 0f, 0f, listOf(0f, 0.5f, 1f, 0.5f, 0f))
         assertEquals(0.8f, gain, 0.0001f)
     }
+
+    @Test
+    fun nextDuckingGain_reducesMusicWithConfiguredAttack() {
+        val gain = AudioPlaybackTiming.nextDuckingGain(
+            currentGain = 1f,
+            voiceActive = true,
+            duckingLevel = 0.3f,
+            deltaSec = 0.14f,
+            attackMs = 140,
+            releaseMs = 420,
+        )
+        assertEquals(0.5575f, gain, 0.002f)
+    }
+
+    @Test
+    fun nextDuckingGain_restoresMusicWithConfiguredRelease() {
+        val gain = AudioPlaybackTiming.nextDuckingGain(
+            currentGain = 0.3f,
+            voiceActive = false,
+            duckingLevel = 0.3f,
+            deltaSec = 0.42f,
+            attackMs = 140,
+            releaseMs = 420,
+        )
+        assertEquals(0.7425f, gain, 0.002f)
+    }
 }
