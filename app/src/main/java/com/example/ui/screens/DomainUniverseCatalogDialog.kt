@@ -427,7 +427,7 @@ fun DomainUniverseCatalogDialog(
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     onOpenSpecialtyDrawings = openSpecialtyDrawings,
                                     onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
-                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedPackUri(it.anchorId) != null } == true,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedLibraryUri() != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.1f).fillMaxWidth(),
                                 )
@@ -460,7 +460,7 @@ fun DomainUniverseCatalogDialog(
                                     hasSavedDrawingShard = selected?.let { drawingRepository.savedShardUri(it.id) != null } == true,
                                     onOpenSpecialtyDrawings = openSpecialtyDrawings,
                                     onForgetSpecialtyDrawings = forgetSpecialtyDrawings,
-                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedPackUri(it.anchorId) != null } == true,
+                                    hasSavedSpecialtyPack = selected?.let { specialtyDrawingRepository.savedLibraryUri() != null } == true,
                                     drawingBusy = drawingBusy,
                                     modifier = Modifier.weight(1.15f).fillMaxHeight(),
                                 )

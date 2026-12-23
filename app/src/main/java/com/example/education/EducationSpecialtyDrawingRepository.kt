@@ -76,23 +76,6 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         }
     }
 
-    fun forgetPack(specialtyId: String) {
-        require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
-        val uri = savedPackUri(specialtyId)
-        preferences.edit().remove(preferenceKey(specialtyId)).apply()
-        if (uri != null) {
-            try {
-                appContext.contentResolver.releasePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            } catch (_: SecurityException) {
-                // The provider may already have revoked the grant.
-            }
-        }
-    }
-
-
     companion object {
         const val DRAWING_COUNT = 100
         const val STAGE_BAND_COUNT = 10
