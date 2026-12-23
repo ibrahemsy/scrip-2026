@@ -281,7 +281,7 @@ fun EducationDomainsDialog(
                     onClick = { showExpandedCatalog = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("استعراض المجالات التخصصية الـ200")
+                    Text("استعراض التخصصات والمجالات الفرعية الـ365")
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
