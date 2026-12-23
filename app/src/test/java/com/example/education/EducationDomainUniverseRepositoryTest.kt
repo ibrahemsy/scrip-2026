@@ -63,6 +63,12 @@ class EducationDomainUniverseRepositoryTest {
     }
 
     @Test
+    fun exposesCurrentExpandedCatalogContract() {
+        assertEquals(425, EducationDomainUniverseRepository.EXPECTED_BASE_SPECIALTY_COUNT)
+        assertEquals(212_500, EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT)
+    }
+
+    @Test
     fun importsAndSearchesCatalogWithoutLosingArabicOrEnglishFields() = runBlocking {
         val second = record(
             id = "DOM-000002",
