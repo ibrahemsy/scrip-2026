@@ -61,7 +61,7 @@ class DomainUniverseTests(unittest.TestCase):
                         self.assertIn("<svg", payload)
                         self.assertIn("يلزم تدقيق خبير المجال", payload)
                         self.assertIn("visualizationProfileId", payload)
-                        if "specialty-profile-schematic" in payload:
+                        if "labeled-diagram" in payload:
                             schematic_count += 1
                             self.assertIn("رسم تخصصي موجه", payload)
                             self.assertIn("لا يُستخدم للتنفيذ أو التشخيص", payload)

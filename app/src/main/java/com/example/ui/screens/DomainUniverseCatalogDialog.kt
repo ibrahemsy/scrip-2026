@@ -553,7 +553,7 @@ private fun UniverseTrackDetails(
                     Spacer(Modifier.width(8.dp))
                     Text("جارٍ تحميل الرسومات...")
                 } else {
-                    Text("عرض الرسومات الفعلية للمسار (3 ملفات SVG)")
+                    Text("عرض الرسومات الفعلية للمسار (10 ملفات SVG)")
                 }
             }
         }
@@ -676,9 +676,16 @@ private fun SvgDrawingPreviewDialog(
     var capturing by remember(selectedSvg) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val labels = listOf(
-        1 to "خريطة المفاهيم",
-        2 to "مخطط التدفق",
-        3 to "المخطط التخصصي",
+        1 to "رسم تخصصي مُعنون",
+        2 to "تسلسل تدفق",
+        3 to "خريطة مفاهيم",
+        4 to "مصفوفة مقارنة",
+        5 to "خط زمني",
+        6 to "شجرة هرمية",
+        7 to "دورة مترابطة",
+        8 to "خريطة شعاعية",
+        9 to "مثال تطبيقي",
+        10 to "مخطط بيانات",
     )
     Dialog(
         onDismissRequest = onDismiss,
@@ -730,7 +737,7 @@ private fun SvgDrawingPreviewDialog(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "رسومات SVG تعليمية مولدة آلياً. المخطط التخصصي تصوري وغير مقياسي؛ لا يُستخدم للتنفيذ أو التشخيص ويحتاج مراجعة خبير المجال.",
+                    "رسومات SVG تعليمية مولدة آلياً؛ الرسومات التخصصية قوالب أولية غير مقياسية، وتحتاج مراجعة خبير المجال قبل أي استخدام مهني.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

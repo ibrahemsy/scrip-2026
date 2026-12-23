@@ -155,7 +155,7 @@ class EducationDomainDrawingRepository(context: Context) {
     companion object {
         const val TOTAL_DOMAINS = 100_000
         const val DOMAINS_PER_SHARD = 1_000
-        const val DRAWING_COUNT = 3
+        const val DRAWING_COUNT = 10
 
         private const val PREFERENCES_NAME = "education-domain-drawing-shards"
         private const val CACHE_FILE_NAME = "education-domain-media-shard.zip"
@@ -163,7 +163,7 @@ class EducationDomainDrawingRepository(context: Context) {
         private const val KEY_CACHED_SHARD = "cached_shard"
         private const val MAX_MANIFEST_BYTES = 128 * 1024
         private const val MAX_SVG_BYTES = 2 * 1024 * 1024
-        private const val MAX_SHARD_ZIP_BYTES = 64L * 1024 * 1024
+        private const val MAX_SHARD_ZIP_BYTES = 128L * 1024 * 1024
         private val DOMAIN_ID_PATTERN = Regex("^DOM-[0-9]{6}$")
 
         /** Reads and verifies the shard manifest from a ZIP stream. Closes the stream. */

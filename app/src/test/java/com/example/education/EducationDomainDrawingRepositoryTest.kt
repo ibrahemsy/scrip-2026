@@ -33,7 +33,7 @@ class EducationDomainDrawingRepositoryTest {
             }
             zip.putNextEntry(ZipEntry("shard-manifest.json"))
             zip.write(
-                """{"shard":$shard,"domains":1,"drawings":3}""".toByteArray(Charsets.UTF_8),
+                """{"shard":$shard,"domains":1,"drawings":10}""".toByteArray(Charsets.UTF_8),
             )
             zip.closeEntry()
         }
@@ -41,7 +41,7 @@ class EducationDomainDrawingRepositoryTest {
     }
 
     @Test
-    fun readsAllThreeDrawingsForTrackFromItsShard() {
+    fun readsAllTenDrawingsForTrackFromItsShard() {
         val bytes = makeShard(1, "DOM-000001")
         val drawings = EducationDomainDrawingRepository.readDrawingsFromZip(
             ByteArrayInputStream(bytes),
@@ -49,9 +49,9 @@ class EducationDomainDrawingRepositoryTest {
             expectedShard = 1,
         )
 
-        assertEquals(setOf(1, 2, 3), drawings.keys)
+        assertEquals((1..10).toSet(), drawings.keys)
         assertTrue(drawings.values.all { it.contains("DOM-000001") })
-        assertTrue(drawings[3].orEmpty().contains("DOM-000001 - 3"))
+        assertTrue(drawings[10].orEmpty().contains("DOM-000001 - 10"))
     }
 
     @Test
@@ -81,7 +81,7 @@ class EducationDomainDrawingRepositoryTest {
                 "DOM-000001",
                 expectedShard = 1,
             )
-            assertEquals(setOf(1, 2, 3), drawings.keys)
+            assertEquals((1..10).toSet(), drawings.keys)
             assertTrue(drawings.values.all { it.contains("DOM-000001") })
         } finally {
             cached.delete()
