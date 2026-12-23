@@ -22,7 +22,7 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertEqual(100000, len({item["id"] for item in domains}))
         self.assertEqual(100000, len({item["titleAr"] for item in domains}))
         self.assertEqual(100000, len({item["stableKey"] for item in domains}))
-        self.assertEqual(3, module.DRAWINGS_PER_DOMAIN)
+        self.assertEqual(10, module.DRAWINGS_PER_DOMAIN)
         self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
         self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
         self.assertTrue(all(item["taxonomySource"].endswith("domain-taxonomy-200.json") for item in domains))
@@ -31,14 +31,14 @@ class DomainUniverseTests(unittest.TestCase):
         self.assertTrue(all(item["specialtyScopeNoteAr"] for item in domains))
         self.assertEqual({f"G{i:02d}" for i in range(1, 21)}, {item["visualizationProfileId"] for item in domains})
 
-    def test_small_generation_creates_sharded_metadata_and_three_svg_types(self):
+    def test_small_generation_creates_sharded_metadata_and_ten_svg_types(self):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             manifest = module.generate(output, module.DEFAULT_TAXONOMY, shard_size=7, limit=13)
             self.assertEqual(13, manifest["generatedDomains"])
-            self.assertEqual(39, manifest["generatedDrawings"])
+            self.assertEqual(130, manifest["generatedDrawings"])
             self.assertEqual(2, manifest["shardCount"])
-            self.assertEqual(39, len((output / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual(130, len((output / "domain-index.jsonl").read_text(encoding="utf-8").splitlines()))
             catalog_lines = (output / "domain-catalog.jsonl").read_text(encoding="utf-8").splitlines()
             self.assertEqual(13, len(catalog_lines))
             catalog_records = [json.loads(line) for line in catalog_lines]
@@ -53,7 +53,7 @@ class DomainUniverseTests(unittest.TestCase):
                     self.assertEqual("shard-manifest.json", names[0])
                     svg = [name for name in names if name.endswith(".svg")]
                     metadata = [name for name in names if name.endswith("domain.json")]
-                    self.assertEqual(len(metadata) * 3, len(svg))
+                    self.assertEqual(len(metadata) * 10, len(svg))
                     self.assertEqual(1, len([name for name in names if name.endswith("shard-manifest.json")]))
                     schematic_count = 0
                     for name in svg:
@@ -63,7 +63,7 @@ class DomainUniverseTests(unittest.TestCase):
                         self.assertIn("visualizationProfileId", payload)
                         if "specialty-profile-schematic" in payload:
                             schematic_count += 1
-                            self.assertIn("مخطط بصري أولي", payload)
+                            self.assertIn("رسم تخصصي موجه", payload)
                             self.assertIn("لا يُستخدم للتنفيذ أو التشخيص", payload)
                     self.assertEqual(len(metadata), schematic_count)
 
@@ -77,7 +77,7 @@ class DomainUniverseTests(unittest.TestCase):
 
         self.assertEqual(20, len(samples))
         for profile_id, domain in samples.items():
-            payload = module.svg_diagram(domain, 3)
+            payload = module.svg_diagram(domain, 1)
             root = ET.fromstring(payload)
             self.assertTrue(root.tag.endswith("svg"))
             self.assertEqual("0 0 1280 720", root.attrib.get("viewBox"))
@@ -85,8 +85,28 @@ class DomainUniverseTests(unittest.TestCase):
             self.assertIsNotNone(metadata)
             meta = json.loads(metadata.text)
             self.assertEqual(profile_id, meta["visualizationProfileId"])
-            self.assertEqual("specialty-profile-schematic", meta["drawingType"])
+            self.assertEqual("labeled-diagram", meta["drawingType"])
             self.assertEqual("illustrative-needs-expert-review", meta["reviewStatus"])
+
+    def test_every_specialty_emits_all_ten_well_formed_visual_types(self):
+        anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
+        samples = {}
+        for domain in module.iter_domains(anchors):
+            samples.setdefault(domain["visualizationProfileId"], domain)
+            if len(samples) == 20:
+                break
+
+        for profile_id, domain in samples.items():
+            self.assertEqual(module.DRAWING_TYPES, domain["visualizationPlan"])
+            for variant, expected_type in enumerate(module.DRAWING_TYPES, start=1):
+                root = ET.fromstring(module.svg_diagram(domain, variant))
+                metadata = root.find("{http://www.w3.org/2000/svg}metadata")
+                self.assertIsNotNone(metadata)
+                meta = json.loads(metadata.text)
+                self.assertEqual(profile_id, meta["visualizationProfileId"])
+                self.assertEqual(expected_type, meta["drawingType"])
+                self.assertEqual(variant, meta["drawingVariant"])
+                self.assertEqual("illustrative-needs-expert-review", meta["reviewStatus"])
 
     def test_twenty_profiles_produce_distinct_specialty_schematics(self):
         outputs = []

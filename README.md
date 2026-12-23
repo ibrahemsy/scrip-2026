@@ -201,3 +201,8 @@ python tools/search_domain_catalog.py --catalog build/domain-universe/domain-cat
 
 ### Advanced science labs
 The study hub now registers 126 specialist workspaces, including 36 additional advanced mathematics, physics and chemistry stations. See [the Arabic study labs guide](docs/STUDY_LABS_AR.md) for the complete list and model limitations.
+
+
+## الرسومات لكل المجالات التعليمية والتدريبية
+
+تنتج موسوعة المسارات المركبة 100,000 مسار مشتقاً من 200 تخصص مرجعي ضمن 20 مجموعة علمية ومهنية. لكل مسار عشرة أنواع من SVG: رسم تخصصي مُعنون، تدفق عمل، خريطة مفاهيم، مقارنة، خط زمني، شجرة هرمية، دورة، خريطة شعاعية، مثال تطبيقي، ومخطط بيانات؛ أي **1,000,000 رسم SVG** موزعة على 100 حزمة ZIP. تعرض شاشة موسوعة المسارات الأنواع العشرة في المعاينة وتتيح إدراج الرسم المختار في المشهد. الرسومات قوالب تعليمية مولدة آلياً وتتطلب مراجعة خبير المجال قبل استخدامها مهنياً.

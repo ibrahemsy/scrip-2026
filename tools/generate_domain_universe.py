@@ -52,7 +52,19 @@ LEVELS = [
 ]
 DOMAINS_PER_ANCHOR = len(AUDIENCES) * len(CONTEXTS) * len(LEVELS)
 TOTAL_DOMAINS = 200 * DOMAINS_PER_ANCHOR
-DRAWINGS_PER_DOMAIN = 3
+DRAWING_TYPES = [
+    "labeled-diagram",
+    "process-flow",
+    "concept-map",
+    "comparison-matrix",
+    "timeline",
+    "hierarchy-tree",
+    "cycle-diagram",
+    "radial-map",
+    "worked-example",
+    "data-chart",
+]
+DRAWINGS_PER_DOMAIN = len(DRAWING_TYPES)
 
 def load_anchors(path: Path):
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -65,6 +77,8 @@ def load_anchors(path: Path):
     if profile_ids != {f"G{i:02d}" for i in range(1, 21)}:
         raise ValueError("The seed taxonomy must define all 20 group-specific visual profiles.")
     for anchor in anchors:
+        if anchor.get("visualizationPlan") != DRAWING_TYPES:
+            raise ValueError(f"Specialty {anchor['id']} does not define the complete ten-type visual plan.")
         if len(anchor.get("visualizationExamplesAr", [])) < 6:
             raise ValueError(f"Specialty {anchor['id']} has fewer than six visual examples.")
         if not anchor.get("specialtyScopeNoteAr", "").strip():
@@ -111,7 +125,7 @@ def iter_domains(anchors):
                         "visualizationProfileId": anchor["visualizationProfileId"],
                         "visualizationExamplesAr": list(anchor["visualizationExamplesAr"]),
                         "specialtyScopeNoteAr": anchor["specialtyScopeNoteAr"],
-                        "visualizationPlan": ["concept-map", "process-flow"],
+                        "visualizationPlan": list(anchor["visualizationPlan"]),
                         "reviewStatus": "generated-structured-outline",
                         "expertReviewRequired": True,
                     }
@@ -405,66 +419,151 @@ def svg_profile_text(label, x, y, width=365, max_chars=34, font_size=17):
 
 
 def svg_diagram(domain, variant):
+    if variant not in range(1, DRAWINGS_PER_DOMAIN + 1):
+        raise ValueError(f"Unsupported SVG drawing variant: {variant}")
+
     title = html.escape(domain["titleAr"])
     anchor = html.escape(domain["anchorTitleAr"])
     context = html.escape(domain["context"]["titleAr"])
     audience = html.escape(domain["audience"]["titleAr"])
     level = html.escape(domain["proficiency"]["titleAr"])
+    group = html.escape(domain["groupTitleAr"])
+    examples_raw = [str(x) for x in domain["visualizationExamplesAr"]]
+    while len(examples_raw) < 6:
+        examples_raw.append(domain["anchorTitleAr"])
     stable = domain["stableKey"]
     colors = ["#315f9b", "#258477", "#9364a9", "#c17a39", "#3d829e"]
     color = colors[int(stable[:2], 16) % len(colors)]
+
+    def line(x1, y1, x2, y2, width=5, dash=None):
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+        return f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{color}" stroke-width="{width}" fill="none"{dash_attr}/>'
+
+    def card(x, y, width, height, heading, detail, fill="#ffffff"):
+        return (
+            f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="16" fill="{fill}" stroke="{color}" stroke-width="4"/>'
+            f'<text x="{x + width / 2}" y="{y + 28}" text-anchor="middle" font-size="17" font-weight="700">{html.escape(str(heading))}</text>'
+            + svg_profile_text(detail, x + 8, y + 32, width=width - 16, max_chars=max(16, int((width - 24) / 10)), font_size=15)
+        )
+
+    def node(cx, cy, rx, ry, label, fill="#ffffff"):
+        return (
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{color}" stroke-width="4"/>'
+            + svg_profile_text(label, cx - rx + 5, cy - ry + 3, width=2 * rx - 10, max_chars=max(14, int(rx / 5)), font_size=16)
+        )
+
+    kind = DRAWING_TYPES[variant - 1]
+    shapes = []
     if variant == 1:
-        nodes = [
-            (640, 170, anchor),
-            (260, 390, context),
-            (640, 510, audience),
-            (1020, 390, level),
-        ]
-        shapes = []
-        for x, y, label in nodes:
-            shapes.append(f'<rect x="{x-145}" y="{y-48}" width="290" height="96" rx="18" fill="#fff" stroke="{color}" stroke-width="4"/>')
-            shapes.append(f'<text x="{x}" y="{y+7}" text-anchor="middle" font-size="22" font-weight="700">{label}</text>')
-        for x, y in ((260,390),(640,510),(1020,390)):
-            shapes.append(f'<path d="M640 220 L{x} {y-58}" stroke="{color}" stroke-width="6" fill="none"/>')
-        kind = "concept-map"
-        subtitle = "خريطة مفاهيم المجال"
-    elif variant == 2:
-        stages = [anchor, context, audience, level]
-        shapes = []
-        for i, label in enumerate(stages):
-            y = 175 + i * 130
-            shapes.append(f'<rect x="245" y="{y}" width="790" height="88" rx="16" fill="#fff" stroke="{color}" stroke-width="4"/>')
-            shapes.append(f'<text x="640" y="{y+54}" text-anchor="middle" font-size="23" font-weight="700">{label}</text>')
-            if i < 3:
-                shapes.append(f'<path d="M640 {y+88} v38" stroke="{color}" stroke-width="6" fill="none"/>')
-        kind = "process-flow"
-        subtitle = "تسلسل تعلم وتطبيق المجال"
-    elif variant == 3:
-        examples = domain["visualizationExamplesAr"][:6]
         shapes = specialty_schematic(domain, color)
-        for index, label in enumerate(examples):
+        for index, label in enumerate(examples_raw[:6]):
             x = 820
-            y = 150 + index * 82
+            y = 145 + index * 84
             shapes.append(
-                f'<rect x="{x}" y="{y}" width="390" height="70" rx="13" '
-                f'fill="#ffffff" stroke="{color}" stroke-width="3"/>'
+                f'<rect x="{x}" y="{y}" width="390" height="72" rx="13" fill="#ffffff" stroke="{color}" stroke-width="3"/>'
             )
             shapes.append(svg_profile_text(label, x, y, width=390, max_chars=35, font_size=15))
-        kind = "specialty-profile-schematic"
-        subtitle = (
-            html.escape(domain["groupTitleAr"])
-            + " — مخطط بصري أولي وأمثلة الرسومات الموجهة للمجموعة"
-        )
+        subtitle = html.escape(group) + " — رسم تخصصي موجه للمجموعة"
+    elif variant == 2:
+        stages = [anchor, context, audience, level]
+        for i, label in enumerate(stages):
+            y = 150 + i * 132
+            shapes.append(card(235, y, 810, 90, f"المرحلة {i + 1}", label))
+            if i < len(stages) - 1:
+                shapes.append(line(640, y + 90, 640, y + 126, 5))
+        subtitle = "تسلسل التعلم والتطبيق في هذا السياق"
+    elif variant == 3:
+        positions = [(640, 355), (255, 210), (1025, 210), (255, 535), (1025, 535)]
+        labels = [anchor, *examples_raw[:4]]
+        for x, y in positions[1:]:
+            shapes.append(line(positions[0][0], positions[0][1], x, y, 5))
+        shapes.append(node(640, 355, 190, 102, labels[0], "#eaf1fb"))
+        for (x, y), label in zip(positions[1:], labels[1:]):
+            shapes.append(node(x, y, 165, 75, label))
+        subtitle = "خريطة مفاهيم تربط التخصص بمحاوره وتطبيقاته"
+    elif variant == 4:
+        shapes.append(card(105, 150, 510, 92, "المحور الأول", examples_raw[0], "#eaf1fb"))
+        shapes.append(card(665, 150, 510, 92, "المحور الثاني", examples_raw[1], "#eaf7f4"))
+        for index, y in enumerate((275, 390, 505)):
+            shapes.append(card(105, y, 510, 86, f"جانب أ — {index + 1}", examples_raw[index + 2]))
+            shapes.append(card(665, y, 510, 86, f"جانب ب — {index + 1}", examples_raw[(index + 3) % len(examples_raw)]))
+        subtitle = "مصفوفة مقارنة للمفاهيم والممارسات المرتبطة بالتخصص"
+    elif variant == 5:
+        shapes.append(line(130, 365, 1150, 365, 7))
+        positions = [210, 495, 785, 1070]
+        labels = [anchor, context, examples_raw[0], level]
+        for index, (x, label) in enumerate(zip(positions, labels)):
+            shapes.append(f'<circle cx="{x}" cy="365" r="18" fill="{color}"/>')
+            y = 190 if index % 2 == 0 else 420
+            shapes.append(card(x - 112, y, 224, 105, f"محطة {index + 1}", label))
+            shapes.append(line(x, 365, x, y + (105 if y < 365 else 0), 3))
+        subtitle = "خط زمني لمراحل التعلم والتطبيق والمراجعة"
+    elif variant == 6:
+        shapes.append(card(430, 135, 420, 100, "التخصص المرجعي", anchor, "#eaf1fb"))
+        xs = [155, 478, 802, 1125]
+        labels = examples_raw[:4]
+        for x, label in zip(xs, labels):
+            shapes.append(line(640, 235, x, 340, 4))
+            shapes.append(card(x - 125, 340, 250, 112, "فرع معرفي", label))
+        shapes.append(card(300, 520, 680, 86, "سياق التعلم", f"{context} — {audience} — {level}"))
+        subtitle = "شجرة هرمية للمفاهيم والمحاور الفرعية"
+    elif variant == 7:
+        cycle_positions = [(640, 170), (1000, 360), (640, 550), (280, 360)]
+        cycle_labels = examples_raw[:4]
+        for i in range(4):
+            x1, y1 = cycle_positions[i]
+            x2, y2 = cycle_positions[(i + 1) % 4]
+            shapes.append(line(x1, y1, x2, y2, 5, "10 8"))
+        for (x, y), label in zip(cycle_positions, cycle_labels):
+            shapes.append(node(x, y, 145, 58, label))
+        shapes.append(node(640, 360, 130, 70, anchor, "#eaf1fb"))
+        subtitle = "دورة مترابطة للمفاهيم أو مراحل الممارسة"
+    elif variant == 8:
+        center = (640, 360)
+        radial = [(250, 175), (1030, 175), (250, 555), (1030, 555)]
+        labels = examples_raw[:4]
+        for x, y in radial:
+            shapes.append(line(center[0], center[1], x, y, 5))
+        shapes.append(node(center[0], center[1], 190, 104, anchor, "#eaf1fb"))
+        for (x, y), label in zip(radial, labels):
+            shapes.append(node(x, y, 160, 70, label))
+        subtitle = "خريطة شعاعية لمحاور المجال وتطبيقاته"
+    elif variant == 9:
+        shapes.append(card(140, 145, 1000, 105, "وصف المهمة", f"{anchor} — {context}"))
+        shapes.append(card(140, 278, 1000, 105, "المعرفة المطلوبة", examples_raw[0]))
+        shapes.append(card(140, 411, 1000, 105, "خطوة التطبيق", examples_raw[1]))
+        shapes.append(card(140, 544, 1000, 90, "التقييم والمراجعة", f"{audience} — {level}"))
+        subtitle = "مثال تطبيقي بصري دون افتراض إجابة أو بيانات غير موثقة"
+    elif variant == 10:
+        shapes.append('<path d="M150 585 H1140 M170 585 V170" stroke="#65758b" stroke-width="4" fill="none"/>')
+        for y in (255, 335, 415, 495):
+            shapes.append(line(170, y, 1140, y, 2, "5 9"))
+        for index, label in enumerate(examples_raw[:4]):
+            x = 260 + index * 230
+            shapes.append(f'<rect x="{x}" y="390" width="116" height="195" rx="8" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="8 6"/>')
+            shapes.append(svg_profile_text(label, x - 35, 595, width=190, max_chars=22, font_size=14))
+        shapes.append(card(330, 175, 620, 78, "قالب بيانات", "يملأ المتعلم القياسات أو الملاحظات من مصدر موثق"))
+        subtitle = "مخطط بيانات فارغ ومنظم — لا يحتوي قيماً افتراضية"
     else:
         raise ValueError(f"Unsupported SVG drawing variant: {variant}")
+
     meta = html.escape(json.dumps({
-        "domainId": domain["id"], "stableKey": stable, "drawingType": kind,
-        "anchorId": domain["anchorId"], "visualizationProfileId": domain["visualizationProfileId"],
+        "domainId": domain["id"],
+        "stableKey": stable,
+        "drawingType": kind,
+        "drawingVariant": variant,
+        "anchorId": domain["anchorId"],
+        "visualizationProfileId": domain["visualizationProfileId"],
+        "visualizationPlan": domain["visualizationPlan"],
         "visualizationExamplesAr": domain["visualizationExamplesAr"],
         "specialtyScopeNoteAr": domain["specialtyScopeNoteAr"],
-        "reviewStatus": "illustrative-needs-expert-review"
+        "reviewStatus": "illustrative-needs-expert-review",
     }, ensure_ascii=False))
-    footer = "مخطط تصوري أولي وغير مقياسي — لا يُستخدم للتنفيذ أو التشخيص؛ يلزم تدقيق خبير المجال" if variant == 3 else "مخطط تعليمي مولد آلياً — يلزم تدقيق خبير المجال"
+    footer = (
+        "مخطط تخصصي تعليمي أولي وغير مقياسي — لا يُستخدم للتنفيذ أو التشخيص؛ يلزم تدقيق خبير المجال"
+        if variant == 1
+        else "قالب رسومي تعليمي مولد آلياً — يلزم تدقيق خبير المجال قبل الاستخدام المهني"
+    )
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="{title}">
 <metadata>{meta}</metadata><rect width="1280" height="720" rx="24" fill="#f2f6fb"/>
 <style>text{{font-family:Arial,'Noto Sans Arabic',sans-serif;fill:#203047}}</style>
