@@ -32,18 +32,22 @@ class EducationDomainRepositoryTest {
     }
 
     @Test
-    fun loadsThreeHundredSixtyFiveSpecialtiesIncludingCurriculumSubfields() = runBlocking {
+    fun loadsFourHundredTwentyFiveSpecialtiesIncludingCurriculumAndSupplementalFields() = runBlocking {
         val domains = repository().loadExpandedDomains()
 
-        assertEquals(365, domains.size)
-        assertEquals(365, domains.map { it.id }.distinct().size)
+        assertEquals(425, domains.size)
+        assertEquals(425, domains.map { it.id }.distinct().size)
         assertEquals(20, domains.map { it.visualizationProfileId }.distinct().size)
-        assertEquals("D365", domains.last().id)
+        assertEquals("D425", domains.last().id)
         assertTrue(domains.any { it.titleAr == "التشريح" })
         assertTrue(domains.all { it.visualizationExamplesAr.size >= 6 })
         assertTrue(domains.all { it.specialtyScopeNoteAr.isNotBlank() })
-        val derived = domains.filter { it.id >= "D201" }
+        val derived = domains.filter { it.id >= "D201" && it.id <= "D365" }
         assertEquals(165, derived.size)
+        val supplemental = domains.filter { it.id >= "D366" }
+        assertEquals(60, supplemental.size)
+        assertEquals(20, supplemental.map { it.visualizationProfileId }.distinct().size)
+        assertTrue(supplemental.all { it.subdomains.size == 3 && it.visualizationExamplesAr.size == 6 })
         assertTrue(derived.all { it.subdomains.size == 3 })
         assertTrue(derived.all { it.visualizationExamplesAr.size == 6 })
         assertTrue(derived.all { domain ->
