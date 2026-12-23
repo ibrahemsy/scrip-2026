@@ -153,7 +153,7 @@ class EducationDomainDrawingRepository(context: Context) {
     }
 
     companion object {
-        const val TOTAL_DOMAINS = 182_500
+        const val TOTAL_DOMAINS = 212_500
         const val DOMAINS_PER_SHARD = 1_000
         const val TOTAL_SHARDS = (TOTAL_DOMAINS + DOMAINS_PER_SHARD - 1) / DOMAINS_PER_SHARD
         const val DRAWING_COUNT = 10
