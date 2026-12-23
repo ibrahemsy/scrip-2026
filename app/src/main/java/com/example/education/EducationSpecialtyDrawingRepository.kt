@@ -16,15 +16,13 @@ class EducationSpecialtyDrawingRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    fun savedPackUri(specialtyId: String): Uri? {
-        require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
-        return preferences.getString(preferenceKey(specialtyId), null)?.let(Uri::parse)
-    }
+    fun savedLibraryUri(): Uri? =
+        preferences.getString(KEY_MASTER_LIBRARY_URI, null)?.let(Uri::parse)
 
-    suspend fun registerPack(uri: Uri, specialtyId: String): Int = withContext(Dispatchers.IO) {
+    suspend fun registerLibrary(uri: Uri, specialtyId: String): Int = withContext(Dispatchers.IO) {
         require(SPECIALTY_ID_PATTERN.matches(specialtyId)) { "معرّف التخصص غير صالح." }
         val input = appContext.contentResolver.openInputStream(uri)
-            ?: throw IllegalArgumentException("تعذر فتح حزمة رسومات التخصص المحددة.")
+            ?: throw IllegalArgumentException("تعذر فتح مكتبة الرسومات الرئيسية.")
         input.use { readDrawingsFromLibraryZip(it, specialtyId) }
 
         try {
@@ -34,14 +32,14 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             )
         } catch (failure: SecurityException) {
             throw IllegalArgumentException(
-                "تعذر حفظ صلاحية قراءة الحزمة. أعد اختيار ملف ZIP من مدير الملفات.",
+                "تعذر حفظ صلاحية قراءة المكتبة. أعد اختيار specialty-drawing-library.zip من مدير الملفات.",
                 failure,
             )
         }
 
-        val previous = savedPackUri(specialtyId)
-        val saved = preferences.edit().putString(preferenceKey(specialtyId), uri.toString()).commit()
-        require(saved) { "تعذر حفظ ربط حزمة رسومات التخصص." }
+        val previous = savedLibraryUri()
+        val saved = preferences.edit().putString(KEY_MASTER_LIBRARY_URI, uri.toString()).commit()
+        require(saved) { "تعذر حفظ ربط مكتبة الرسومات الرئيسية." }
         if (previous != null && previous != uri) {
             try {
                 appContext.contentResolver.releasePersistableUriPermission(
@@ -49,18 +47,33 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             } catch (_: SecurityException) {
-                // The old grant may already have been revoked.
+                // The previous grant may already have been revoked.
             }
         }
         DRAWING_COUNT
     }
 
     suspend fun loadDrawings(specialtyId: String): Map<Int, String> = withContext(Dispatchers.IO) {
-        val uri = savedPackUri(specialtyId)
-            ?: throw IllegalStateException("لم تُربط حزمة الرسومات الخاصة بالتخصص $specialtyId بعد.")
+        val uri = savedLibraryUri()
+            ?: throw IllegalStateException("لم يتم ربط مكتبة الرسومات الرئيسية بعد.")
         val input = appContext.contentResolver.openInputStream(uri)
-            ?: throw IllegalArgumentException("تعذر فتح حزمة التخصص المحفوظة. أعد اختيار ملف ZIP.")
+            ?: throw IllegalArgumentException("تعذر فتح المكتبة المحفوظة. أعد اختيار الأرشيف الرئيسي.")
         input.use { readDrawingsFromLibraryZip(it, specialtyId) }
+    }
+
+    fun forgetLibrary() {
+        val uri = savedLibraryUri()
+        preferences.edit().remove(KEY_MASTER_LIBRARY_URI).apply()
+        if (uri != null) {
+            try {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+                // The provider may already have revoked the grant.
+            }
+        }
     }
 
     fun forgetPack(specialtyId: String) {
@@ -79,13 +92,14 @@ class EducationSpecialtyDrawingRepository(context: Context) {
         }
     }
 
-    private fun preferenceKey(specialtyId: String) = "specialty_pack_$specialtyId"
+    private val unusedPreferenceKey = Unit
 
     companion object {
         const val DRAWING_COUNT = 100
         const val STAGE_BAND_COUNT = 10
 
         private const val PREFERENCES_NAME = "education-specialty-drawing-packs"
+        private const val KEY_MASTER_LIBRARY_URI = "master_library_uri"
         private const val MAX_MANIFEST_BYTES = 128 * 1024
         private const val MAX_SVG_BYTES = 2 * 1024 * 1024
         private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
@@ -105,8 +119,8 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             val firstEntryName = ZipInputStream(ByteArrayInputStream(archiveBytes)).use { archive ->
                 archive.nextEntry?.name
             }
-            if (firstEntryName == "specialty-manifest.json") {
-                return readDrawingsFromZip(ByteArrayInputStream(archiveBytes), specialtyId)
+            require(firstEntryName == "library-manifest.json") {
+                "اختر ملف المكتبة الرئيسي specialty-drawing-library.zip وليس حزمة تخصص منفردة."
             }
 
             var libraryManifestVerified = false

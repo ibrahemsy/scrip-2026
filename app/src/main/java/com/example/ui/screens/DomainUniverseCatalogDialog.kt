@@ -122,7 +122,7 @@ fun DomainUniverseCatalogDialog(
                 drawingBusy = true
                 drawingMessage = "يجري التحقق من حزمة التخصص وتحميل الرسومات المئة..."
                 try {
-                    specialtyDrawingRepository.registerPack(uri, track.anchorId)
+                    specialtyDrawingRepository.registerLibrary(uri, track.anchorId)
                     drawingPreviews = specialtyDrawingRepository.loadDrawings(track.anchorId)
                     drawingPreviewTrack = track
                     selectedDrawingVariant = 1
@@ -178,7 +178,7 @@ fun DomainUniverseCatalogDialog(
     }
 
     val forgetSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
-        specialtyDrawingRepository.forgetPack(track.anchorId)
+        specialtyDrawingRepository.forgetLibrary()
         drawingMessage = "تم إزالة حزمة الرسومات الخاصة بالتخصص " + track.anchorTitleAr + "."
         drawingPreviews = emptyMap()
         drawingPreviewTrack = null
@@ -186,10 +186,10 @@ fun DomainUniverseCatalogDialog(
     }
 
     val openSpecialtyDrawings: (EducationUniverseTrack) -> Unit = { track ->
-        if (specialtyDrawingRepository.savedPackUri(track.anchorId) == null) {
+        if (specialtyDrawingRepository.savedLibraryUri() == null) {
             pendingSpecialtyTrack = track
-            drawingMessage = "اختر ملف ZIP الخاص بالتخصص " + track.anchorTitleAr +
-                " (" + track.anchorId + ") ويجب أن يحتوي على 100 رسمة."
+            drawingMessage = "اختر ملف المكتبة الرئيسي specialty-drawing-library.zip مرة واحدة؛ سيقرأ التطبيق منه 100 رسمة خاصة بـ " +
+                track.anchorTitleAr + " (" + track.anchorId + ")."
             specialtyPackPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         } else {
             scope.launch {
@@ -628,7 +628,7 @@ private fun UniverseTrackDetails(
                     enabled = !drawingBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("إزالة ربط مكتبة الرسومات المئة لهذا التخصص")
+                    Text("إزالة ربط مكتبة الرسومات الشاملة")
                 }
             }
             OutlinedButton(
@@ -641,7 +641,7 @@ private fun UniverseTrackDetails(
                     Spacer(Modifier.width(8.dp))
                     Text("جارٍ تحميل رسومات التخصص...")
                 } else {
-                    Text("عرض مكتبة التخصص (100 رسمة)")
+                    Text("عرض رسومات التخصص (100) من المكتبة الشاملة")
                 }
             }
             OutlinedButton(
