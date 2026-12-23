@@ -13,11 +13,13 @@ class StudyLabCatalogTest {
     @Test
     fun registryContainsAllSpecializedStudyLabsAndUniqueIds() {
         val ids = StudioEngineRegistry.modules.map { it.id }
-        assertEquals(90, ids.size)
+        assertEquals(126, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(StudyLabCatalog.definitions.size >= 30)
         assertEquals(53, CoreScienceLabCatalog.definitions.size)
-        val specializedIds = (StudyLabCatalog.definitions + CoreScienceLabCatalog.definitions).map { it.id }.toSet()
+        val advancedIds = com.example.study.AdvancedScienceLabCatalog.definitions.map { it.id }
+        assertEquals(36, advancedIds.size)
+        val specializedIds = (StudyLabCatalog.definitions + CoreScienceLabCatalog.definitions).map { it.id }.toSet() + advancedIds
         assertTrue("Every study lab definition must be registered", ids.containsAll(specializedIds))
     }
 
