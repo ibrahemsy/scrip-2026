@@ -6,11 +6,11 @@
 
 ## التغطية الحالية
 
-- 365 تخصصاً ومجالاً فرعياً موزعة على 20 مجموعة علمية ومهنية؛ تشمل 200 مرجع أساسي و165 مجالاً فرعياً مستخرجاً من فهرس العائلات الأربعين.
+- 425 تخصصاً ومجالاً فرعياً موزعة على 20 مجموعة علمية ومهنية؛ تشمل 200 مرجع أساسي و165 مجالاً فرعياً و60 تخصصاً إضافياً مستخرجاً من فهرس العائلات الأربعين.
 - 100 رسمة لكل تخصص.
-- 36,500 رسمة SVG إجمالاً.
-- 365 حزمة ZIP مستقلة؛ كل حزمة تضم 100 رسمة وفهرس التخصص.
-- ملف رئيسي واحد `specialty-drawing-library.zip` يحتوي الحزم الـ365 داخله، حتى يستورده التطبيق مرة واحدة ويقرأ حزمة التخصص المطلوبة فقط.
+- 42,500 رسمة SVG إجمالاً.
+- 425 حزمة ZIP مستقلة؛ كل حزمة تضم 100 رسمة وفهرس التخصص.
+- ملف رئيسي واحد `specialty-drawing-library.zip` يحتوي الحزم الـ425 داخله، حتى يستورده التطبيق مرة واحدة ويقرأ حزمة التخصص المطلوبة فقط.
 - عشرة أنواع بصرية لكل موضوع: رسم تخصصي مُعنون، تدفق، خريطة مفاهيم، مقارنة، خط زمني، شجرة، دورة، خريطة شعاعية، مثال تطبيقي، ومخطط بيانات.
 
 وبذلك يحصل كل تخصص مرجعي على 100 رسمة خاصة به؛ فعلى سبيل المثال، الفيزياء الكلاسيكية، فيزياء الكم، الفيزياء النووية، الرياضيات، الجبر، الهندسة الرياضية، والكيمياء العامة والعضوية والتحليلية وغيرها لها حزم منفصلة.
@@ -33,12 +33,12 @@
 
 ## الملفات
 
-- `assets/education-domains/domain-taxonomy-200.json`: التصنيف الأساسي ذو 200 مرجع، مع `tools/build_specialty_taxonomy.py` لاشتقاق 165 مجالاً فرعياً إضافياً من `catalog.json` وملفات العائلات الأربعين، فيصبح الإجمالي 365.
+- `assets/education-domains/domain-taxonomy-200.json`: التصنيف الأساسي ذو 200 مرجع، مع `tools/build_specialty_taxonomy.py` لاشتقاق 165 مجالاً فرعياً و60 تخصصاً إضافياً إضافياً من `catalog.json` وملفات العائلات الأربعين، فيصبح الإجمالي 425.
 - `assets/education-domains/learning-stage-taxonomy.json`: المراحل التعليمية والعمرية والتدريبية.
 - `tools/generate_specialty_drawing_packs.py`: مولد الحزم.
 - `tools/tests/test_specialty_drawing_packs.py`: فحوص التفرد وصحة XML والأعداد.
 - `specialty-catalog.json`: فهرس الحزم.
-- `specialty-drawing-library.zip`: الأرشيف الرئيسي الذي يحتوي `specialties/D001.zip` حتى `specialties/D365.zip`.
+- `specialty-drawing-library.zip`: الأرشيف الرئيسي الذي يحتوي `specialties/D001.zip` حتى `specialties/D425.zip`.
 - `drawing-index.jsonl`: فهرس كل رسم وبصمة SHA-256.
 
 ## التوليد والتحقق
@@ -48,7 +48,7 @@ python -m unittest tools.tests.test_specialty_drawing_packs -v
 python tools/generate_specialty_drawing_packs.py --output-dir build/specialty-drawings
 ```
 
-ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact المفرد `scrip-2026-specialty-drawing-library-365` وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
+ينشر GitHub Actions الأرشيف باسم `scrip-2026-100-drawings-per-specialty`. بعد تنزيل Artifact المفرد `scrip-2026-specialty-drawing-library-425` وفك غلافه، اختر داخل التطبيق الملف `specialty-drawing-library.zip` مرة واحدة؛ وبعد ذلك يفتح التطبيق حزمة كل تخصص حسب معرّفه دون الحاجة إلى اختيار ملف مستقل كل مرة.
 
 ## حدود الاعتماد
 
