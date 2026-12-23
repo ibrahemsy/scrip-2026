@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a deterministic 212,500-entry educational domain universe in ZIP shards.
 
-The universe is a structured expansion of 365 specialty and sub-specialty anchors across
+The universe is a structured expansion of 425 specialty and sub-specialty anchors across
 learner audiences, application contexts and proficiency bands. It creates ten
 domain-specific SVG learning diagrams per entry. These are teaching
 templates, not expert-certified scientific illustrations.
