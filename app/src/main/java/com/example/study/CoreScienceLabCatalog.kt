@@ -382,7 +382,7 @@ object CoreScienceLabCatalog {
             "chem-kinetics" -> {
                 val order=integer("order")
                 require(order in 0..6) { "رتبة التفاعل في هذا التمرين بين 0 و6." }
-                StudyLabOutcome("قانون سرعة التفاعل",listOf("rate = k[A]^n", "السرعة = " + f(n("k")*Math.pow(p("concentration"),order)) + " بوحدات يحددها ثابت السرعة."))
+                StudyLabOutcome("قانون سرعة التفاعل",listOf("rate = k[A]^n", "السرعة = " + f(n("k")*Math.pow(p("concentration"),order.toDouble())) + " بوحدات يحددها ثابت السرعة."))
             }
             "chem-redox" -> {
                 val count=integer("count")
