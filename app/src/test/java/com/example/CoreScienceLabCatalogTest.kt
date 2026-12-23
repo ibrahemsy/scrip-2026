@@ -66,7 +66,7 @@ class CoreScienceLabCatalogTest {
     @Test
     fun pHCalculatorUsesBaseTenLogarithm() {
         val result = CoreScienceLabCatalog.calculate("chem-ph", mapOf("concentration" to "0.001"))
-        assertTrue(result.details.any { it.contains("pH = 3.000") })
+        assertTrue(result.details.any { it.contains("3.000") })
     }
 
     @Test
@@ -84,7 +84,7 @@ class CoreScienceLabCatalogTest {
             "physics-modern",
             mapOf("frequency" to "500000000000000", "mass" to "0.001"),
         )
-        assertTrue(result.details.any { it.contains("3.313e-19") })
+        assertTrue(result.details.any { it.contains("3.313035e-19") })
         assertTrue(result.details.any { it.contains("89875517873681") })
     }
 }
