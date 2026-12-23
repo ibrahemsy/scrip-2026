@@ -62,7 +62,7 @@ object AdvancedScienceLabCatalog {
         return when(id) {
             "math-complex" -> { val a=n("re"); val b=n("im"); val m=kotlin.math.sqrt(a*a+b*b); val p=Math.toDegrees(kotlin.math.atan2(b,a)); StudyLabOutcome("تحليل العدد المركب", listOf("z = ${f(a)} + ${f(b)}i", "المقدار |z| = ${f(m)}", "الطور = ${f(p)}°", "المرافق = ${f(a)} - ${f(b)}i")) }
             "math-limits" -> { val a=n("num"); val b=n("den"); require(b!=0.0){"المقام لا يساوي صفراً."}; StudyLabOutcome("نسبة اقتراب النهايتين", listOf("قيمة النسبة = ${f(a/b)}", "هذه الأداة تفحص تعويضاً عددياً مباشراً ولا تثبت وجود النهاية.")) }
-            "math-series" -> { val a=n("first"); val r=n("ratio"); require(abs(r)<1.0){"النسبة يجب ألا تساوي 1 في هذه الصيغة."}; StudyLabOutcome("المتسلسلة الهندسية اللانهائية", listOf("المجموع = ${f(a/(1-r))}", "شرط التقارب: |r| < 1 هو ${kotlin.math.abs(r)<1}")) }
+            "math-series" -> { val a=n("first"); val r=n("ratio"); require(abs(r)<1.0){"يشترط للتقارب أن تكون القيمة المطلقة للنسبة أقل من 1."}; StudyLabOutcome("المتسلسلة الهندسية اللانهائية", listOf("المجموع = ${f(a/(1-r))}", "شرط التقارب: |r| < 1 هو ${kotlin.math.abs(r)<1}")) }
             "math-conics" -> { val a=p("a"); val b=p("b"); StudyLabOutcome("القطع المكافئ القياسي", listOf("البؤرة (p,0) حيث p = ${f(b/(4*a))}", "طول الوتر البؤري = ${f(b)}", "المعاملات تمثل الصيغة y²=4px.")) }
             "math-3d-geometry" -> { val r=p("radius"); StudyLabOutcome("الكرة", listOf("الحجم = ${f(4.0/3.0*Math.PI*r*r*r)} وحدة³", "المساحة السطحية = ${f(4*Math.PI*r*r)} وحدة²")) }
             "math-linear-programming" -> { val x=n("x"); val y=n("y"); StudyLabOutcome("تقييم دالة الهدف", listOf("Z = 3x + 5y = ${f(3*x+5*y)}", "القيمة محسوبة عند النقطة المدخلة فقط؛ يلزم فحص القيود لتحديد الحل الأمثل.")) }
