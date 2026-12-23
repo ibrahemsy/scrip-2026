@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: specialty-drawing-packs-${{ github.ref }}
@@ -117,6 +117,57 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+
+      - name: Publish permanent library release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="specialty-drawing-library-425-${GITHUB_SHA:0:12}"
+          archive="build/specialty-drawings/specialty-drawing-library.zip"
+          sha256="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          size_bytes="$(stat -c '%s' "$archive")"
+          export LIBRARY_TAG="$tag" LIBRARY_SHA256="$sha256" LIBRARY_SIZE_BYTES="$size_bytes"
+
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["LIBRARY_TAG"]
+          data = {
+              "schemaVersion": "1.0.0",
+              "libraryType": "scrip-specialty-drawing-library-release",
+              "libraryVersion": tag,
+              "archiveFileName": "specialty-drawing-library.zip",
+              "downloadUrl": f"https://github.com/{repository}/releases/download/{tag}/specialty-drawing-library.zip",
+              "sha256": os.environ["LIBRARY_SHA256"],
+              "sizeBytes": int(os.environ["LIBRARY_SIZE_BYTES"]),
+              "baseSpecialties": 425,
+              "generatedPacks": 425,
+              "drawingsPerSpecialty": 100,
+              "stageBandCount": 10,
+              "generatedDrawings": 42500,
+          }
+          Path("build/specialty-drawings/library-release.json").write_text(
+              json.dumps(data, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          PY
+
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "Scrip 2026 specialty drawing library (425)" \
+              --notes "Verified versioned library: 425 specialties and 42,500 SVG drawings."
+          gh release upload "$tag" "$archive" --clobber
+
+          manifest_path="assets/education-domains/specialty-drawing-library-release.json"
+          encoded="$(base64 -w 0 build/specialty-drawings/library-release.json)"
+          existing_sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$manifest_path?ref=main" --jq .sha 2>/dev/null || true)"
+          args=(-f message="Publish verified specialty drawing library manifest" -f content="$encoded" -f branch=main)
+          if [[ -n "$existing_sha" ]]; then args+=(-f sha="$existing_sha"); fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$manifest_path" "${args[@]}"
 
       - name: Upload single master archive for one-step app import
         uses: actions/upload-artifact@v4
