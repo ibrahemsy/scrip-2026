@@ -14,8 +14,8 @@ class StudyLabCatalogTest {
         val ids = StudioEngineRegistry.modules.map { it.id }
         assertEquals(37, ids.size)
         assertEquals(ids.size, ids.toSet().size)
-        assertTrue(StudioLabCatalog.definitions.size >= 30)
-        val specializedIds = StudioLabCatalog.definitions.map { it.id }.toSet()
+        assertTrue(StudyLabCatalog.definitions.size >= 30)
+        val specializedIds = StudyLabCatalog.definitions.map { it.id }.toSet()
         assertTrue("Every study lab definition must be registered", ids.containsAll(specializedIds))
     }
 
