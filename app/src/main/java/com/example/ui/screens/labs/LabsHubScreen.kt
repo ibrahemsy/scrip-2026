@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,12 +39,26 @@ fun LabsHubScreen(
 ) {
     var activeLabId by remember(initialLabId) { mutableStateOf(initialLabId) }
     var target3DModelId by remember { mutableStateOf("heart") }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val activeModule = remember(activeLabId) { StudioEngineRegistry.byId(activeLabId) ?: StudioEngineRegistry.modules.first() }
+    val modules = StudioEngineRegistry.modules
+    val activeModule = remember(activeLabId) { StudioEngineRegistry.byId(activeLabId) ?: modules.first() }
+    val visibleModules = remember(searchQuery, modules) {
+        val q = searchQuery.trim()
+        if (q.isBlank()) modules else modules.filter {
+            it.titleAr.contains(q, ignoreCase = true) ||
+                it.subtitleAr.contains(q, ignoreCase = true) ||
+                it.engineType.contains(q, ignoreCase = true) ||
+                it.id.contains(q, ignoreCase = true)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -51,22 +66,36 @@ fun LabsHubScreen(
                 ) {
                     Icon(Icons.Rounded.Science, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("3D والمختبرات العلمية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(activeModule.subtitleAr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("مراكز الدراسة والمختبرات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("${modules.size} مختبراً تخصصياً • اختر المجال أو ابحث عنه", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
                         Text(activeModule.accuracyTag.labelAr, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(StudioEngineRegistry.modules, key = { it.id }) { mod ->
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    singleLine = true,
+                    placeholder = { Text("ابحث عن مختبر: طب، لغات، محاسبة، هندسة...") },
+                    shape = MaterialTheme.shapes.large,
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    items(visibleModules, key = { it.id }) { mod ->
                         FilterChip(
                             selected = activeLabId == mod.id,
                             onClick = { activeLabId = mod.id },
-                            label = { Text(mod.titleAr.substringBefore(" و").substringBefore(" الت")) },
+                            label = { Text(mod.titleAr.removePrefix("مختبر ").removePrefix("استوديو ").take(20)) },
                             modifier = Modifier.testTag("lab_tab_${mod.id}"),
                         )
                     }
+                }
+                if (visibleModules.isEmpty()) {
+                    Text("لا توجد نتائج مطابقة. جرّب كلمة بحث أخرى.", modifier = Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -93,12 +122,7 @@ fun LabsHubScreen(
             )
             "weather" -> WeatherLabPane(modifier = Modifier.weight(1f))
             "code" -> CodeLabPane(modifier = Modifier.weight(1f))
-            else -> Studio3DLabPane(
-                initialModelId = target3DModelId,
-                onInsertSnapshotToBoard = onInsertSnapshotToBoard,
-                onNotify = onNotify,
-                modifier = Modifier.weight(1f),
-            )
+            else -> StudyToolsLabPane(labId = activeLabId, modifier = Modifier.weight(1f))
         }
     }
 }
