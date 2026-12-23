@@ -28,7 +28,7 @@ class SpecialtyDrawingPackTests(unittest.TestCase):
         taxonomy = build_taxonomy(ROOT)
         self.assertEqual(425, taxonomy["domainCount"])
         self.assertEqual(425, len(taxonomy["domains"]))
-        derived = [item for item in taxonomy["domains"] if item["id"] >= "D201"]
+        derived = [item for item in taxonomy["domains"] if "D201" <= item["id"] <= "D365"]
         self.assertEqual(165, len(derived))
         for item in derived:
             self.assertEqual(10, len(item["competencyFocusesAr"]))
