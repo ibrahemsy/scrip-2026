@@ -146,8 +146,8 @@ jobs:
               "downloadUrl": f"https://github.com/{repository}/releases/download/{tag}/specialty-drawing-library.zip",
               "sha256": os.environ["LIBRARY_SHA256"],
               "sizeBytes": int(os.environ["LIBRARY_SIZE_BYTES"]),
-              "baseSpecialties": 425,
-              "generatedPacks": 425,
+              "baseSpecialties": 525,
+              "generatedPacks": 525,
               "drawingsPerSpecialty": 100,
               "stageBandCount": 10,
               "generatedDrawings": 52500,
@@ -160,7 +160,7 @@ jobs:
 
           gh release view "$tag" >/dev/null 2>&1 || \
             gh release create "$tag" --title "Scrip 2026 specialty drawing library (525)" \
-              --notes "Verified versioned library: 425 specialties and 52,500 SVG drawings."
+              --notes "Verified versioned library: 525 specialties and 52,500 SVG drawings."
           gh release upload "$tag" "$archive" --clobber
 
           manifest_path="assets/education-domains/specialty-drawing-library-release.json"
@@ -173,7 +173,7 @@ jobs:
       - name: Upload single master archive for one-step app import
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-specialty-drawing-library-425
+          name: scrip-2026-specialty-drawing-library-525
           path: build/specialty-drawings/specialty-drawing-library.zip
           if-no-files-found: error
           retention-days: 30
