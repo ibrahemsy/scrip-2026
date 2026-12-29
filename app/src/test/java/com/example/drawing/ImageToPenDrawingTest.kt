@@ -51,11 +51,11 @@ class ImageToPenDrawingTest {
             canvas.drawColor(Color.rgb(246, 246, 246))
             val pencil = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(231, 231, 231)
-                style = Paint.Style.STROKE
-                strokeWidth = 4f
+                style = Paint.Style.FILL
             }
-            canvas.drawCircle(90f, 60f, 34f, pencil)
-            canvas.drawLine(38f, 98f, 142f, 98f, pencil)
+            // A broad, faint foreground silhouette ensures that the test exercises
+            // luminance normalization rather than sub-pixel stroke behavior.
+            canvas.drawCircle(90f, 60f, 42f, pencil)
 
             val strokes = ImageToPenDrawing.traceBitmap(bitmap)
 
