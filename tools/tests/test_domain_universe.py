@@ -15,14 +15,14 @@ SPEC.loader.exec_module(module)
 
 
 class DomainUniverseTests(unittest.TestCase):
-    def test_target_count_and_unique_composite_names(self):
+    def test_262500_composite_tracks_and_unique_names(self):
         anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
         domains = list(module.iter_domains(anchors))
-        self.assertEqual(212500, len(domains))
-        self.assertEqual(212500, len({item["id"] for item in domains}))
-        self.assertEqual(212500, len({item["titleAr"] for item in domains}))
-        self.assertEqual(212500, len({item["stableKey"] for item in domains}))
-        self.assertEqual(425, len(anchors))
+        self.assertEqual(262500, len(domains))
+        self.assertEqual(262500, len({item["id"] for item in domains}))
+        self.assertEqual(262500, len({item["titleAr"] for item in domains}))
+        self.assertEqual(262500, len({item["stableKey"] for item in domains}))
+        self.assertEqual(525, len(anchors))
         self.assertEqual(10, module.DRAWINGS_PER_DOMAIN)
         self.assertTrue(all(item["domainKind"] == "composite-learning-track" for item in domains))
         self.assertTrue(all(item["isIndependentSpecialty"] is False for item in domains))
@@ -35,12 +35,17 @@ class DomainUniverseTests(unittest.TestCase):
     def test_every_added_subject_area_is_a_distinct_specialty_anchor(self):
         anchors = module.load_anchors(module.DEFAULT_TAXONOMY)
         by_id = {item["id"]: item for item in anchors}
-        self.assertEqual(425, len(by_id))
-        self.assertIn("D425", by_id)
+        self.assertEqual(525, len(by_id))
+        self.assertIn("D525", by_id)
         supplemental = [item for item in anchors if item["id"] >= "D366"]
-        self.assertEqual(60, len(supplemental))
+        self.assertEqual(160, len(supplemental))
         self.assertEqual(20, len({item["groupId"] for item in supplemental}))
         self.assertEqual(20, len({item["visualizationProfileId"] for item in supplemental}))
+        new_hundred = [item for item in supplemental if item["id"] >= "D426"]
+        self.assertEqual(100, len(new_hundred))
+        self.assertEqual(20, len({item["groupId"] for item in new_hundred}))
+        self.assertTrue(all(sum(item["groupId"] == group for item in new_hundred) == 5
+                            for group in {item["groupId"] for item in new_hundred}))
         self.assertEqual(20, len({item["groupId"] for item in anchors}))
 
     def test_small_generation_creates_sharded_metadata_and_ten_svg_types(self):
