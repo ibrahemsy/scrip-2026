@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a canonical 425-specialty taxonomy from base anchors, family catalogues and 60 additions."""
+"""Build a canonical 525-specialty taxonomy from base anchors, family catalogues and 160 additions."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE_TAXONOMY = ROOT / "assets/education-domains/domain-taxonomy-200.json"
 FAMILY_CATALOG = ROOT / "assets/education-domains/catalog.json"
-DEFAULT_OUTPUT = ROOT / "build/domain-taxonomy-425.json"
+DEFAULT_OUTPUT = ROOT / "build/domain-taxonomy-525.json"
 
 # Each of the 40 curricular families is routed to one of the existing twenty
 # visual profiles. This keeps diagrams relevant to the correct discipline family.
@@ -157,11 +157,23 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
         raise ValueError(f"Expected 165 new sub-specialty anchors, created {len(added)}.")
     domains.extend(added)
 
-    supplemental_path = root / "assets/education-domains/specialty-expansion-60.json"
-    supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
-    supplemental_entries = supplemental.get("domains", [])
-    if len(supplemental_entries) != 60:
-        raise ValueError(f"Expected 60 supplemental specialty anchors, found {len(supplemental_entries)}.")
+    supplemental_entries = []
+    supplemental_sources = (
+        ("specialty-expansion-60.json", 60),
+        ("specialty-expansion-100.json", 100),
+    )
+    for filename, expected_count in supplemental_sources:
+        supplemental_path = root / "assets/education-domains" / filename
+        supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
+        source_entries = supplemental.get("domains", [])
+        if len(source_entries) != expected_count:
+            raise ValueError(
+                f"Expected {expected_count} supplemental specialty anchors in {filename}, "
+                f"found {len(source_entries)}."
+            )
+        supplemental_entries.extend(source_entries)
+    if len(supplemental_entries) != 160:
+        raise ValueError(f"Expected 160 supplemental specialty anchors, found {len(supplemental_entries)}.")
     group_profiles = {}
     for profile in profiles.values():
         group_profiles.setdefault(profile["groupId"], profile)
@@ -209,8 +221,8 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
 
     domains.extend(supplemental_added)
     profile_ids = {item.get("visualizationProfileId") for item in domains}
-    if len(domains) != 425 or profile_ids != {f"G{i:02d}" for i in range(1, 21)}:
-        raise ValueError("Expanded taxonomy must contain 425 specialties and all twenty profiles.")
+    if len(domains) != 525 or profile_ids != {f"G{i:02d}" for i in range(1, 21)}:
+        raise ValueError("Expanded taxonomy must contain 525 specialties and all twenty profiles.")
     if len({item["id"] for item in domains}) != len(domains):
         raise ValueError("Expanded taxonomy contains duplicate specialty IDs.")
     if len({item["titleAr"] for item in domains}) != len(domains):
@@ -218,15 +230,15 @@ def build_taxonomy(root: Path = ROOT, base_taxonomy_path: Path | None = None) ->
 
     return {
         "schemaVersion": "1.0.0",
-        "title": "Scrip 2026 — 425 specialty and sub-specialty taxonomy",
+        "title": "Scrip 2026 — 525 specialty and sub-specialty taxonomy",
         "domainCount": len(domains),
         "groupCount": 20,
         "profileCount": 20,
         "description": (
             "The 200 reference specialties, 165 unique subject areas from the forty-family curriculum, "
-            "and 60 additional specialty anchors, routed through twenty discipline-specific profiles."
+            "and 160 additional specialty anchors, routed through twenty discipline-specific profiles."
         ),
-        "sourceTaxonomy": "domain-taxonomy-200.json + catalog.json + families/*.json + specialty-expansion-60.json",
+        "sourceTaxonomy": "domain-taxonomy-200.json + catalog.json + families/*.json + specialty-expansion-60.json + specialty-expansion-100.json",
         "domains": domains,
     }
 
@@ -239,11 +251,11 @@ def write_taxonomy(output: Path = DEFAULT_OUTPUT, root: Path = ROOT) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the expanded 425-specialty taxonomy.")
+    parser = argparse.ArgumentParser(description="Build the expanded 525-specialty taxonomy.")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
     output = write_taxonomy(args.output)
-    print(json.dumps({"path": str(output), "domainCount": 425, "newFamilySubSpecialties": 165, "supplementalSpecialties": 60}, ensure_ascii=False))
+    print(json.dumps({"path": str(output), "domainCount": 525, "newFamilySubSpecialties": 165, "supplementalSpecialties": 160}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
