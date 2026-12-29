@@ -1,5 +1,5 @@
-name: Generate 212.5k educational domain universe — 2.125m diagrams (verified shards)
-run-name: Generate 212.5k domains and 2.125m SVG drawings — ${{ github.sha }}
+name: Generate 262.5k educational domain universe — 2.625m diagrams (verified shards)
+run-name: Generate 262.5k domains and 2.625m SVG drawings — ${{ github.sha }}
 
 on:
   push:
@@ -101,7 +101,7 @@ jobs:
       - name: Upload domain universe
         uses: actions/upload-artifact@v4
         with:
-          name: scrip-2026-262500-domains-2125k-drawings
+          name: scrip-2026-262500-domains-2625k-drawings
           path: build/domain-universe/
           if-no-files-found: error
           retention-days: 30
