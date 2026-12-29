@@ -54,6 +54,7 @@ import com.example.audio.GeminiVoicePreset
 import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
 import com.example.drawing.EducationDrawingRasterizer
+import com.example.drawing.ImageToPenDrawing
 
 private const val TAG = "StudioViewModel"
 
@@ -770,17 +771,19 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun addImageElementFromUri(uri: Uri) {
         val scene = activeSceneOrNull() ?: return
         viewModelScope.launch {
-            // Persist a copy in app-private storage so the project stays valid offline & across restarts
+            // Persist a copy in app-private storage so the project stays valid offline & across restarts.
             val localPath = withContext(Dispatchers.IO) {
                 try {
                     val imgDir = File(getApplication<Application>().filesDir, "images").apply { mkdirs() }
-                    val outFile = File(imgDir, "img_${System.currentTimeMillis()}.jpg")
-                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(outFile).use { out -> input.copyTo(out) }
+                    val outFile = File(imgDir, "img_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg")
+                    val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                        ?: throw IllegalArgumentException("تعذر فتح ملف الصورة.")
+                    input.use { source ->
+                        FileOutputStream(outFile).use { destination -> source.copyTo(destination) }
                     }
                     Uri.fromFile(outFile).toString()
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed importing image", e)
+                    Log.e(TAG, "Failed copying imported image; retaining the original URI", e)
                     try {
                         getApplication<Application>().contentResolver.takePersistableUriPermission(
                             uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -789,21 +792,48 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     uri.toString()
                 }
             }
+
+            // Convert the raster image to editable vector paths off the UI thread.
+            val penStrokes = withContext(Dispatchers.Default) {
+                try {
+                    ImageToPenDrawing.extract(getApplication(), Uri.parse(localPath))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.w(TAG, "Automatic image tracing was unavailable; keeping the source image", failure)
+                    emptyList()
+                }
+            }
+
+            val startTime = _currentTimeSec.value.coerceIn(0f, (scene.durationSec - 0.5f).coerceAtLeast(0f))
+            val preferredDuration = if (penStrokes.isNotEmpty()) {
+                (2.4f + penStrokes.size * 0.0035f).coerceIn(2.4f, 6.5f)
+            } else {
+                2.0f
+            }
+            val availableDuration = (scene.durationSec - startTime).coerceAtLeast(0.5f)
+            val drawingDuration = minOf(preferredDuration, availableDuration).coerceAtLeast(0.5f)
             val maxZ = scene.elements.maxOfOrNull { it.zIndex } ?: 0
             val el = CanvasElement(
                 type = ElementType.IMAGE,
                 x = 0.5f,
                 y = 0.5f,
                 scale = 0.9f,
-                startTimeSec = _currentTimeSec.value.coerceIn(0f, (scene.durationSec - 1f).coerceAtLeast(0f)),
-                durationSec = 2.0f,
-                animation = ElementAnimation.ZOOM_IN,
+                startTimeSec = startTime,
+                durationSec = drawingDuration,
+                animation = if (penStrokes.isNotEmpty()) ElementAnimation.DRAW_HAND else ElementAnimation.ZOOM_IN,
+                colorHex = 0xFF14213D,
                 imageUri = localPath,
+                customStrokes = penStrokes,
                 zIndex = maxZ + 1,
             )
             mutateActiveScene(pushUndo = true) { it.copy(elements = it.elements + el) }
             _selectedElementId.value = el.id
-            _toastMessage.value = "تم استيراد الصورة إلى المشهد"
+            _toastMessage.value = if (penStrokes.isNotEmpty()) {
+                "حلّل التطبيق الصورة واستخرج ${penStrokes.size} مسار قلم؛ ستظهر مرسومة تدريجياً مع حركة اليد."
+            } else {
+                "تم إدراج الصورة؛ تعذر استخراج حدود واضحة منها، لذلك ستظهر كصورة عادية."
+            }
         }
     }
 
