@@ -93,14 +93,13 @@ object ImageToPenDrawing {
             val allStrokes = ArrayList<CustomStroke>()
             var totalPoints = 0
 
-            // Fixed thresholds work well for normal artwork. Add image-relative levels too,
-            // so faint scans, pastel artwork and low-contrast phone photos are not rejected.
-            for (threshold in thresholdsFor(normalized)) {
+            fun appendThreshold(threshold: Int) {
+                if (allStrokes.size >= MAX_STROKES || totalPoints >= MAX_TOTAL_POINTS) return
                 val segments = marchingSquares(normalized, width, height, threshold)
-                if (segments.isEmpty()) continue
+                if (segments.isEmpty()) return
                 val paths = stitchSegments(segments)
                 for (rawPath in paths) {
-                    if (allStrokes.size >= MAX_STROKES || totalPoints >= MAX_TOTAL_POINTS) break
+                    if (allStrokes.size >= MAX_STROKES || totalPoints >= MAX_TOTAL_POINTS) return
                     if (rawPath.size < 3 || pathLength(rawPath) < 5f) continue
                     val simplified = simplify(rawPath, 1.05f)
                     if (simplified.size < 2) continue
@@ -121,6 +120,16 @@ object ImageToPenDrawing {
                     )
                     totalPoints += points.size
                 }
+            }
+
+            // Start with the three proven contour levels. Only perform a second, image-relative
+            // pass when those levels found nothing; this preserves detail without multiplying
+            // processing cost for ordinary images.
+            contourThresholds.forEach(::appendThreshold)
+            if (allStrokes.isEmpty()) {
+                thresholdsFor(normalized)
+                    .filterNot { it in contourThresholds }
+                    .forEach(::appendThreshold)
             }
             return allStrokes
         } finally {
