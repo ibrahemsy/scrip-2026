@@ -93,7 +93,9 @@ object ImageToPenDrawing {
             val allStrokes = ArrayList<CustomStroke>()
             var totalPoints = 0
 
-            for (threshold in contourThresholds) {
+            // Fixed thresholds work well for normal artwork. Add image-relative levels too,
+            // so faint scans, pastel artwork and low-contrast phone photos are not rejected.
+            for (threshold in thresholdsFor(normalized)) {
                 val segments = marchingSquares(normalized, width, height, threshold)
                 if (segments.isEmpty()) continue
                 val paths = stitchSegments(segments)
@@ -148,13 +150,47 @@ object ImageToPenDrawing {
     private fun normalizeContrast(values: IntArray): IntArray {
         val sorted = values.clone()
         sorted.sort()
-        val low = sorted[(sorted.size * 0.06f).toInt().coerceIn(0, sorted.lastIndex)]
-        val high = sorted[(sorted.size * 0.94f).toInt().coerceIn(0, sorted.lastIndex)]
-        if (high - low < 28) return values.clone()
+        if (sorted.isEmpty()) return values.clone()
+
+        // Prefer robust percentiles to avoid letting a few compression/noise pixels dominate.
+        val percentileLow = sorted[(sorted.size * 0.01f).toInt().coerceIn(0, sorted.lastIndex)]
+        val percentileHigh = sorted[(sorted.size * 0.99f).toInt().coerceIn(0, sorted.lastIndex)]
+
+        // Small drawings can occupy less than 1% of a photograph. In that case the percentiles
+        // may both land on the background, so fall back to the true range rather than dropping
+        // the faint foreground completely.
+        val usePercentiles = percentileHigh - percentileLow >= 8
+        val low = if (usePercentiles) percentileLow else sorted.first()
+        val high = if (usePercentiles) percentileHigh else sorted.last()
+        if (high - low < 4) return values.clone()
+
         val range = (high - low).toFloat()
         return IntArray(values.size) { index ->
             (((values[index] - low) * 255f) / range).toInt().coerceIn(0, 255)
         }
+    }
+
+    /**
+     * Combines standard grayscale levels with image-relative levels. The latter are essential
+     * for faint pencil scans and photos whose visible details occupy only a narrow luminance band.
+     */
+    private fun thresholdsFor(values: IntArray): IntArray {
+        if (values.isEmpty()) return contourThresholds
+        var minValue = 255
+        var maxValue = 0
+        for (value in values) {
+            if (value < minValue) minValue = value
+            if (value > maxValue) maxValue = value
+        }
+        val range = maxValue - minValue
+        if (range < 8) return contourThresholds
+
+        val adaptive = floatArrayOf(0.2f, 0.4f, 0.6f, 0.8f).map { fraction ->
+            (minValue + range * fraction).roundToInt().coerceIn(1, 254)
+        }
+        return (contourThresholds.toList() + adaptive)
+            .distinct()
+            .toIntArray()
     }
 
     /**
