@@ -44,6 +44,34 @@ class ImageToPenDrawingTest {
     }
 
     @Test
+    fun tracesFaintPencilArtworkWithANarrowLuminanceRange() {
+        val bitmap = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.rgb(246, 246, 246))
+            val pencil = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(231, 231, 231)
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+            }
+            canvas.drawCircle(90f, 60f, 34f, pencil)
+            canvas.drawLine(38f, 98f, 142f, 98f, pencil)
+
+            val strokes = ImageToPenDrawing.traceBitmap(bitmap)
+
+            assertFalse(
+                "Low-contrast pencil artwork should still produce pen paths.",
+                strokes.isEmpty(),
+            )
+            assertTrue(strokes.flatMap { it.points }.all {
+                it.x in 0f..100f && it.y in 0f..100f
+            })
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun returnsNoPenPathsForAnEmptyWhiteImage() {
         val bitmap = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888)
         try {
