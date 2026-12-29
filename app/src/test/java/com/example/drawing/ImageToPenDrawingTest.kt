@@ -47,15 +47,18 @@ class ImageToPenDrawingTest {
     fun tracesFaintPencilArtworkWithANarrowLuminanceRange() {
         val bitmap = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888)
         try {
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(Color.rgb(246, 246, 246))
-            val pencil = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(231, 231, 231)
-                style = Paint.Style.FILL
+            bitmap.eraseColor(Color.rgb(246, 246, 246))
+            // Paint a broad, faint foreground silhouette directly into the bitmap so the
+            // test exercises luminance normalization, not Canvas anti-alias implementation.
+            for (y in 0 until bitmap.height) {
+                for (x in 0 until bitmap.width) {
+                    val dx = x - 90
+                    val dy = y - 60
+                    if (dx * dx + dy * dy <= 42 * 42) {
+                        bitmap.setPixel(x, y, Color.rgb(231, 231, 231))
+                    }
+                }
             }
-            // A broad, faint foreground silhouette ensures that the test exercises
-            // luminance normalization rather than sub-pixel stroke behavior.
-            canvas.drawCircle(90f, 60f, 42f, pencil)
 
             val strokes = ImageToPenDrawing.traceBitmap(bitmap)
 
