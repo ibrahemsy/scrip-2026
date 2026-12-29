@@ -15,19 +15,19 @@ SPEC.loader.exec_module(module)
 
 
 class SpecialtyDrawingPackTests(unittest.TestCase):
-    def test_all_425_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
+    def test_all_525_specialties_have_ten_stage_bands_and_one_hundred_drawings(self):
         specialties, stages = module.load_inputs(module.DEFAULT_TAXONOMY, module.DEFAULT_STAGES)
-        self.assertEqual(425, len(specialties))
+        self.assertEqual(525, len(specialties))
         self.assertEqual(10, len(stages))
         self.assertEqual(10, len(module.DRAWING_TYPES))
         self.assertEqual(100, module.DRAWINGS_PER_SPECIALTY)
-        self.assertEqual(425, len({item["id"] for item in specialties}))
+        self.assertEqual(525, len({item["id"] for item in specialties}))
 
     def test_catalog_expands_forty_families_into_165_subspecialties(self):
         from tools.build_specialty_taxonomy import build_taxonomy
         taxonomy = build_taxonomy(ROOT)
-        self.assertEqual(425, taxonomy["domainCount"])
-        self.assertEqual(425, len(taxonomy["domains"]))
+        self.assertEqual(525, taxonomy["domainCount"])
+        self.assertEqual(525, len(taxonomy["domains"]))
         derived = [item for item in taxonomy["domains"] if "D201" <= item["id"] <= "D365"]
         self.assertEqual(165, len(derived))
         for item in derived:
@@ -37,14 +37,23 @@ class SpecialtyDrawingPackTests(unittest.TestCase):
             self.assertTrue(all(item["titleAr"] in example for example in item["visualizationExamplesAr"]))
             self.assertEqual(10, len(set(module.topic_seeds(item))))
 
-    def test_sixty_supplemental_specialties_are_unique_and_topic_complete(self):
+    def test_160_supplemental_specialties_are_unique_and_topic_complete(self):
         from tools.build_specialty_taxonomy import build_taxonomy
         taxonomy = build_taxonomy(ROOT)
         supplemental = [item for item in taxonomy["domains"] if item["id"] >= "D366"]
-        self.assertEqual(60, len(supplemental))
+        self.assertEqual(160, len(supplemental))
         self.assertEqual("D366", supplemental[0]["id"])
-        self.assertEqual("D425", supplemental[-1]["id"])
+        self.assertEqual("D525", supplemental[-1]["id"])
         self.assertEqual(20, len({item["groupId"] for item in supplemental}))
+        first_sixty = supplemental[:60]
+        added_hundred = supplemental[60:]
+        self.assertEqual("D425", first_sixty[-1]["id"])
+        self.assertEqual("D426", added_hundred[0]["id"])
+        self.assertEqual(100, len(added_hundred))
+        self.assertEqual(
+            {f"G{i:02d}": 5 for i in range(1, 21)},
+            {group_id: sum(item["groupId"] == group_id for item in added_hundred) for group_id in {item["groupId"] for item in added_hundred}},
+        )
         for item in supplemental:
             self.assertEqual(3, len(item["subdomains"]))
             self.assertEqual(6, len(item["visualizationExamplesAr"]))
