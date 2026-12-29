@@ -24,7 +24,7 @@ class EducationDomainRepository(context: Context) {
     private var expandedDomainCache: List<EducationSpecialtyDomain>? = null
 
     /**
-     * Loads 200 primary anchors, 165 unique family sub-specialties, and 60 supplemental fields.
+     * Loads 200 primary anchors, 165 unique family sub-specialties, and 160 supplemental fields.
      * IDs are stable and appended in the order of their source catalogues.
      */
     suspend fun loadExpandedDomains(): List<EducationSpecialtyDomain> = withContext(Dispatchers.IO) {
@@ -116,7 +116,12 @@ class EducationDomainRepository(context: Context) {
                     }
                 }
 
-                val supplementalArray = JSONObject(readAsset("specialty-expansion-60.json")).getJSONArray("domains")
+                val supplementalArray = JSONArray().apply {
+                    listOf("specialty-expansion-60.json", "specialty-expansion-100.json").forEach { assetName ->
+                        val source = JSONObject(readAsset(assetName)).getJSONArray("domains")
+                        for (index in 0 until source.length()) put(source.getJSONObject(index))
+                    }
+                }
                 val profileByGroup = (0 until baseItems.length()).map { baseItems.getJSONObject(it) }
                     .distinctBy { it.requiredText("groupId") }
                     .associateBy { it.requiredText("groupId") }
@@ -339,7 +344,7 @@ class EducationDomainRepository(context: Context) {
         List(length()) { index -> getJSONObject(index) }
 
     private companion object {
-        const val EXPANDED_DOMAIN_COUNT = 425
+        const val EXPANDED_DOMAIN_COUNT = 525
         val FAMILY_PROFILE_IDS = mapOf(
             "01-medicine" to "G01",
             "02-dentistry" to "G02",
