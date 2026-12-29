@@ -830,9 +830,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             mutateActiveScene(pushUndo = true) { it.copy(elements = it.elements + el) }
             _selectedElementId.value = el.id
             _toastMessage.value = if (penStrokes.isNotEmpty()) {
-                "حلّل التطبيق الصورة واستخرج ${penStrokes.size} مسار قلم؛ ستظهر مرسومة تدريجياً مع حركة اليد."
+                "نجح تحليل الصورة واستخراج ${penStrokes.size} مسار قلم. اضغط زر التشغيل ▶ لمشاهدة اليد وهي ترسمها تدريجياً."
             } else {
-                "تم إدراج الصورة؛ تعذر استخراج حدود واضحة منها، لذلك ستظهر كصورة عادية."
+                "أُدرجت الصورة كصورة عادية؛ لم نعثر على حدود واضحة قابلة للتتبع. جرّب صورة أوضح وبفارق أكبر بين العنصر والخلفية."
             }
         }
     }
