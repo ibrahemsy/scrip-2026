@@ -6,8 +6,8 @@
   "downloadUrl": "https://github.com/ibrahemsy/scrip-2026/releases/download/specialty-drawing-library-525-dcb432f97797/specialty-drawing-library.zip",
   "sha256": "bca12b47363d3d25932b36d239f6592c5891fe31e68707738660d5339ca44dc2",
   "sizeBytes": 63745958,
-  "baseSpecialties": 425,
-  "generatedPacks": 425,
+  "baseSpecialties": 525,
+  "generatedPacks": 525,
   "drawingsPerSpecialty": 100,
   "stageBandCount": 10,
   "generatedDrawings": 52500
