@@ -1,9 +1,7 @@
 package com.example.drawing
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,12 +57,15 @@ class ImageToPenDrawingTest {
         val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
         try {
             bitmap.eraseColor(Color.TRANSPARENT)
-            val canvas = Canvas(bitmap)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                style = Paint.Style.FILL
+            // Set opaque artwork pixels directly over a transparent PNG-style background.
+            // This avoids relying on hardware/Canvas blending differences in Robolectric.
+            for (y in 0 until 100) {
+                for (x in 0 until 100) {
+                    val dx = x - 50
+                    val dy = y - 50
+                    if (dx * dx + dy * dy <= 30 * 30) bitmap.setPixel(x, y, Color.BLACK)
+                }
             }
-            canvas.drawCircle(50f, 50f, 30f, paint)
             val strokes = ImageToPenDrawing.traceBitmap(bitmap)
             assertFalse("Transparent images with visible content should be traced.", strokes.isEmpty())
         } finally {
