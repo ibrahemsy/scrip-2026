@@ -1,6 +1,8 @@
 package com.example.drawing
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Color
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
