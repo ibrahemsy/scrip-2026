@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0.0",
   "libraryType": "scrip-specialty-drawing-library-release",
-  "libraryVersion": "specialty-drawing-library-525-dcb432f97797",
+  "libraryVersion": "specialty-drawing-library-525-624e261c0c83",
   "archiveFileName": "specialty-drawing-library.zip",
-  "downloadUrl": "https://github.com/ibrahemsy/scrip-2026/releases/download/specialty-drawing-library-525-dcb432f97797/specialty-drawing-library.zip",
-  "sha256": "bca12b47363d3d25932b36d239f6592c5891fe31e68707738660d5339ca44dc2",
+  "downloadUrl": "https://github.com/ibrahemsy/scrip-2026/releases/download/specialty-drawing-library-525-624e261c0c83/specialty-drawing-library.zip",
+  "sha256": "fa18ef81ae1c07ce1994be098c50fe2dd65d8bdd6b5c6ce0cbf1e2aafccdfaff",
   "sizeBytes": 63745958,
   "baseSpecialties": 525,
   "generatedPacks": 525,
