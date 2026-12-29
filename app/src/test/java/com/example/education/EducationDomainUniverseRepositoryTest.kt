@@ -64,8 +64,8 @@ class EducationDomainUniverseRepositoryTest {
 
     @Test
     fun exposesCurrentExpandedCatalogContract() {
-        assertEquals(425, EducationDomainUniverseRepository.EXPECTED_BASE_SPECIALTY_COUNT)
-        assertEquals(212_500, EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT)
+        assertEquals(525, EducationDomainUniverseRepository.EXPECTED_BASE_SPECIALTY_COUNT)
+        assertEquals(262_500, EducationDomainUniverseRepository.EXPECTED_RECORD_COUNT)
     }
 
     @Test
