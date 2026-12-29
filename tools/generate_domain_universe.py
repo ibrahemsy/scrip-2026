@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build a deterministic 212,500-entry educational domain universe in ZIP shards.
+"""Build a deterministic 262,500-entry educational domain universe in ZIP shards.
 
-The universe is a structured expansion of 425 specialty and sub-specialty anchors across
+The universe is a structured expansion of 525 specialty and sub-specialty anchors across
 learner audiences, application contexts and proficiency bands. It creates ten
 domain-specific SVG learning diagrams per entry. These are teaching
 templates, not expert-certified scientific illustrations.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TAXONOMY = ROOT / "assets/education-domains/domain-taxonomy-200.json"
-TAXONOMY_SOURCE = "assets/education-domains/domain-taxonomy-200.json + catalog.json + families/*.json"
+TAXONOMY_SOURCE = "assets/education-domains/domain-taxonomy-200.json + catalog.json + families/*.json + specialty-expansion-60.json + specialty-expansion-100.json"
 
 AUDIENCES = [
     ("school", "طلاب المدارس", "school learners"),
