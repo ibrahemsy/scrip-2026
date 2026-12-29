@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D425). */
+/** Reads one independent 100-drawing ZIP pack for each canonical specialty (D001...D525). */
 class EducationSpecialtyDrawingRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -244,7 +244,7 @@ class EducationSpecialtyDrawingRepository(context: Context) {
             val downloadUrl = manifest.optString("downloadUrl")
             val sha = manifest.optString("sha256")
             val size = manifest.optLong("sizeBytes", -1)
-            require(version.matches(Regex("^specialty-drawing-library-425-[a-f0-9]{12}$"))) {
+            require(version.matches(Regex("^specialty-drawing-library-525-[a-f0-9]{12}$"))) {
                 "رقم إصدار مكتبة الرسومات غير صالح."
             }
             require(downloadUrl.startsWith(RELEASE_DOWNLOAD_PREFIX + version + "/")) {
@@ -257,13 +257,13 @@ class EducationSpecialtyDrawingRepository(context: Context) {
                 "بيانات سلامة أو حجم مكتبة الرسومات غير صالحة."
             }
             require(
-                manifest.optInt("baseSpecialties", -1) == 425 &&
-                    manifest.optInt("generatedPacks", -1) == 425 &&
+                manifest.optInt("baseSpecialties", -1) == 525 &&
+                    manifest.optInt("generatedPacks", -1) == 525 &&
                     manifest.optInt("drawingsPerSpecialty", -1) == DRAWING_COUNT &&
                     manifest.optInt("stageBandCount", -1) == STAGE_BAND_COUNT &&
-                    manifest.optInt("generatedDrawings", -1) == 42_500
+                    manifest.optInt("generatedDrawings", -1) == 52_500
             ) {
-                "إصدار المكتبة لا يطابق فهرس التطبيق: المتوقع 425 تخصصاً و42,500 رسمة."
+                "إصدار المكتبة لا يطابق فهرس التطبيق: المتوقع 525 تخصصاً و52,500 رسمة."
             }
         }
 
