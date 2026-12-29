@@ -69,6 +69,7 @@ class StudioRenderer(private val context: Context) {
     private val matrix = Matrix()
 
     private val cachedSketchPaths = mutableMapOf<String, List<SketchStroke>>()
+    private val cachedImageTracePaths = mutableMapOf<String, List<SketchStroke>>()
     private val bitmapCache = mutableMapOf<String, Bitmap?>()
 
     private fun typefaceFor(style: BoardFontStyle, bold: Boolean): Typeface {
@@ -356,13 +357,36 @@ class StudioRenderer(private val context: Context) {
                     val half = boxSize / 2f
                     elementBounds = RectF(-half, -half, half, half)
                     val bmp = loadBitmapSafely(el.imageUri)
-                    if (bmp != null) {
-                        val bAspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1)
-                        val dst = if (bAspect >= 1f) {
-                            RectF(-half, -half / bAspect, half, half / bAspect)
-                        } else {
-                            RectF(-half * bAspect, -half, half * bAspect, half)
+                    val bAspect = bmp?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
+                    val dst = if (bAspect >= 1f) {
+                        RectF(-half, -half / bAspect, half, half / bAspect)
+                    } else {
+                        RectF(-half * bAspect, -half, half * bAspect, half)
+                    }
+
+                    if (el.animation == ElementAnimation.DRAW_HAND && el.customStrokes.isNotEmpty()) {
+                        // The imported bitmap is converted to editable vector contours. Replay
+                        // those contours as pen movements instead of revealing the raster at once.
+                        val tip = drawSketchStrokes(
+                            canvas = canvas,
+                            bounds = dst,
+                            sketchId = "",
+                            customStrokes = el.customStrokes,
+                            progress = elemProg,
+                            primaryColor = resolvedColor,
+                            accentColor = resolvedColor,
+                            baseStrokeWidth = 5.4f * scale,
+                            isChalk = handStyle == HandStyle.CHALK,
+                            cacheKey = el.id,
+                        )
+                        if (tip != null && isCurrentlyAnimating) {
+                            activeHandTip = transformLocalPoint(
+                                tip[0], tip[1], cx + animDx, cy + animDy,
+                                el.scale * animScale, el.rotationDeg,
+                            )
+                            activeHandInk = resolvedColor
                         }
+                    } else if (bmp != null) {
                         canvas.drawBitmap(bmp, null, dst, bitmapPaint)
                         framePaint.color = Color.argb(65, Color.red(palette.primaryInk), Color.green(palette.primaryInk), Color.blue(palette.primaryInk))
                         framePaint.strokeWidth = 2.5f * scale
@@ -552,13 +576,14 @@ class StudioRenderer(private val context: Context) {
         accentColor: Int,
         baseStrokeWidth: Float,
         isChalk: Boolean,
+        cacheKey: String? = null,
     ): FloatArray? {
         val base = if (sketchId.isNotBlank()) {
             cachedSketchPaths.getOrPut(sketchId) { SketchLibrary.buildStrokes(sketchId) }
         } else {
             emptyList()
         }
-        val extra = customStrokes.mapNotNull { cs ->
+        fun buildExtraStrokes(): List<SketchStroke> = customStrokes.mapNotNull { cs ->
             if (cs.points.size < 2) return@mapNotNull null
             val p = Path().apply {
                 moveTo(cs.points.first().x, cs.points.first().y)
@@ -571,6 +596,9 @@ class StudioRenderer(private val context: Context) {
             }
             SketchStroke(p, useAccent = !cs.isUserDrawn, strokeWidthScale = if (cs.isUserDrawn) 1.0f else 0.75f)
         }
+        val extra = cacheKey?.let { key ->
+            cachedImageTracePaths.getOrPut(key) { buildExtraStrokes() }
+        } ?: buildExtraStrokes()
         val all = base + extra
         if (all.isEmpty()) return null
 
