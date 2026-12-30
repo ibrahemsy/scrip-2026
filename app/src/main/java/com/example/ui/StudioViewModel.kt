@@ -2,6 +2,8 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.media.MediaMetadataRetriever
@@ -21,6 +23,7 @@ import com.example.data.MediaAsset
 import com.example.data.MediaAssetType
 import com.example.data.MediaLibraryRepository
 import com.example.export.StudioVideoExporter
+import com.example.export.AiVideoPromptPackBuilder
 import com.example.export.AudioNoiseReducer
 import com.example.export.EXPORT_AUDIO_SAMPLE_RATE
 import com.example.export.StudioAudioMixer
@@ -2415,6 +2418,28 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setFullscreen(enabled: Boolean) { _isFullscreen.value = enabled }
+
+    fun copyAiVideoPromptPack() {
+        val project = _activeProject.value
+        if (project == null || project.scenes.isEmpty()) {
+            _toastMessage.value = "افتح مشروعاً يحتوي على مشاهد أولاً."
+            return
+        }
+        try {
+            val promptPack = AiVideoPromptPackBuilder.build(project)
+            val clipboard = getApplication<Application>()
+                .getSystemService(ClipboardManager::class.java)
+                ?: throw IllegalStateException("خدمة الحافظة غير متاحة.")
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText("Academiyat Studio — AI Video Prompts", promptPack)
+            )
+            _toastMessage.value =
+                "تم نسخ حزمة مطالب الفيديو لـ${project.scenes.size} مشاهد. ألصقها في مزوّد توليد الفيديو ثم استورد المقاطع الناتجة."
+        } catch (failure: Exception) {
+            Log.e(TAG, "AI video prompt pack creation failed", failure)
+            _toastMessage.value = "تعذر إنشاء حزمة مطالب الفيديو: ${failure.localizedMessage ?: "تحقق من المشروع"}"
+        }
+    }
 
     // --- JSON Export / Import (SAF) ---
 
