@@ -175,6 +175,8 @@ object StudioJsonCodec {
                     put("sourceDurationSec", clip.sourceDurationSec.toDouble())
                     put("audioVolume", clip.audioVolume.toDouble())
                     put("isAudioMuted", clip.isAudioMuted)
+                    put("trackIndex", clip.trackIndex)
+                    put("opacity", clip.opacity.toDouble())
                 }
             )
         }
@@ -202,6 +204,8 @@ object StudioJsonCodec {
                 sourceDurationSec = sourceDuration,
                 audioVolume = obj.optDouble("audioVolume", 1.0).toFloat().coerceIn(0f, 1f),
                 isAudioMuted = obj.optBoolean("isAudioMuted", false),
+                trackIndex = obj.optInt("trackIndex", 0).coerceIn(0, MAX_VIDEO_TRACKS - 1),
+                opacity = obj.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
             )
         }
 
