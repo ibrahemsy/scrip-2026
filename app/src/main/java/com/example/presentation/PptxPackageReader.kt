@@ -161,7 +161,7 @@ object PptxPackageReader {
     }
 
     private data class ObjectBuilder(
-        val kind: SlideObjectKind,
+        var kind: SlideObjectKind,
         var x: Long = 0L,
         var y: Long = 0L,
         var cx: Long = 2_000_000L,
@@ -177,6 +177,10 @@ object PptxPackageReader {
         var align: String = "left",
         var geometry: String = "rect",
         var imageRelId: String = "",
+        var chartRelId: String = "",
+        var chartType: String = "column",
+        var chartLabels: List<String> = emptyList(),
+        var chartValues: List<Float> = emptyList(),
         var cropLeft: Int = 0,
         var cropTop: Int = 0,
         var cropRight: Int = 0,
@@ -216,6 +220,14 @@ object PptxPackageReader {
                         "sp" -> current = ObjectBuilder(SlideObjectKind.TEXT, zOrder = zOrder++)
                         "pic" -> current = ObjectBuilder(SlideObjectKind.IMAGE, zOrder = zOrder++)
                         "graphicFrame" -> current = ObjectBuilder(SlideObjectKind.TABLE, zOrder = zOrder++)
+                        "chart" -> current?.let { builder ->
+                            builder.kind = SlideObjectKind.CHART
+                            builder.chartRelId = (0 until parser.attributeCount).firstNotNullOfOrNull { index ->
+                                if (parser.getAttributeName(index) == "id") parser.getAttributeValue(index) else null
+                            }.orEmpty()
+                        }
+                        "barChart" -> current?.chartType = "column"
+                        "lineChart" -> current?.chartType = "line"
                         "tr" -> if (current?.kind == SlideObjectKind.TABLE) currentTableRow = mutableListOf()
                         "tc" -> if (current?.kind == SlideObjectKind.TABLE) currentTableCell = StringBuilder()
                         "off" -> current?.let {
@@ -293,6 +305,7 @@ object PptxPackageReader {
                             val kind = when {
                                 builder.kind == SlideObjectKind.IMAGE -> SlideObjectKind.IMAGE
                                 builder.kind == SlideObjectKind.TABLE -> SlideObjectKind.TABLE
+                                builder.kind == SlideObjectKind.CHART -> SlideObjectKind.CHART
                                 builder.text.isNotBlank() -> SlideObjectKind.TEXT
                                 builder.geometry == "ellipse" -> SlideObjectKind.ELLIPSE
                                 builder.geometry == "line" -> SlideObjectKind.LINE
@@ -318,6 +331,11 @@ object PptxPackageReader {
                                     file.absolutePath
                                 } else ""
                             } else ""
+                            val chartData = if (kind == SlideObjectKind.CHART && builder.chartRelId.isNotBlank()) {
+                                val target = relationships[builder.chartRelId]
+                                val chartPart = target?.let { resolvePart(slidePart, it) }
+                                chartPart?.let(allParts::get)?.let(::parseChartData)
+                            } else null
                             objects += SlideObject(
                                 kind = kind,
                                 x = nx, y = ny, width = nw, height = nh,
@@ -336,6 +354,9 @@ object PptxPackageReader {
                                 cropRight = builder.cropRight,
                                 cropBottom = builder.cropBottom,
                                 tableCells = builder.tableCells.toList(),
+                                chartType = chartData?.first ?: builder.chartType,
+                                chartLabels = chartData?.second.orEmpty(),
+                                chartValues = chartData?.third.orEmpty(),
                                 zOrder = builder.zOrder,
                             )
                         }
@@ -355,6 +376,36 @@ object PptxPackageReader {
             transition = transition,
             objects = objects,
         )
+    }
+
+    private fun parseChartData(xmlBytes: ByteArray): Triple<String, List<String>, List<Float>> {
+        val parser = parser(xmlBytes)
+        var collecting: String? = null
+        var chartType = "column"
+        val labels = mutableListOf<String>()
+        val values = mutableListOf<Float>()
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "barChart" -> chartType = "column"
+                    "lineChart" -> chartType = "line"
+                    "strLit", "strCache" -> collecting = "labels"
+                    "numLit", "numCache" -> collecting = "values"
+                    "v" -> {
+                        val value = parser.nextText()
+                        when (collecting) {
+                            "labels" -> labels += value
+                            "values" -> values += value.toFloatOrNull()?.coerceIn(-1_000_000f, 1_000_000f) ?: 0f
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> if (parser.name in setOf("strLit", "strCache", "numLit", "numCache")) {
+                    collecting = null
+                }
+            }
+            parser.next()
+        }
+        return Triple(chartType, labels.take(40), values.take(40))
     }
 
     private fun parseColor(value: String): Long? =
