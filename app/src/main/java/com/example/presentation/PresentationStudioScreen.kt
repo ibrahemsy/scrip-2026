@@ -592,6 +592,24 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         ) {
             Text("إدراج جدول قابل للتحرير")
         }
+        FilledTonalButton(
+            onClick = {
+                val chart = SlideObject(
+                    kind = SlideObjectKind.CHART,
+                    x = 800, y = 1500, width = 8400, height = 6500,
+                    text = "نتائج ومقارنة",
+                    chartType = "column",
+                    chartLabels = listOf("يناير", "فبراير", "مارس", "أبريل"),
+                    chartValues = listOf(12f, 18f, 15f, 24f),
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + chart))
+                selectedObjectId = chart.id
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("إدراج رسم بياني قابل للتحرير")
+        }
 
         if (selectedObject != null) {
             Divider()
@@ -611,6 +629,40 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (selectedObject.kind == SlideObjectKind.CHART) {
+                Text("بيانات الرسم البياني", style = MaterialTheme.typography.labelLarge)
+                Text("اكتب فئة ثم قيمة رقمية، وافصل بينهما بعلامة Tab. كل سطر يمثل نقطة بيانات.")
+                val chartText = selectedObject.chartLabels.zip(selectedObject.chartValues)
+                    .joinToString("\n") { (label, value) -> "$label\t$value" }
+                OutlinedTextField(
+                    value = chartText,
+                    onValueChange = { raw ->
+                        val pairs = raw.lineSequence().take(40).map { line ->
+                            val cells = line.split('\t', limit = 2)
+                            (cells.firstOrNull().orEmpty()) to (cells.getOrNull(1)?.toFloatOrNull() ?: 0f)
+                        }.filter { it.first.isNotBlank() }.toList()
+                        updateObject(selectedObject.copy(
+                            chartLabels = pairs.map { it.first },
+                            chartValues = pairs.map { it.second },
+                        ))
+                    },
+                    label = { Text("الفئات والقيم") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = selectedObject.chartType == "column",
+                        onClick = { updateObject(selectedObject.copy(chartType = "column")) },
+                        label = { Text("أعمدة") },
+                    )
+                    FilterChip(
+                        selected = selectedObject.chartType == "line",
+                        onClick = { updateObject(selectedObject.copy(chartType = "line")) },
+                        label = { Text("خطي") },
+                    )
+                }
             }
             if (selectedObject.kind == SlideObjectKind.IMAGE) {
                 Text("قص الصورة", style = MaterialTheme.typography.labelLarge)
@@ -818,6 +870,38 @@ private fun SlidePreview(
                         border = BorderStroke(1.dp, Color(item.lineColor.toInt())),
                         modifier = Modifier.fillMaxSize(),
                     ) { if (item.text.isNotBlank()) Text(item.text, modifier = Modifier.padding(4.dp)) }
+                    SlideObjectKind.CHART -> {
+                        val labels = item.chartLabels
+                        val values = item.chartValues
+                        val maxValue = (values.maxOfOrNull { kotlin.math.abs(it) } ?: 1f).coerceAtLeast(1f)
+                        Column(
+                            Modifier.fillMaxSize().background(Color.White).padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(item.text.ifBlank { "رسم بياني" }, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1F2937))
+                            Row(
+                                Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                labels.zip(values).forEach { (label, value) ->
+                                    Column(
+                                        Modifier.weight(1f).fillMaxHeight(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Bottom,
+                                    ) {
+                                        Text(value.toString(), fontSize = 7.sp, color = Color(0xFF334155), maxLines = 1)
+                                        Box(
+                                            Modifier.fillMaxWidth(0.55f)
+                                                .height((maxHeight * (kotlin.math.abs(value) / maxValue) * 0.72f).coerceAtLeast(3.dp))
+                                                .background(Color(0xFF2563EB), RoundedCornerShape(2.dp)),
+                                        )
+                                        Text(label, fontSize = 7.sp, color = Color(0xFF475569), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SlideObjectKind.TABLE -> {
                         val rows = item.tableCells.ifEmpty { listOf(listOf("العنوان", "القيمة"), listOf("", "")) }
                         val columns = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
