@@ -438,6 +438,28 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Description, null)
+                Text("قوالب الشرائح")
+            }
+            FilterChip(
+                selected = deck.widthEmu.toFloat() / deck.heightEmu.toFloat() > 1.6f,
+                onClick = { updateDeck(deck.copy(widthEmu = 12_192_000L, heightEmu = 6_858_000L)) },
+                label = { Text("16:9") },
+            )
+            FilterChip(
+                selected = kotlin.math.abs(deck.widthEmu.toFloat() / deck.heightEmu.toFloat() - 4f / 3f) < 0.05f,
+                onClick = { updateDeck(deck.copy(widthEmu = 9_144_000L, heightEmu = 6_858_000L)) },
+                label = { Text("4:3") },
+            )
+            FilterChip(
+                selected = kotlin.math.abs(deck.widthEmu.toFloat() / deck.heightEmu.toFloat() - 1f) < 0.05f,
+                onClick = { updateDeck(deck.copy(widthEmu = 9_144_000L, heightEmu = 9_144_000L)) },
+                label = { Text("1:1") },
+            )
+        }
+
         Text("الشرائح", style = MaterialTheme.typography.titleSmall)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(deck.slides, key = { _, item -> item.id }) { index, item ->
@@ -460,6 +482,43 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                         Text("${index + 1}", modifier = Modifier.align(Alignment.BottomEnd), fontSize = 9.sp, color = Color(0xFF64748B))
                     }
                 }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = {
+                    val target = currentSlideIndex - 1
+                    if (target >= 0) {
+                        val next = deck.slides.toMutableList()
+                        val selected = next.removeAt(currentSlideIndex)
+                        next.add(target, selected)
+                        updateDeck(deck.copy(slides = next))
+                    }
+                },
+                enabled = currentSlideIndex > 0,
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
+                Text("تحريك إلى اليسار")
+            }
+            TextButton(
+                onClick = {
+                    val target = currentSlideIndex + 1
+                    if (target < deck.slides.size) {
+                        val next = deck.slides.toMutableList()
+                        val selected = next.removeAt(currentSlideIndex)
+                        next.add(target, selected)
+                        updateDeck(deck.copy(slides = next))
+                    }
+                },
+                enabled = currentSlideIndex < deck.slides.lastIndex,
+            ) {
+                Text("تحريك إلى اليمين")
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
             }
         }
 
