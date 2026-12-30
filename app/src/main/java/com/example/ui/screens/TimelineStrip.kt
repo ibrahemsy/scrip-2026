@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -118,6 +119,10 @@ fun TimelineStrip(
     val selectedAudioClip = scene.audioClips.firstOrNull { it.id == selectedAudioClipId }
     var selectedVideoClipId by remember(scene.id) { mutableStateOf<String?>(null) }
     val selectedVideoClip = scene.videoClips.firstOrNull { it.id == selectedVideoClipId }
+
+    var selectedVideoAudioVolume by remember(selectedVideoClip?.id, selectedVideoClip?.audioVolume) {
+        mutableFloatStateOf(selectedVideoClip?.audioVolume ?: 1f)
+    }
 
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
@@ -294,7 +299,10 @@ fun TimelineStrip(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Text("فيديو: ${selectedVideoClip.label}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${String.format("%.1f", selectedVideoClip.startTimeSec)}→${String.format("%.1f", selectedVideoClip.startTimeSec + selectedVideoClip.durationSec)}ث • قص المصدر من ${String.format("%.1f", selectedVideoClip.sourceStartSec)}ث",
@@ -302,6 +310,37 @@ fun TimelineStrip(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text("اسحب جسم المقطع لنقله، أو المقبضين لتعديل القص.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    "صوت المصدر ${(selectedVideoAudioVolume * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(
+                                    onClick = {
+                                        onUpdateVideoClip(selectedVideoClip.copy(isAudioMuted = !selectedVideoClip.isAudioMuted))
+                                    },
+                                    modifier = Modifier.size(36.dp).testTag("timeline_video_audio_mute"),
+                                ) {
+                                    Icon(
+                                        if (selectedVideoClip.isAudioMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                        contentDescription = if (selectedVideoClip.isAudioMuted) "تشغيل صوت الفيديو" else "كتم صوت الفيديو",
+                                    )
+                                }
+                            }
+                            Slider(
+                                value = selectedVideoAudioVolume,
+                                onValueChange = { selectedVideoAudioVolume = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(audioVolume = selectedVideoAudioVolume))
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.fillMaxWidth().testTag("timeline_video_audio_volume"),
+                            )
                         }
                         IconButton(
                             onClick = {
