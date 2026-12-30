@@ -771,6 +771,55 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setSceneBackgroundImageFromUri(uri: Uri) {
+        val targetSceneId = activeSceneOrNull()?.id ?: return
+        viewModelScope.launch {
+            try {
+                val localPath = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val mime = app.contentResolver.getType(uri).orEmpty()
+                    val extension = when (mime.lowercase()) {
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        else -> "jpg"
+                    }
+                    val imageDirectory = File(app.filesDir, "images").apply { mkdirs() }
+                    val destination = File(
+                        imageDirectory,
+                        "scene_background_${UUID.randomUUID()}.$extension",
+                    )
+                    val input = app.contentResolver.openInputStream(uri)
+                        ?: throw IllegalArgumentException("تعذر فتح صورة الخلفية.")
+                    input.use { source ->
+                        FileOutputStream(destination).use { output -> source.copyTo(output) }
+                    }
+                    Uri.fromFile(destination).toString()
+                }
+                mutateProject(pushUndo = true) { project ->
+                    project.copy(
+                        scenes = project.scenes.map { scene ->
+                            if (scene.id == targetSceneId) scene.copy(backgroundImageUri = localPath) else scene
+                        },
+                    )
+                }
+                _toastMessage.value = "تم استبدال خلفية المشهد بالصورة الجديدة"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Failed setting scene background image", failure)
+                _toastMessage.value = "تعذر تعيين الخلفية: ${failure.localizedMessage ?: "تحقق من الصورة"}"
+            }
+        }
+    }
+
+    fun clearSceneBackgroundImage() {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(backgroundImageUri = "")
+        }
+        _toastMessage.value = "تمت إزالة صورة الخلفية"
+    }
+
     fun addImageElementFromUri(uri: Uri) {
         val scene = activeSceneOrNull() ?: return
         viewModelScope.launch {
