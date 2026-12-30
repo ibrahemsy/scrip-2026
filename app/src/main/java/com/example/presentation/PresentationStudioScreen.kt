@@ -111,11 +111,22 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
     var isLoaded by remember { mutableStateOf(false) }
     var isPresenting by remember { mutableStateOf(false) }
     var showDecks by remember { mutableStateOf(false) }
+    var showTemplates by remember { mutableStateOf(false) }
     var importAsBackground by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("مساحة العروض التقديمية جاهزة") }
     val currentSlideIndex = deck.slides.indexOfFirst { it.id == selectedSlideId }.coerceAtLeast(0)
     val slide = deck.slides.getOrElse(currentSlideIndex) { deck.slides.first() }
     val selectedObject = slide.objects.firstOrNull { it.id == selectedObjectId }
+
+    fun insertTemplate(template: SlideTemplate) {
+        val created = SlideTemplateFactory.create(template, deck.slides.size + 1)
+        val nextSlides = deck.slides.toMutableList().apply { add(currentSlideIndex + 1, created) }
+        updateDeck(deck.copy(slides = nextSlides))
+        selectedSlideId = created.id
+        selectedObjectId = null
+        showTemplates = false
+        status = "تم إنشاء شريحة من القالب المحدد"
+    }
 
     fun updateDeck(updated: PresentationDeck) {
         val localUpdate = updated.copy(updatedAtMillis = System.currentTimeMillis())
@@ -301,6 +312,43 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                 }
             },
             confirmButton = { TextButton(onClick = { showDecks = false }) { Text("إغلاق") } },
+        )
+    }
+
+    if (showTemplates) {
+        AlertDialog(
+            onDismissRequest = { showTemplates = false },
+            title = { Text("قوالب الشرائح الجاهزة") },
+            text = {
+                Column(
+                    Modifier.height(340.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SlideTemplate.entries.forEach { template ->
+                        TextButton(
+                            onClick = { insertTemplate(template) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(template.labelAr, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    when (template) {
+                                        SlideTemplate.BLANK -> "لوحة فارغة بالكامل"
+                                        SlideTemplate.TITLE -> "عنوان رئيسي وعنوان فرعي"
+                                        SlideTemplate.TITLE_CONTENT -> "عنوان ومساحة للمحتوى"
+                                        SlideTemplate.TWO_COLUMNS -> "مساحتان متوازيتان للمقارنة"
+                                        SlideTemplate.SECTION -> "فاصل لبدء قسم جديد"
+                                        SlideTemplate.IMAGE_CAPTION -> "صورة مع عنوان وشرح"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("إغلاق") } },
         )
     }
 
