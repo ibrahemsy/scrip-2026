@@ -41,7 +41,11 @@ object PptxPackageReader {
             val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
             val relsPart = part.substringBeforeLast('/') + "/_rels/" + part.substringAfterLast('/') + ".rels"
             val rels = parseRelationships(parts[relsPart] ?: byteArrayOf())
-            parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
+            val parsedSlide = parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
+            val notesTarget = rels.values.firstOrNull { it.contains("notesSlide") }
+            val notesPart = notesTarget?.let { resolvePart(part, it) }
+            val notes = notesPart?.let { parts[it] }?.let(::parseNotes).orEmpty()
+            parsedSlide.copy(notes = notes)
         }
 
         return PresentationDeck(
@@ -91,6 +95,21 @@ object PptxPackageReader {
             }
         }
         return entries
+    }
+
+    private fun parseNotes(xmlBytes: ByteArray): String {
+        if (xmlBytes.isEmpty()) return ""
+        val parser = parser(xmlBytes)
+        val text = StringBuilder()
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "t") {
+                text.append(parser.nextText())
+            } else if (parser.eventType == XmlPullParser.END_TAG && parser.name == "p") {
+                if (text.isNotEmpty() && text.last() != '\\n') text.append('\\n')
+            }
+            parser.next()
+        }
+        return text.toString().trim()
     }
 
     private fun parseRelationships(xmlBytes: ByteArray): Map<String, String> {
