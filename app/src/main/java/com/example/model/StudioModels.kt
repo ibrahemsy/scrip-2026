@@ -216,6 +216,8 @@ data class AudioClip(
  * The visible trim is expressed by start/duration; sourceStart/sourceDuration
  * retain the relationship to the original local media file.
  */
+const val MAX_VIDEO_TRACKS = 4
+
 data class VideoClip(
     val id: String = UUID.randomUUID().toString(),
     val label: String,
@@ -226,6 +228,10 @@ data class VideoClip(
     val sourceDurationSec: Float = durationSec,
     val audioVolume: Float = 1f,
     val isAudioMuted: Boolean = false,
+    /** Visual lane index. Track 0 is behind track 1, and so on. */
+    val trackIndex: Int = 0,
+    /** Opacity of this video layer when composited over lower tracks. */
+    val opacity: Float = 1f,
 )
 
 data class StudioScene(
