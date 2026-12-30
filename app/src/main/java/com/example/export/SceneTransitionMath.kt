@@ -13,6 +13,7 @@ data class SceneTransitionFrameState(
     val incomingAlpha: Float,
     val incomingTranslationFractionX: Float,
     val incomingScale: Float,
+    val incomingTranslationFractionY: Float = 0f,
 )
 
 object SceneTransitionMath {
@@ -67,6 +68,32 @@ object SceneTransitionMath {
                 incomingTranslationFractionX = 1f - progress,
                 incomingScale = 1f,
             )
+            TransitionType.SLIDE_LTR -> SceneTransitionFrameState(
+                isActive = active,
+                progress = progress,
+                previousAlpha = 1f,
+                incomingAlpha = 1f,
+                incomingTranslationFractionX = progress - 1f,
+                incomingScale = 1f,
+            )
+            TransitionType.SLIDE_UP -> SceneTransitionFrameState(
+                isActive = active,
+                progress = progress,
+                previousAlpha = 1f,
+                incomingAlpha = 1f,
+                incomingTranslationFractionX = 0f,
+                incomingScale = 1f,
+                incomingTranslationFractionY = 1f - progress,
+            )
+            TransitionType.SLIDE_DOWN -> SceneTransitionFrameState(
+                isActive = active,
+                progress = progress,
+                previousAlpha = 1f,
+                incomingAlpha = 1f,
+                incomingTranslationFractionX = 0f,
+                incomingScale = 1f,
+                incomingTranslationFractionY = progress - 1f,
+            )
             TransitionType.ZOOM -> SceneTransitionFrameState(
                 isActive = active,
                 progress = progress,
@@ -74,6 +101,21 @@ object SceneTransitionMath {
                 incomingAlpha = progress,
                 incomingTranslationFractionX = 0f,
                 incomingScale = 0.82f + 0.18f * progress,
+            )
+            TransitionType.WIPE_LTR,
+            TransitionType.WIPE_RTL,
+            TransitionType.WIPE_TTB,
+            TransitionType.WIPE_BTT,
+            TransitionType.DIAGONAL_WIPE,
+            TransitionType.CIRCLE_REVEAL,
+            TransitionType.FLASH_WHITE,
+            -> SceneTransitionFrameState(
+                isActive = active,
+                progress = progress,
+                previousAlpha = 1f,
+                incomingAlpha = 1f,
+                incomingTranslationFractionX = 0f,
+                incomingScale = 1f,
             )
         }
     }
