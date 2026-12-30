@@ -168,7 +168,9 @@ object PhysicsSimulationEngine {
         val maxHeight = height + if (initialVelocity > 0.0) initialVelocity * initialVelocity / (2.0 * gravity) else 0.0
         val impactVelocity = initialVelocity - gravity * flightTime
         val steps = numSamples.coerceIn(16, 400)
-        val samples = (0..steps).map { index -> sampleFreeFallAt(params, flightTime * index / steps) }
+        val samples = (0..steps).map { index ->
+            sampleFreeFallAt(params, (flightTime * index / steps).toFloat())
+        }
         return FreeFallSummary(
             flightTimeSec = flightTime.toFloat(),
             maxHeightM = maxHeight.toFloat(),
