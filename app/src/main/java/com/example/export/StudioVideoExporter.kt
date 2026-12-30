@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -397,12 +398,19 @@ class StudioVideoExporter(private val context: Context) {
                 filteredPaint.alpha = (state.previousAlpha * 255f).toInt().coerceIn(0, 255)
                 canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
             }
-            TransitionType.SLIDE_RTL -> {
+            TransitionType.SLIDE_RTL,
+            TransitionType.SLIDE_LTR,
+            TransitionType.SLIDE_UP,
+            TransitionType.SLIDE_DOWN,
+            -> {
                 canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
                 val saveCount = canvas.save()
                 canvas.clipRect(0, 0, width, height)
                 val matrix = Matrix().apply {
-                    setTranslate(state.incomingTranslationFractionX * width, 0f)
+                    setTranslate(
+                        state.incomingTranslationFractionX * width,
+                        state.incomingTranslationFractionY * height,
+                    )
                 }
                 canvas.drawBitmap(incoming, matrix, filteredPaint)
                 canvas.restoreToCount(saveCount)
@@ -414,6 +422,70 @@ class StudioVideoExporter(private val context: Context) {
                     setScale(state.incomingScale, state.incomingScale, width / 2f, height / 2f)
                 }
                 canvas.drawBitmap(incoming, matrix, filteredPaint)
+            }
+            TransitionType.WIPE_LTR,
+            TransitionType.WIPE_RTL,
+            TransitionType.WIPE_TTB,
+            TransitionType.WIPE_BTT,
+            TransitionType.DIAGONAL_WIPE,
+            TransitionType.CIRCLE_REVEAL,
+            -> {
+                canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
+                val saveCount = canvas.save()
+                when (transition) {
+                    TransitionType.WIPE_LTR -> {
+                        canvas.clipRect(0f, 0f, width * state.progress, height.toFloat())
+                    }
+                    TransitionType.WIPE_RTL -> {
+                        canvas.clipRect(width * (1f - state.progress), 0f, width.toFloat(), height.toFloat())
+                    }
+                    TransitionType.WIPE_TTB -> {
+                        canvas.clipRect(0f, 0f, width.toFloat(), height * state.progress)
+                    }
+                    TransitionType.WIPE_BTT -> {
+                        canvas.clipRect(0f, height * (1f - state.progress), width.toFloat(), height.toFloat())
+                    }
+                    TransitionType.DIAGONAL_WIPE -> {
+                        val edge = state.progress * (width + height * 0.55f)
+                        val topX = edge.coerceIn(0f, width.toFloat())
+                        val bottomX = (edge - height * 0.55f).coerceIn(0f, width.toFloat())
+                        val path = Path().apply {
+                            moveTo(0f, 0f)
+                            lineTo(topX, 0f)
+                            lineTo(bottomX, height.toFloat())
+                            lineTo(0f, height.toFloat())
+                            close()
+                        }
+                        canvas.clipPath(path)
+                    }
+                    TransitionType.CIRCLE_REVEAL -> {
+                        val radius = kotlin.math.hypot(width / 2f, height / 2f) * state.progress
+                        val path = Path().apply {
+                            addCircle(width / 2f, height / 2f, radius, Path.Direction.CW)
+                        }
+                        canvas.clipPath(path)
+                    }
+                    else -> Unit
+                }
+                canvas.drawBitmap(incoming, 0f, 0f, filteredPaint)
+                canvas.restoreToCount(saveCount)
+            }
+            TransitionType.FLASH_WHITE -> {
+                canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
+                val flashProgress = if (state.progress <= 0.5f) {
+                    state.progress * 2f
+                } else {
+                    (1f - state.progress) * 2f
+                }.coerceIn(0f, 1f)
+                val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    alpha = (flashProgress * 245f).toInt().coerceIn(0, 245)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), flashPaint)
+                if (state.progress > 0.5f) {
+                    filteredPaint.alpha = ((state.progress - 0.5f) * 2f * 255f).toInt().coerceIn(0, 255)
+                    canvas.drawBitmap(incoming, 0f, 0f, filteredPaint)
+                }
             }
         }
     }
