@@ -28,7 +28,7 @@ class ImageBackgroundRemoverTest {
 
         assertEquals(0, Color.alpha(result.getPixel(2, 2)))
         assertTrue(Color.alpha(result.getPixel(32, 32)) > 240)
-        assertEquals(Color.rgb(220, 40, 35), result.getPixel(32, 32) and 0x00FFFFFF)
+        assertEquals(Color.rgb(220, 40, 35) and 0x00FFFFFF, result.getPixel(32, 32) and 0x00FFFFFF)
         source.recycle()
         result.recycle()
     }
