@@ -56,6 +56,7 @@ import com.example.firebase.configureAppCheck
 import com.example.model.AppDestination
 import com.example.ui.StudioViewModel
 import com.example.presentation.PresentationStudioScreen
+import com.example.creative.CreativeAssetLibraryScreen
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,7 @@ private val navTabs = listOf(
     NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
     NavTab(AppDestination.PRESENTATIONS, "العروض", Icons.Rounded.Slideshow, Icons.Outlined.Slideshow),
     NavTab(AppDestination.MEDIA_LIBRARY, "مكتبة الوسائط", Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
+    NavTab(AppDestination.CREATIVE_LIBRARY, "المكتبة الإبداعية", Icons.Rounded.Palette, Icons.Outlined.Palette),
     NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
 )
 
@@ -142,6 +144,11 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val canPaste by vm.canPaste.collectAsStateWithLifecycle()
     val savedProjects by vm.savedProjects.collectAsStateWithLifecycle()
     val mediaAssets by vm.mediaAssets.collectAsStateWithLifecycle()
+    val creativeAssets by vm.creativeAssets.collectAsStateWithLifecycle()
+    val creativeAssetsLoading by vm.creativeAssetsLoading.collectAsStateWithLifecycle()
+    val downloadingCreativeAssetId by vm.downloadingCreativeAssetId.collectAsStateWithLifecycle()
+    val downloadedCreativeAssetIds by vm.downloadedCreativeAssetIds.collectAsStateWithLifecycle()
+    val creativeAssetsMessage by vm.creativeAssetsMessage.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
     val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
     val contentProfile by vm.contentProfile.collectAsStateWithLifecycle()
@@ -351,6 +358,16 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                         AppDestination.SKETCHES -> SketchesScreen(
                             hasActiveProject = activeProject != null,
                             onUseSketch = vm::addSketchElement,
+                        )
+                        AppDestination.CREATIVE_LIBRARY -> CreativeAssetLibraryScreen(
+                            assets = creativeAssets,
+                            loading = creativeAssetsLoading,
+                            downloadingAssetId = downloadingCreativeAssetId,
+                            downloadedIds = downloadedCreativeAssetIds,
+                            canApplyAnimation = selectedElementId != null,
+                            message = creativeAssetsMessage,
+                            onRefresh = vm::refreshCreativeAssets,
+                            onDownloadAndUse = vm::downloadAndUseCreativeAsset,
                         )
                         AppDestination.MEDIA_LIBRARY -> MediaLibraryScreen(
                             assets = mediaAssets,

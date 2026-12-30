@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "libraryName": "Academiyat Studio Creative Library",
+  "updatedAt": "2026-12-30",
+  "downloadMode": "individual-files",
+  "assetCount": 20,
+  "assets": [
+    {
+      "id": "rectangle",
+      "titleAr": "مستطيل",
+      "type": "shape",
+      "categoryAr": "هندسة",
+      "descriptionAr": "إطار مستطيل",
+      "path": "assets/creative-library/shapes/rectangle.json",
+      "sha256": "a848d9b8592971e4ec97aac2cab53dd8391dd83ebd812da805060e6d15b2b15a",
+      "sizeBytes": 355
+    },
+    {
+      "id": "circle",
+      "titleAr": "دائرة",
+      "type": "shape",
+      "categoryAr": "هندسة",
+      "descriptionAr": "دائرة متجهية",
+      "path": "assets/creative-library/shapes/circle.json",
+      "sha256": "09f08aa5e6984fe914f00138b91f56f1cb15755f8e160a144343e3ea713dae56",
+      "sizeBytes": 1216
+    },
+    {
+      "id": "triangle",
+      "titleAr": "مثلث",
+      "type": "shape",
+      "categoryAr": "هندسة",
+      "descriptionAr": "مثلث هندسي",
+      "path": "assets/creative-library/shapes/triangle.json",
+      "sha256": "e673c2b0832921aea881a49667a3107cc0f4b7008123a304c8e634f8cf713aa6",
+      "sizeBytes": 305
+    },
+    {
+      "id": "star",
+      "titleAr": "نجمة",
+      "type": "shape",
+      "categoryAr": "رموز",
+      "descriptionAr": "نجمة خماسية",
+      "path": "assets/creative-library/shapes/star.json",
+      "sha256": "2d0088ae2100e6dfa09078d1ed56b5d50cb7c34d6ed8574bdb06bdd5d84791fb",
+      "sizeBytes": 880
+    },
+    {
+      "id": "arrow_right",
+      "titleAr": "سهم اتجاه",
+      "type": "shape",
+      "categoryAr": "مخططات",
+      "descriptionAr": "سهم للمخططات",
+      "path": "assets/creative-library/shapes/arrow_right.json",
+      "sha256": "5812d989769c1d12cb1d204422a58a48cf643566c5e0021e3a02a61d36f65c4d",
+      "sizeBytes": 356
+    },
+    {
+      "id": "diamond",
+      "titleAr": "معين قرار",
+      "type": "shape",
+      "categoryAr": "مخططات",
+      "descriptionAr": "عنصر قرار في مخططات التدفق",
+      "path": "assets/creative-library/shapes/diamond.json",
+      "sha256": "c0fdc74d068d02f508be14a83a00eed7bd2f4461d392b5bfa3dabc2dcfc0bcdc",
+      "sizeBytes": 350
+    },
+    {
+      "id": "atom",
+      "titleAr": "ذرة",
+      "type": "drawing",
+      "categoryAr": "علوم",
+      "descriptionAr": "رسم مبسط لذرة ومداراتها",
+      "path": "assets/creative-library/drawings/atom.json",
+      "sha256": "e9fb7aec0b6156595b35f348a6739cd9efd3725b90fee650c260e2b8c486aaf7",
+      "sizeBytes": 2395
+    },
+    {
+      "id": "water_cycle",
+      "titleAr": "دورة الماء",
+      "type": "drawing",
+      "categoryAr": "علوم",
+      "descriptionAr": "التبخر والتكاثف والهطول",
+      "path": "assets/creative-library/drawings/water_cycle.json",
+      "sha256": "feb1e7bdbba676117ae44894a7b0ca6b73831dff23e38cc41f2b57a15dee6a35",
+      "sizeBytes": 1230
+    },
+    {
+      "id": "plant_growth",
+      "titleAr": "نمو النبات",
+      "type": "drawing",
+      "categoryAr": "أحياء",
+      "descriptionAr": "ساق وأوراق وجذر",
+      "path": "assets/creative-library/drawings/plant_growth.json",
+      "sha256": "511f95fe070116da010d1f7dd18e64b7c3bfba800c83a70060c56a1d90d8b7b6",
+      "sizeBytes": 1296
+    },
+    {
+      "id": "marketing_funnel",
+      "titleAr": "قمع التسويق",
+      "type": "drawing",
+      "categoryAr": "تسويق",
+      "descriptionAr": "الوعي ثم الاهتمام ثم التحويل",
+      "path": "assets/creative-library/drawings/marketing_funnel.json",
+      "sha256": "4b83e15033764d32915bbf1077eec347551a803d3563e43a9e4f1e392bb596ef",
+      "sizeBytes": 974
+    },
+    {
+      "id": "solar_system",
+      "titleAr": "النظام الشمسي",
+      "type": "drawing",
+      "categoryAr": "فضاء",
+      "descriptionAr": "الشمس والمدارات والكواكب",
+      "path": "assets/creative-library/drawings/solar_system.json",
+      "sha256": "4e8af1681058d99936492dd3930e05472eff8d1e80f93d6ffb9a7532dc9235f9",
+      "sizeBytes": 4636
+    },
+    {
+      "id": "sales_growth",
+      "titleAr": "نمو المبيعات",
+      "type": "drawing",
+      "categoryAr": "تسويق",
+      "descriptionAr": "خط نمو تصاعدي ومحاور",
+      "path": "assets/creative-library/drawings/sales_growth.json",
+      "sha256": "61b75a284cb70c801b3113da9e9549fe8667c3c694eed2b2918e0579de039068",
+      "sizeBytes": 779
+    },
+    {
+      "id": "draw_hand",
+      "titleAr": "رسم بالقلم",
+      "type": "animation",
+      "categoryAr": "رسم",
+      "descriptionAr": "يكشف المسارات تدريجياً",
+      "path": "assets/creative-library/animations/draw_hand.json",
+      "sha256": "d3bd2e73cd67574fcae2529a8b5083e6e3796290304cb60b10daa9fc03272a57",
+      "sizeBytes": 73
+    },
+    {
+      "id": "fade_in",
+      "titleAr": "تلاشي الدخول",
+      "type": "animation",
+      "categoryAr": "دخول",
+      "descriptionAr": "يظهر العنصر تدريجياً",
+      "path": "assets/creative-library/animations/fade_in.json",
+      "sha256": "76fb01d2b9c7261939298f98839f2561efb6a75018b2287c9d78812ccb8d79e1",
+      "sizeBytes": 69
+    },
+    {
+      "id": "zoom_in",
+      "titleAr": "تكبير مرن",
+      "type": "animation",
+      "categoryAr": "دخول",
+      "descriptionAr": "تكبير تدريجي عند الظهور",
+      "path": "assets/creative-library/animations/zoom_in.json",
+      "sha256": "f34997b88c69f0899783bf2444291b9f740ec71d692e04255985321ce4ee1a61",
+      "sizeBytes": 69
+    },
+    {
+      "id": "slide_right",
+      "titleAr": "انزلاق جانبي",
+      "type": "animation",
+      "categoryAr": "دخول",
+      "descriptionAr": "دخول من الجانب",
+      "path": "assets/creative-library/animations/slide_right.json",
+      "sha256": "8e5ef9beab4a325084b5dd1b12dae1084c0ded5ed556177ec2d637d0b79ff6ce",
+      "sizeBytes": 77
+    },
+    {
+      "id": "slide_up",
+      "titleAr": "صعود",
+      "type": "animation",
+      "categoryAr": "دخول",
+      "descriptionAr": "دخول من الأسفل",
+      "path": "assets/creative-library/animations/slide_up.json",
+      "sha256": "88c69d50116154e45633399a94bcf10f380c7abcbc58773ea562bd37dfb7123b",
+      "sizeBytes": 71
+    },
+    {
+      "id": "bounce",
+      "titleAr": "ارتداد",
+      "type": "animation",
+      "categoryAr": "حركة",
+      "descriptionAr": "ارتداد عند الظهور",
+      "path": "assets/creative-library/animations/bounce.json",
+      "sha256": "56dc550b072d4b8b621252c0d713ee32e90cac0449eb44847d0a17a4ed0339f9",
+      "sizeBytes": 70
+    },
+    {
+      "id": "typewriter",
+      "titleAr": "كتابة تدريجية",
+      "type": "animation",
+      "categoryAr": "نص",
+      "descriptionAr": "إظهار النص حرفاً بعد حرف",
+      "path": "assets/creative-library/animations/typewriter.json",
+      "sha256": "32deeaa0db55e89f1ec49bb0bc18695582bec5817f80d8ebbe46a2798cb2b29e",
+      "sizeBytes": 75
+    },
+    {
+      "id": "reveal_image",
+      "titleAr": "كشف الصورة",
+      "type": "animation",
+      "categoryAr": "صورة",
+      "descriptionAr": "كشف تدريجي للصورة",
+      "path": "assets/creative-library/animations/reveal_image.json",
+      "sha256": "ae2263203bc7b1c9af1fdb37476faa12ed9c03039c8e08a536f224db28c57e56",
+      "sizeBytes": 79
+    }
+  ]
+}

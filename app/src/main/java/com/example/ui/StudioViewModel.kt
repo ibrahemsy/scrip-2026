@@ -67,6 +67,9 @@ import com.example.model.StudioLayoutReflow
 import com.example.drawing.EducationDrawingRasterizer
 import com.example.drawing.ImageToPenDrawing
 import com.example.drawing.ImageBackgroundRemover
+import com.example.creative.CreativeAssetRepository
+import com.example.creative.CreativeAssetType
+import com.example.creative.CreativeRemoteAsset
 
 private const val TAG = "StudioViewModel"
 
@@ -74,6 +77,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repository = StudioRepository(application)
     private val mediaLibrary = MediaLibraryRepository(application)
+    private val creativeAssetRepository = CreativeAssetRepository(application)
     private val aiGenerator = StudioAiGenerator()
     private val exporter = StudioVideoExporter(application)
     private val audio = AudioStudioController(application)
@@ -84,6 +88,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     val mediaAssets: StateFlow<List<MediaAsset>> = mediaLibrary.assets
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _creativeAssets = MutableStateFlow(creativeAssetRepository.loadCachedCatalog())
+    val creativeAssets: StateFlow<List<CreativeRemoteAsset>> = _creativeAssets.asStateFlow()
+    private val _creativeAssetsLoading = MutableStateFlow(false)
+    val creativeAssetsLoading: StateFlow<Boolean> = _creativeAssetsLoading.asStateFlow()
+    private val _downloadingCreativeAssetId = MutableStateFlow<String?>(null)
+    val downloadingCreativeAssetId: StateFlow<String?> = _downloadingCreativeAssetId.asStateFlow()
+    private val _downloadedCreativeAssetIds = MutableStateFlow(_creativeAssets.value.filter(creativeAssetRepository::isDownloaded).map{it.id}.toSet())
+    val downloadedCreativeAssetIds: StateFlow<Set<String>> = _downloadedCreativeAssetIds.asStateFlow()
+    private val _creativeAssetsMessage = MutableStateFlow<String?>(null)
+    val creativeAssetsMessage: StateFlow<String?> = _creativeAssetsMessage.asStateFlow()
 
     private val _destination = MutableStateFlow(AppDestination.CREATE)
     val destination: StateFlow<AppDestination> = _destination.asStateFlow()
@@ -1343,6 +1358,69 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 Log.e(TAG, "Media metadata update failed", failure)
                 _toastMessage.value = "تعذر حفظ بيانات الوسيط: ${failure.localizedMessage ?: "خطأ غير معروف"}"
             }
+        }
+    }
+
+    fun refreshCreativeAssets() {
+        if (_creativeAssetsLoading.value) return
+        viewModelScope.launch {
+            _creativeAssetsLoading.value = true
+            _creativeAssetsMessage.value = null
+            try {
+                val catalog = creativeAssetRepository.refreshCatalog()
+                _creativeAssets.value = catalog
+                _downloadedCreativeAssetIds.value = catalog.filter(creativeAssetRepository::isDownloaded).map { it.id }.toSet()
+                _creativeAssetsMessage.value = "تم تحديث الفهرس مباشرة من مستودع GitHub: ${catalog.size} عنصراً."
+            } catch (failure: Exception) {
+                Log.e(TAG, "Creative asset catalog refresh failed", failure)
+                _creativeAssetsMessage.value = "تعذر تحديث الفهرس؛ ستبقى العناصر المحفوظة متاحة. ${failure.localizedMessage ?: "تحقق من الاتصال."}"
+            } finally { _creativeAssetsLoading.value = false }
+        }
+    }
+
+    fun downloadAndUseCreativeAsset(asset: CreativeRemoteAsset) {
+        if (_downloadingCreativeAssetId.value != null) return
+        viewModelScope.launch {
+            _downloadingCreativeAssetId.value = asset.id
+            _creativeAssetsMessage.value = null
+            try {
+                val localFile = creativeAssetRepository.downloadAsset(asset)
+                _downloadedCreativeAssetIds.value = _downloadedCreativeAssetIds.value + asset.id
+                when (asset.type) {
+                    CreativeAssetType.DRAWING, CreativeAssetType.SHAPE -> {
+                        val strokes = withContext(Dispatchers.IO) { creativeAssetRepository.readDrawingStrokes(localFile) }
+                        if (_activeProject.value == null) createBlankProject()
+                        val scene = activeSceneOrNull() ?: throw IllegalStateException("أنشئ مشهداً قبل إضافة الرسم.")
+                        val maxZ = scene.elements.maxOfOrNull { it.zIndex } ?: 0
+                        val start = _currentTimeSec.value.coerceIn(0f, (scene.durationSec - 0.5f).coerceAtLeast(0f))
+                        val element = CanvasElement(
+                            type = ElementType.FREEHAND, x = 0.5f, y = 0.5f, scale = 0.9f,
+                            startTimeSec = start, durationSec = (scene.durationSec - start).coerceIn(0.5f, 3f),
+                            animation = ElementAnimation.DRAW_HAND, colorHex = 0xFF14213D,
+                            text = asset.titleAr, customStrokes = strokes, zIndex = maxZ + 1
+                        )
+                        mutateActiveScene(pushUndo = true) { it.copy(elements = it.elements + element) }
+                        _selectedElementId.value = element.id
+                        _destination.value = AppDestination.STUDIO
+                        _toastMessage.value = "تم تنزيل «${asset.titleAr}» وإضافته للمشروع."
+                        _creativeAssetsMessage.value = "تمت إضافة الأصل من المستودع إلى المشهد."
+                    }
+                    CreativeAssetType.ANIMATION -> {
+                        val preset = withContext(Dispatchers.IO) { creativeAssetRepository.readAnimationPreset(localFile) }
+                        val scene = activeSceneOrNull() ?: throw IllegalStateException("افتح مشروعاً ومشهداً وحدد العنصر.")
+                        val targetId = _selectedElementId.value ?: throw IllegalStateException("حدد عنصراً في المحرر أولاً.")
+                        val target = scene.elements.firstOrNull { it.id == targetId } ?: throw IllegalStateException("العنصر المحدد لم يعد موجوداً.")
+                        updateElement(target.copy(animation = preset.animation, animationSpeed = preset.speed), pushUndo = true)
+                        _destination.value = AppDestination.STUDIO
+                        _toastMessage.value = "تم تطبيق الحركة «${asset.titleAr}»."
+                        _creativeAssetsMessage.value = "تم تنزيل الحركة وتطبيقها على العنصر المحدد."
+                    }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                Log.e(TAG, "Creative asset download/use failed: ${asset.id}", failure)
+                _creativeAssetsMessage.value = "تعذر استخدام «${asset.titleAr}»: ${failure.localizedMessage ?: "خطأ غير معروف"}"
+            } finally { _downloadingCreativeAssetId.value = null }
         }
     }
 
