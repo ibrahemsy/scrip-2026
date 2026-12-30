@@ -109,6 +109,9 @@ fun ElementInspectorSheet(
     var cropTop by remember(element.id) { mutableFloatStateOf(element.imageCropTop) }
     var cropRight by remember(element.id) { mutableFloatStateOf(element.imageCropRight) }
     var cropBottom by remember(element.id) { mutableFloatStateOf(element.imageCropBottom) }
+    var imageBrightness by remember(element.id) { mutableFloatStateOf(element.imageBrightness) }
+    var imageContrast by remember(element.id) { mutableFloatStateOf(element.imageContrast) }
+    var imageSaturation by remember(element.id) { mutableFloatStateOf(element.imageSaturation) }
     val availableAnimations = remember(element.type) {
         ElementAnimation.entries.filter {
             element.type == ElementType.IMAGE || it != ElementAnimation.REVEAL_IMAGE
@@ -233,6 +236,60 @@ fun ElementInspectorSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("إعادة ضبط الاقتصاص")
+                }
+            }
+            if (element.type == ElementType.IMAGE) {
+                Text("تحسين ألوان الصورة", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "تعديلات غير إتلافية على الصورة المحددة فقط؛ لا تغيّر ملف المصدر.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("السطوع", style = MaterialTheme.typography.labelMedium)
+                    Text("${(imageBrightness * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                }
+                Slider(
+                    value = imageBrightness,
+                    onValueChange = { imageBrightness = it },
+                    valueRange = -0.5f..0.5f,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("التباين", style = MaterialTheme.typography.labelMedium)
+                    Text("${(imageContrast * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                }
+                Slider(
+                    value = imageContrast,
+                    onValueChange = { imageContrast = it },
+                    valueRange = 0.5f..2f,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("التشبّع", style = MaterialTheme.typography.labelMedium)
+                    Text("${(imageSaturation * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                }
+                Slider(
+                    value = imageSaturation,
+                    onValueChange = { imageSaturation = it },
+                    valueRange = 0f..2f,
+                )
+                Button(
+                    onClick = {
+                        imageBrightness = 0f
+                        imageContrast = 1f
+                        imageSaturation = 1f
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("إعادة ضبط ألوان الصورة")
                 }
             }
             if (element.type == ElementType.IMAGE) {
@@ -445,6 +502,9 @@ fun ElementInspectorSheet(
                                 imageCropTop = cropTop,
                                 imageCropRight = cropRight,
                                 imageCropBottom = cropBottom,
+                                imageBrightness = imageBrightness,
+                                imageContrast = imageContrast,
+                                imageSaturation = imageSaturation,
                                 animation = animation,
                                 colorHex = colorHex,
                                 sketchId = sketchId,
