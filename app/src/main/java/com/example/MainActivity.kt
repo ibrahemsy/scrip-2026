@@ -277,6 +277,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onImportImage = vm::addImageElementFromUri,
                             onImportBackgroundImage = vm::setSceneBackgroundImageFromUri,
                             onClearBackgroundImage = vm::clearSceneBackgroundImage,
+                            onRemoveImageBackground = vm::removeImageBackground,
                             onAddFreehand = vm::addFreehandElement,
                             onAddScene = vm::addScene,
                             onDeleteScene = vm::deleteActiveScene,
