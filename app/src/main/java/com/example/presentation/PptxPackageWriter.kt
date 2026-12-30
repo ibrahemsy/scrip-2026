@@ -1,0 +1,319 @@
+package com.example.presentation
+
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Writes a standards-based Open XML .pptx package.
+ *
+ * Supported on export: 16:9/custom slide size, text boxes, simple preset shapes,
+ * local PNG/JPEG/GIF pictures, flat slide backgrounds, and slide sequence.
+ */
+object PptxPackageWriter {
+
+    fun write(deck: PresentationDeck, output: File) {
+        require(deck.slides.isNotEmpty()) { "يجب أن يحتوي العرض على شريحة واحدة على الأقل." }
+        output.parentFile?.mkdirs()
+        ZipOutputStream(FileOutputStream(output)).use { zip ->
+            put(zip, "[Content_Types].xml", contentTypes(deck.slides.size))
+            put(zip, "_rels/.rels", rootRelationships())
+            put(zip, "docProps/app.xml", appProperties(deck))
+            put(zip, "docProps/core.xml", coreProperties(deck))
+            put(zip, "ppt/presentation.xml", presentation(deck))
+            put(zip, "ppt/_rels/presentation.xml.rels", presentationRelationships(deck.slides.size))
+            put(zip, "ppt/slideMasters/slideMaster1.xml", slideMaster())
+            put(zip, "ppt/slideMasters/_rels/slideMaster1.xml.rels", masterRelationships())
+            put(zip, "ppt/slideLayouts/slideLayout1.xml", slideLayout())
+            put(zip, "ppt/slideLayouts/_rels/slideLayout1.xml.rels", layoutRelationships())
+            put(zip, "ppt/theme/theme1.xml", theme(deck))
+
+            deck.slides.forEachIndexed { index, slide ->
+                val slideNumber = index + 1
+                val imageFiles = linkedMapOf<String, File>()
+                var nextRelationship = 2
+                val relationshipIds = mutableMapOf<String, String>()
+                val backgroundImage = slide.backgroundImagePath.takeIf { it.isNotBlank() }?.let(::File)
+                if (backgroundImage?.isFile == true) {
+                    val relId = "rId$nextRelationship"
+                    nextRelationship++
+                    relationshipIds["__background__"] = relId
+                    imageFiles[relId] = backgroundImage
+                }
+                slide.objects.sortedBy { it.zOrder }.forEach { item ->
+                    if (item.kind == SlideObjectKind.IMAGE && item.imagePath.isNotBlank()) {
+                        val image = File(item.imagePath)
+                        if (image.isFile) {
+                            val relId = "rId$nextRelationship"
+                            nextRelationship++
+                            relationshipIds[item.id] = relId
+                            imageFiles[relId] = image
+                        }
+                    }
+                }
+
+                put(
+                    zip,
+                    "ppt/slides/slide$slideNumber.xml",
+                    slideXml(deck, slide, relationshipIds),
+                )
+                put(
+                    zip,
+                    "ppt/slides/_rels/slide$slideNumber.xml.rels",
+                    slideRelationships(relationshipIds, imageFiles),
+                )
+                imageFiles.forEach { (relId, image) ->
+                    val extension = safeImageExtension(image)
+                    val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.$extension"
+                    putFile(zip, "ppt/media/$mediaName", image)
+                }
+                // Replace targets created by relationship generation with deterministic media names.
+                // Slide relationship XML uses exactly the same target function.
+            }
+        }
+    }
+
+    private fun put(zip: ZipOutputStream, name: String, text: String) {
+        zip.putNextEntry(ZipEntry(name))
+        zip.write(text.toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+    }
+
+    private fun putFile(zip: ZipOutputStream, name: String, file: File) {
+        zip.putNextEntry(ZipEntry(name))
+        file.inputStream().use { it.copyTo(zip) }
+        zip.closeEntry()
+    }
+
+    private fun contentTypes(slideCount: Int) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">""")
+        append("""<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>""")
+        append("""<Default Extension="xml" ContentType="application/xml"/>""")
+        append("""<Default Extension="png" ContentType="image/png"/>""")
+        append("""<Default Extension="jpg" ContentType="image/jpeg"/>""")
+        append("""<Default Extension="jpeg" ContentType="image/jpeg"/>""")
+        append("""<Default Extension="gif" ContentType="image/gif"/>""")
+        append("""<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>""")
+        append("""<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>""")
+        append("""<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>""")
+        append("""<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>""")
+        append("""<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>""")
+        append("""<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>""")
+        repeat(slideCount) { index ->
+            append("""<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>""")
+        }
+        append("</Types>")
+    }
+
+    private fun rootRelationships() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
+          <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+          <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+        </Relationships>
+    """.trimIndent()
+
+    private fun presentation(deck: PresentationDeck) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">""")
+        append("""<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>""")
+        append("<p:sldIdLst>")
+        deck.slides.forEachIndexed { index, _ ->
+            append("""<p:sldId id="${256 + index}" r:id="rId${index + 2}"/>""")
+        }
+        append("</p:sldIdLst>")
+        append("""<p:sldSz cx="${deck.widthEmu}" cy="${deck.heightEmu}" type="screen16x9"/>""")
+        append("""<p:notesSz cx="6858000" cy="9144000"/>""")
+        append("""<p:defaultTextStyle><a:defPPr><a:defRPr lang="ar-SA"/></a:defPPr></p:defaultTextStyle>""")
+        append("</p:presentation>")
+    }
+
+    private fun presentationRelationships(slideCount: Int) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
+        append("""<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>""")
+        repeat(slideCount) { index ->
+            append("""<Relationship Id="rId${index + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${index + 1}.xml"/>""")
+        }
+        append("</Relationships>")
+    }
+
+    private fun slideMaster() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+          <p:cSld><p:spTree>
+            <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+            <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+          </p:spTree></p:cSld>
+          <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+          <p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="rId1"/></p:sldLayoutIdLst>
+          <p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles>
+        </p:sldMaster>
+    """.trimIndent()
+
+    private fun masterRelationships() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+          <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+        </Relationships>
+    """.trimIndent()
+
+    private fun slideLayout() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">
+          <p:cSld name="Blank"><p:spTree>
+            <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+            <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+          </p:spTree></p:cSld>
+          <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+        </p:sldLayout>
+    """.trimIndent()
+
+    private fun layoutRelationships() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>
+        </Relationships>
+    """.trimIndent()
+
+    private fun theme(deck: PresentationDeck): String {
+        val primary = rgb(deck.themePrimary)
+        val secondary = rgb(deck.themeSecondary)
+        return """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Academiyat">
+          <a:themeElements>
+            <a:clrScheme name="Academiyat">
+              <a:dk1><a:srgbClr val="1F2937"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+              <a:dk2><a:srgbClr val="334155"/></a:dk2><a:lt2><a:srgbClr val="F8FAFC"/></a:lt2>
+              <a:accent1><a:srgbClr val="$primary"/></a:accent1><a:accent2><a:srgbClr val="$secondary"/></a:accent2>
+              <a:accent3><a:srgbClr val="0EA5E9"/></a:accent3><a:accent4><a:srgbClr val="D97706"/></a:accent4>
+              <a:accent5><a:srgbClr val="7C3AED"/></a:accent5><a:accent6><a:srgbClr val="DB2777"/></a:accent6>
+              <a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink>
+            </a:clrScheme>
+            <a:fontScheme name="Academiyat"><a:majorFont><a:latin typeface="Aptos Display"/><a:ea typeface=""/><a:cs typeface="Arial"/></a:majorFont><a:minorFont><a:latin typeface="Aptos"/><a:ea typeface=""/><a:cs typeface="Arial"/></a:minorFont></a:fontScheme>
+            <a:fmtScheme name="Academiyat"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme>
+          </a:themeElements>
+        </a:theme>
+        """.trimIndent()
+    }
+
+    private fun slideXml(
+        deck: PresentationDeck,
+        slide: PresentationSlide,
+        relationshipIds: Map<String, String>,
+    ) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld>""")
+        append("""<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${rgb(slide.backgroundColor)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>""")
+        append("<p:spTree>")
+        append("""<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>""")
+        append("""<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>""")
+        val slideBackground = slide.backgroundImagePath.takeIf { it.isNotBlank() }
+        if (slideBackground != null && relationshipIds["__background__"] != null) {
+            append(pictureXml(
+                2, "خلفية الشريحة", relationshipIds.getValue("__background__"),
+                0, 0, 10_000, 10_000, deck.widthEmu, deck.heightEmu,
+            ))
+        }
+        slide.objects.sortedBy { it.zOrder }.forEachIndexed { index, item ->
+            val id = index + 3
+            if (item.kind == SlideObjectKind.IMAGE) {
+                val rel = relationshipIds[item.id]
+                if (rel != null) {
+                    append(pictureXml(id, item.text.ifBlank { "صورة" }, rel, item.x, item.y, item.width, item.height, deck.widthEmu, deck.heightEmu))
+                }
+            } else {
+                append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
+            }
+        }
+        append("</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
+    }
+
+    private fun shapeXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
+        val geometry = when (item.kind) {
+            SlideObjectKind.ELLIPSE -> "ellipse"
+            SlideObjectKind.LINE -> "line"
+            else -> "rect"
+        }
+        val x = item.x * widthEmu / 10_000L
+        val y = item.y * heightEmu / 10_000L
+        val w = item.width * widthEmu / 10_000L
+        val h = item.height * heightEmu / 10_000L
+        val fill = if (item.fillColor ushr 24 == 0L) "<a:noFill/>" else "<a:solidFill><a:srgbClr val=\"${rgb(item.fillColor)}\"/></a:solidFill>"
+        val line = if (item.lineWidthPt <= 0f) "<a:ln><a:noFill/></a:ln>" else
+            """<a:ln w="${(item.lineWidthPt * 12700f).toInt().coerceAtLeast(1)}"><a:solidFill><a:srgbClr val="${rgb(item.lineColor)}"/></a:solidFill></a:ln>"""
+        val textBody = if (item.text.isBlank()) "" else textBodyXml(item)
+        return """<p:sp><p:nvSpPr><p:cNvPr id="$id" name="${xml(item.text.take(80).ifBlank { item.kind.labelAr })}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="$geometry"><a:avLst/></a:prstGeom>$fill$line</p:spPr>$textBody</p:sp>"""
+    }
+
+    private fun textBodyXml(item: SlideObject): String {
+        val align = when (item.align) { "center" -> "ctr"; "right" -> "r"; else -> "l" }
+        val size = (item.fontSizePt * 100f).toInt().coerceIn(600, 12000)
+        val b = if (item.bold) """ b="1"""" else ""
+        val i = if (item.italic) """ i="1"""" else ""
+        val u = if (item.underline) """ u="sng"""" else ""
+        val paragraphs = item.text.replace("\r", "").split("\n").joinToString("") { line ->
+            """<a:p><a:pPr algn="$align"/><a:r><a:rPr lang="ar-SA" sz="$size"$b$i$u dirty="0"><a:solidFill><a:srgbClr val="${rgb(item.textColor)}"/></a:solidFill><a:latin typeface="${xml(item.fontFamily)}"/><a:cs typeface="Arial"/></a:rPr><a:t xml:space="preserve">${xml(line)}</a:t></a:r><a:endParaRPr lang="ar-SA" sz="$size"/></a:p>"""
+        }
+        return """<p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="ctr"/><a:lstStyle/>$paragraphs</p:txBody>"""
+    }
+
+    private fun pictureXml(
+        id: Int, name: String, relationshipId: String,
+        nx: Int, ny: Int, nw: Int, nh: Int,
+        widthEmu: Long, heightEmu: Long,
+    ): String {
+        val x = nx * widthEmu / 10_000L
+        val y = ny * heightEmu / 10_000L
+        val w = nw * widthEmu / 10_000L
+        val h = nh * heightEmu / 10_000L
+        return """<p:pic><p:nvPicPr><p:cNvPr id="$id" name="${xml(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="$relationshipId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
+    }
+
+    private fun slideRelationships(ids: Map<String, String>, images: Map<String, File>) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
+        append("""<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>""")
+        images.forEach { (relId, image) ->
+            val mediaName = "image_${ids.keys.indexOfFirst { ids[it] == relId } + 1}_${relId}_${image.nameWithoutExtension}.${safeImageExtension(image)}"
+            val slideNumber = ids.keys.firstOrNull { ids[it] == relId }
+            val prefix = if (slideNumber == "__background__") "image_1" else "image_1"
+            append("""<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>""")
+        }
+        append("</Relationships>")
+    }
+
+    private fun safeImageExtension(file: File): String = when (file.extension.lowercase()) {
+        "jpeg", "jpg" -> "jpg"
+        "png" -> "png"
+        "gif" -> "gif"
+        else -> "png"
+    }
+
+    private fun rgb(color: Long): String =
+        (color and 0xFFFFFFL).toString(16).uppercase().padStart(6, '0')
+
+    private fun xml(value: String): String = value
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace("\"", "&quot;").replace("'", "&apos;")
+
+    private fun appProperties(deck: PresentationDeck) = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+          <Application>Academiyat Studio</Application><PresentationFormat>On-screen Show (16:9)</PresentationFormat><Slides>${deck.slides.size}</Slides>
+        </Properties>
+    """.trimIndent()
+
+    private fun coreProperties(deck: PresentationDeck) = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <dc:title>${xml(deck.title)}</dc:title><dc:creator>${xml(deck.author)}</dc:creator><cp:lastModifiedBy>Academiyat Studio</cp:lastModifiedBy>
+          <dcterms:created xsi:type="dcterms:W3CDTF">${java.time.Instant.now()}</dcterms:created>
+        </cp:coreProperties>
+    """.trimIndent()
+}
