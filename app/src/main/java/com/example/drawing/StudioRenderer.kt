@@ -255,6 +255,9 @@ class StudioRenderer(private val context: Context) {
 
             // Animation transform offsets
             var animScale = 1f
+            var animScaleX = 1f
+            var animScaleY = 1f
+            var animRotationDeg = 0f
             var animAlpha = el.opacity.coerceIn(0f, 1f) * (if (isFuture) 0.35f else 1f)
             var animDx = 0f
             var animDy = 0f
@@ -270,9 +273,37 @@ class StudioRenderer(private val context: Context) {
                     animDx = (1f - e) * 140f * scale * (if (language.isRtl) 1f else -1f)
                     animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
                 }
+                ElementAnimation.SLIDE_LEFT -> {
+                    val e = easeOutCubic(elemProg)
+                    animDx = (1f - e) * 140f * scale * (if (language.isRtl) -1f else 1f)
+                    animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
+                }
                 ElementAnimation.SLIDE_UP -> {
                     val e = easeOutCubic(elemProg)
                     animDy = (1f - e) * 110f * scale
+                    animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
+                }
+                ElementAnimation.SLIDE_DOWN -> {
+                    val e = easeOutCubic(elemProg)
+                    animDy = -(1f - e) * 110f * scale
+                    animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
+                }
+                ElementAnimation.ROTATE_IN -> {
+                    val e = easeOutCubic(elemProg)
+                    animRotationDeg = -90f * (1f - e)
+                    animScale = 0.88f + 0.12f * e
+                    animAlpha *= (elemProg * 2f).coerceAtMost(1f)
+                }
+                ElementAnimation.SPIN -> {
+                    animRotationDeg = -360f * (1f - easeOutCubic(elemProg))
+                    animScale = 0.92f + 0.08f * easeOutCubic(elemProg)
+                }
+                ElementAnimation.FLIP_X -> {
+                    animScaleX = 0.06f + 0.94f * easeOutCubic(elemProg)
+                    animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
+                }
+                ElementAnimation.FLIP_Y -> {
+                    animScaleY = 0.06f + 0.94f * easeOutCubic(elemProg)
                     animAlpha *= (elemProg * 2.2f).coerceAtMost(1f)
                 }
                 ElementAnimation.BOUNCE -> {
@@ -285,8 +316,11 @@ class StudioRenderer(private val context: Context) {
 
             canvas.save()
             canvas.translate(cx + animDx, cy + animDy)
-            canvas.rotate(el.rotationDeg)
-            canvas.scale(el.scale * animScale, el.scale * animScale)
+            canvas.rotate(el.rotationDeg + animRotationDeg)
+            canvas.scale(
+                el.scale * animScale * animScaleX,
+                el.scale * animScale * animScaleY,
+            )
 
             val prevAlphaLayer = animAlpha < 0.99f
             val localHalfW = width * 0.45f
