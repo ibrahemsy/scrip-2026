@@ -46,7 +46,6 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PresentToAll
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Slideshow
@@ -391,7 +390,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                 importAsBackground = true
                 addImage.launch("image/*")
             }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Image, null); Text("استبدال الخلفية")
+                Icon(Icons.Rounded.AddPhotoAlternate, null); Text("استبدال الخلفية")
             }
         }
 
