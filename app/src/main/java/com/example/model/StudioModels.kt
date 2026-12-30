@@ -121,9 +121,19 @@ enum class SceneVisualFilter(val id: String, val labelAr: String) {
 
 enum class TransitionType(val id: String, val labelAr: String) {
     NONE("none", "مباشر"),
-    FADE("fade", "تلاشي"),
-    SLIDE_RTL("slide_rtl", "انزلاق جانبي"),
-    ZOOM("zoom", "تقريب");
+    FADE("fade", "تلاشي متقاطع"),
+    SLIDE_RTL("slide_rtl", "انزلاق من اليمين"),
+    SLIDE_LTR("slide_ltr", "انزلاق من اليسار"),
+    SLIDE_UP("slide_up", "انزلاق لأعلى"),
+    SLIDE_DOWN("slide_down", "انزلاق لأسفل"),
+    ZOOM("zoom", "تقريب"),
+    WIPE_LTR("wipe_ltr", "كشف من اليسار"),
+    WIPE_RTL("wipe_rtl", "كشف من اليمين"),
+    WIPE_TTB("wipe_ttb", "كشف من الأعلى"),
+    WIPE_BTT("wipe_btt", "كشف من الأسفل"),
+    DIAGONAL_WIPE("diagonal_wipe", "كشف قطري"),
+    CIRCLE_REVEAL("circle_reveal", "كشف دائري"),
+    FLASH_WHITE("flash_white", "وميض أبيض");
 
     companion object {
         fun fromId(id: String): TransitionType = entries.firstOrNull { it.id == id } ?: FADE
