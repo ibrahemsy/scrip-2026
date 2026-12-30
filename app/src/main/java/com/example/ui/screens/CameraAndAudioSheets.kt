@@ -89,7 +89,7 @@ import androidx.compose.material3.FilterChip
 @Composable
 fun CameraAndSceneSheet(
     scene: StudioScene,
-    onSave: (title: String, narration: String, subtitleText: String, showSubtitle: Boolean, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType, visualFilter: SceneVisualFilter) -> Unit,
+    onSave: (title: String, narration: String, subtitleText: String, showSubtitle: Boolean, visualPrompt: String, videoGenerationPrompt: String, audioDirection: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType, visualFilter: SceneVisualFilter) -> Unit,
     onDeleteScene: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -97,6 +97,9 @@ fun CameraAndSceneSheet(
     var narration by remember(scene.id) { mutableStateOf(scene.narration) }
     var subtitleText by remember(scene.id) { mutableStateOf(scene.subtitleText) }
     var showSubtitle by remember(scene.id) { mutableStateOf(scene.showSubtitle) }
+    var visualPrompt by remember(scene.id) { mutableStateOf(scene.visualPrompt) }
+    var videoGenerationPrompt by remember(scene.id) { mutableStateOf(scene.videoGenerationPrompt) }
+    var audioDirection by remember(scene.id) { mutableStateOf(scene.audioDirection) }
     var transition by remember(scene.id) { mutableStateOf(scene.transition) }
     var visualFilter by remember(scene.id) { mutableStateOf(scene.visualFilter) }
     var duration by remember(scene.id) { mutableFloatStateOf(scene.durationSec) }
@@ -148,6 +151,43 @@ fun CameraAndSceneSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
+            Text("موجّه إنتاج المشهد بالذكاء الاصطناعي", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "هذه تعليمات إنتاج قابلة للتعديل والنسخ إلى مزود توليد الصور أو الفيديو أو الصوت. حفظها لا يعني أن ملفاً مولداً قد أُنشئ.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = visualPrompt,
+                onValueChange = { visualPrompt = it },
+                label = { Text("التوجيه البصري / الصورة المرجعية") },
+                placeholder = { Text("صف العناصر والأسلوب والإضاءة والتكوين المطلوب") },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = videoGenerationPrompt,
+                onValueChange = { videoGenerationPrompt = it },
+                label = { Text("Prompt توليد مقطع الفيديو") },
+                placeholder = { Text("صف الموضوع والحركة وحركة الكاميرا والعدسة والإضاءة") },
+                minLines = 3,
+                maxLines = 6,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = audioDirection,
+                onValueChange = { audioDirection = it },
+                label = { Text("توجيه الموسيقى والمؤثرات الصوتية") },
+                placeholder = { Text("مثال: موسيقى وثائقية هادئة مع صوت المختبر في الخلفية") },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,6 +295,9 @@ fun CameraAndSceneSheet(
                             narration,
                             subtitleText,
                             showSubtitle,
+                            visualPrompt,
+                            videoGenerationPrompt,
+                            audioDirection,
                             duration,
                             CameraKeyframe(startZoom, startPanX, startPanY),
                             CameraKeyframe(endZoom, endPanX, endPanY),
