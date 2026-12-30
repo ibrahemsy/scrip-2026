@@ -140,6 +140,17 @@ enum class TransitionType(val id: String, val labelAr: String) {
     }
 }
 
+enum class VideoLayerFitMode(val id: String, val labelAr: String) {
+    COVER("cover", "ملء مع قص"),
+    CONTAIN("contain", "احتواء كامل"),
+    STRETCH("stretch", "تمديد");
+
+    companion object {
+        fun fromId(id: String): VideoLayerFitMode =
+            entries.firstOrNull { it.id == id } ?: COVER
+    }
+}
+
 enum class AudioKind(val id: String, val labelAr: String) {
     VOICEOVER("voiceover", "تعليق صوتي"),
     MUSIC("music", "موسيقى خلفية"),
@@ -234,6 +245,8 @@ data class VideoClip(
     val fadeOutSec: Float = 0f,
     /** Rotation in degrees around the centre of the video layer. */
     val rotationDeg: Float = 0f,
+    /** How the source frame is mapped into the normalized layer bounds. */
+    val fitMode: VideoLayerFitMode = VideoLayerFitMode.COVER,
 )
 
 data class StudioScene(
