@@ -296,23 +296,27 @@ object PptxPackageWriter {
         val count = minOf(labels.size, values.size).coerceAtLeast(1)
         val safeLabels = labels.take(count)
         val safeValues = values.take(count).map { if (it.isFinite()) it.coerceIn(-1_000_000f, 1_000_000f) else 0f }
-        val categoryCache = buildString {
-            append("""<c:strCache><c:ptCount val="$count"/>""")
-            safeLabels.forEachIndexed { index, label -> append("""<c:pt idx="$index"><c:v>${xml(label)}</c:v></c:pt>""") }
-            append("</c:strCache>")
+        val categoryLiteral = buildString {
+            append("""<c:strLit><c:ptCount val="$count"/>""")
+            safeLabels.forEachIndexed { index, label ->
+                append("""<c:pt idx="$index"><c:v>${xml(label)}</c:v></c:pt>""")
+            }
+            append("</c:strLit>")
         }
-        val valueCache = buildString {
-            append("""<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="$count"/>""")
-            safeValues.forEachIndexed { index, value -> append("""<c:pt idx="$index"><c:v>$value</c:v></c:pt>""") }
-            append("</c:numCache>")
+        val valueLiteral = buildString {
+            append("""<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="$count"/>""")
+            safeValues.forEachIndexed { index, value ->
+                append("""<c:pt idx="$index"><c:v>$value</c:v></c:pt>""")
+            }
+            append("</c:numLit>")
         }
-        val series = """<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>Series 1</c:v></c:tx><c:cat><c:strRef><c:f>Sheet1!\$A\$2:\$A\${count + 1}</c:f>$categoryCache</c:strRef></c:cat><c:val><c:numRef><c:f>Sheet1!\$B\$2:\$B\${count + 1}</c:f>$valueCache</c:numRef></c:val></c:ser>"""
+        val series = """<c:ser><c:idx val="0"/><c:order val="0"/><c:cat>$categoryLiteral</c:cat><c:val>$valueLiteral</c:val></c:ser>"""
         val plot = if (item.chartType == "line") {
             """<c:lineChart><c:grouping val="standard"/>$series<c:marker val="1"/><c:smooth val="0"/><c:axId val="1111"/><c:axId val="1112"/></c:lineChart>"""
         } else {
             """<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>$series<c:gapWidth val="150"/><c:overlap val="0"/><c:axId val="1111"/><c:axId val="1112"/></c:barChart>"""
         }
-        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:lang val="ar-SA"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ar-SA" sz="1400"/><a:t>${xml(item.text.ifBlank { "الرسم البياني" })}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:plotArea><c:layout/>$plot<c:catAx><c:axId val="1111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:tickLblPos val="nextTo"/><c:crossAx val="1112"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="1112"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="1111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:layout/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart></c:chartSpace>"""
+        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:lang val="ar-SA"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ar-SA" sz="1400"/><a:t>${xml(item.text.ifBlank { "الرسم البياني" })}</a:t></a:r><a:endParaRPr lang="ar-SA"/></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:plotArea><c:layout/>$plot<c:catAx><c:axId val="1111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:tickLblPos val="nextTo"/><c:crossAx val="1112"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="1112"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="1111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:layout/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart></c:chartSpace>"""
     }
 
     private fun tableXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
