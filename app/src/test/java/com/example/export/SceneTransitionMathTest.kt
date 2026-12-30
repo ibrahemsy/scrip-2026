@@ -72,10 +72,10 @@ class SceneTransitionMathTest {
         val state = SceneTransitionMath.calculate(
             transition = TransitionType.FADE,
             sceneIndex = 1,
-            elapsedSeconds = 0.1f,
+            elapsedSeconds = 0.05f,
             sceneDurationSeconds = 0.1f,
         )
         assertTrue(state.isActive)
-        assertEquals(0f, state.previousAlpha, 0.0001f)
+        assertEquals(0.5f, state.previousAlpha, 0.0001f)
     }
 }
