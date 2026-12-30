@@ -70,6 +70,9 @@ import com.example.audio.GeminiVoicePreset
 import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
 import com.example.drawing.EducationDrawingRasterizer
+import com.example.drawing.SpecialtyDrawingLibraryRepository
+import com.example.drawing.SpecialtyDrawingLibraryUiState
+import com.example.drawing.SpecialtyDrawingPackInfo
 import com.example.drawing.ImageToPenDrawing
 import com.example.drawing.ImageBackgroundRemover
 import com.example.creative.CreativeAssetRepository
@@ -83,6 +86,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = StudioRepository(application)
     private val mediaLibrary = MediaLibraryRepository(application)
     private val creativeAssetRepository = CreativeAssetRepository(application)
+    private val specialtyDrawingRepository = SpecialtyDrawingLibraryRepository(application)
     private val aiGenerator = StudioAiGenerator()
     private val exporter = StudioVideoExporter(application)
     private val audio = AudioStudioController(application)
@@ -104,6 +108,11 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     val downloadedCreativeAssetIds: StateFlow<Set<String>> = _downloadedCreativeAssetIds.asStateFlow()
     private val _creativeAssetsMessage = MutableStateFlow<String?>(null)
     val creativeAssetsMessage: StateFlow<String?> = _creativeAssetsMessage.asStateFlow()
+
+    private val _specialtyDrawingLibraryState = MutableStateFlow(SpecialtyDrawingLibraryUiState())
+    val specialtyDrawingLibraryState: StateFlow<SpecialtyDrawingLibraryUiState> =
+        _specialtyDrawingLibraryState.asStateFlow()
+    private var specialtyDrawingLibraryJob: Job? = null
 
     private val _aiVisualGenerationState = MutableStateFlow(AiVisualGenerationState())
     val aiVisualGenerationState: StateFlow<AiVisualGenerationState> = _aiVisualGenerationState.asStateFlow()
@@ -678,6 +687,123 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     // --- Element Editing & Direct Canvas Manipulation ---
 
     fun selectElement(id: String?) { _selectedElementId.value = id }
+
+    fun loadSpecialtyDrawingLibrary() {
+        if (_specialtyDrawingLibraryState.value.loadingCatalog ||
+            _specialtyDrawingLibraryState.value.packs.isNotEmpty()
+        ) return
+        specialtyDrawingLibraryJob?.cancel()
+        _specialtyDrawingLibraryState.value = _specialtyDrawingLibraryState.value.copy(
+            loadingCatalog = true,
+            downloadedBytes = 0L,
+            totalBytes = 0L,
+            errorMessage = null,
+        )
+        specialtyDrawingLibraryJob = viewModelScope.launch {
+            try {
+                val packs = specialtyDrawingRepository.loadCatalog { downloaded, total ->
+                    _specialtyDrawingLibraryState.value =
+                        _specialtyDrawingLibraryState.value.copy(
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                        )
+                }
+                val installedIds = withContext(Dispatchers.IO) {
+                    specialtyDrawingRepository.installedSpecialtyIds()
+                }
+                val installedArchive = withContext(Dispatchers.IO) {
+                    specialtyDrawingRepository.isArchiveInstalled()
+                }
+                _specialtyDrawingLibraryState.value =
+                    _specialtyDrawingLibraryState.value.copy(
+                        loadingCatalog = false,
+                        packs = packs,
+                        installedSpecialtyIds = installedIds,
+                        archiveInstalled = installedArchive,
+                        downloadedBytes = 0L,
+                        totalBytes = 0L,
+                        errorMessage = null,
+                    )
+                _toastMessage.value =
+                    "تم تحميل فهرس مكتبة الرسومات: ${packs.size} تخصصاً، ويمكن تثبيت 100 رسمة لكل تخصص عند الطلب."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Specialty drawing library load failed", failure)
+                _specialtyDrawingLibraryState.value =
+                    _specialtyDrawingLibraryState.value.copy(
+                        loadingCatalog = false,
+                        errorMessage = failure.localizedMessage ?: "تعذر تحميل مكتبة الرسومات.",
+                    )
+            } finally {
+                specialtyDrawingLibraryJob = null
+            }
+        }
+    }
+
+    fun retryLoadSpecialtyDrawingLibrary() {
+        _specialtyDrawingLibraryState.value = _specialtyDrawingLibraryState.value.copy(
+            packs = emptyList(),
+            selectedPack = null,
+            errorMessage = null,
+        )
+        loadSpecialtyDrawingLibrary()
+    }
+
+    fun installSpecialtyDrawingPack(specialty: SpecialtyDrawingPackInfo) {
+        if (_specialtyDrawingLibraryState.value.installingSpecialtyId != null) return
+        viewModelScope.launch {
+            _specialtyDrawingLibraryState.value =
+                _specialtyDrawingLibraryState.value.copy(
+                    installingSpecialtyId = specialty.specialtyId,
+                    installedDrawings = 0,
+                    totalDrawings = specialty.drawingCount,
+                    selectedPack = null,
+                    errorMessage = null,
+                )
+            try {
+                val existing = withContext(Dispatchers.IO) {
+                    specialtyDrawingRepository.loadInstalledPack(specialty)
+                }
+                val pack = existing ?: specialtyDrawingRepository.installSpecialtyPack(specialty) { count, total ->
+                    _specialtyDrawingLibraryState.value =
+                        _specialtyDrawingLibraryState.value.copy(
+                            installedDrawings = count,
+                            totalDrawings = total,
+                        )
+                }
+                _specialtyDrawingLibraryState.value =
+                    _specialtyDrawingLibraryState.value.copy(
+                        installingSpecialtyId = null,
+                        installedDrawings = pack.drawings.size,
+                        totalDrawings = pack.drawings.size,
+                        selectedPack = pack,
+                        installedSpecialtyIds = _specialtyDrawingLibraryState.value.installedSpecialtyIds +
+                            specialty.specialtyId,
+                        errorMessage = null,
+                    )
+                _toastMessage.value = if (existing == null) {
+                    "تم تثبيت 100 رسمة محلياً لتخصص «${specialty.titleAr}»."
+                } else {
+                    "حزمة «${specialty.titleAr}» مثبتة مسبقاً؛ فُتحت دون إعادة تنزيل."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Specialty pack installation failed: ${specialty.specialtyId}", failure)
+                _specialtyDrawingLibraryState.value =
+                    _specialtyDrawingLibraryState.value.copy(
+                        installingSpecialtyId = null,
+                        errorMessage = failure.localizedMessage ?: "تعذر تثبيت حزمة التخصص.",
+                    )
+            }
+        }
+    }
+
+    fun clearSelectedSpecialtyDrawingPack() {
+        _specialtyDrawingLibraryState.value =
+            _specialtyDrawingLibraryState.value.copy(selectedPack = null, errorMessage = null)
+    }
 
     fun addSketchElement(sketchId: String, labelAr: String) {
         if (_activeProject.value == null) {
