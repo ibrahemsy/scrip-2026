@@ -241,7 +241,7 @@ class StudioRenderer(private val context: Context) {
             if (!el.isVisible) continue
 
             // In edit pause at start, show selected element faintly if it hasn't entered yet
-            val rawLocal = (timeSec - el.startTimeSec) / el.durationSec.coerceAtLeast(0.25f)
+            val rawLocal = ((timeSec - el.startTimeSec) * el.animationSpeed.coerceIn(0.5f, 2.5f)) / el.durationSec.coerceAtLeast(0.25f)
             val isFuture = rawLocal < 0f
             if (isFuture && !(showEditorOverlay && el.id == selectedElementId)) continue
 
