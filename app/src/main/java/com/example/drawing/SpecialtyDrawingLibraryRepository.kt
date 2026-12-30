@@ -53,6 +53,20 @@ data class SpecialtyDrawingPack(
     val reviewNotice: String,
 )
 
+data class SpecialtyDrawingLibraryUiState(
+    val loadingCatalog: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val packs: List<SpecialtyDrawingPackInfo> = emptyList(),
+    val installedSpecialtyIds: Set<String> = emptySet(),
+    val installingSpecialtyId: String? = null,
+    val installedDrawings: Int = 0,
+    val totalDrawings: Int = 100,
+    val selectedPack: SpecialtyDrawingPack? = null,
+    val errorMessage: String? = null,
+    val archiveInstalled: Boolean = false,
+)
+
 internal fun parseSpecialtyDrawingCatalog(json: String): List<SpecialtyDrawingPackInfo> {
     val array = JSONArray(json)
     require(array.length() == 525) { "عدد التخصصات داخل المكتبة لا يطابق البيان." }
@@ -229,6 +243,22 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
             stagingDir.deleteRecursively()
             throw failure
         }
+    }
+
+    fun installedSpecialtyIds(): Set<String> {
+        val directory = File(root, "installed")
+        return directory.listFiles()?.asSequence()
+            ?.filter { it.isDirectory && it.name.matches(SPECIALTY_ID_REGEX) }
+            ?.filter { child ->
+                runCatching {
+                    val marker = JSONObject(File(child, INSTALLED_MARKER).readText(Charsets.UTF_8))
+                    marker.optString("specialtyId") == child.name &&
+                        marker.optInt("drawingCount") == EXPECTED_DRAWINGS_PER_SPECIALTY
+                }.getOrDefault(false)
+            }
+            ?.map { it.name }
+            ?.toSet()
+            .orEmpty()
     }
 
     fun loadInstalledPack(specialty: SpecialtyDrawingPackInfo): SpecialtyDrawingPack? {
