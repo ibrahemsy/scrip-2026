@@ -74,7 +74,7 @@ class StudioAudioMixerVideoClipTest {
 
     @Test
     fun zeroVideoAudioVolumeIsTreatedAsMutedForExport() {
-        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 1, sample = 8_000)
+        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 1, sample = 8_000.toShort())
         try {
             val project = projectWithVideoClip(
                 source = source,
