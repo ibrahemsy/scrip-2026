@@ -75,6 +75,60 @@ class ImageToPenDrawingTest {
     }
 
     @Test
+    fun tracesThinHighContrastDetailsThatNeedGradientDetection() {
+        val bitmap = Bitmap.createBitmap(220, 160, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.rgb(238, 238, 238))
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(92, 92, 92)
+                strokeWidth = 1.2f
+                style = Paint.Style.STROKE
+            }
+            val path = android.graphics.Path().apply {
+                moveTo(14f, 138f)
+                cubicTo(55f, 8f, 155f, 8f, 204f, 138f)
+            }
+            Canvas(bitmap).drawPath(path, paint)
+
+            val strokes = ImageToPenDrawing.traceBitmap(bitmap)
+
+            assertFalse(
+                "Thin anti-aliased details should be recovered by the gradient fallback.",
+                strokes.isEmpty(),
+            )
+            assertTrue(strokes.size <= ImageToPenDrawing.MAX_STROKES)
+            assertTrue(strokes.sumOf { it.points.size } <= ImageToPenDrawing.MAX_TOTAL_POINTS)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
+    fun tracesAColoredSubjectAgainstADarkBackground() {
+        val bitmap = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.rgb(18, 24, 32))
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(238, 184, 56)
+                style = Paint.Style.FILL
+            }
+            Canvas(bitmap).drawOval(48f, 18f, 132f, 102f, paint)
+
+            val strokes = ImageToPenDrawing.traceBitmap(bitmap)
+
+            assertFalse(
+                "Bright foregrounds must be traced even when the background is dark.",
+                strokes.isEmpty(),
+            )
+            assertTrue(strokes.flatMap { it.points }.all {
+                it.x in 0f..100f && it.y in 0f..100f
+            })
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun returnsNoPenPathsForAnEmptyWhiteImage() {
         val bitmap = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888)
         try {
