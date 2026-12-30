@@ -145,6 +145,7 @@ object StudioJsonCodec {
                     put("opacity", el.opacity.toDouble())
                     put("startTimeSec", el.startTimeSec.toDouble())
                     put("durationSec", el.durationSec.toDouble())
+                    put("animationSpeed", el.animationSpeed.toDouble())
                     put("animation", el.animation.id)
                     put("colorHex", el.colorHex)
                     put("text", el.text)
@@ -206,6 +207,7 @@ object StudioJsonCodec {
                 opacity = obj.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
                 startTimeSec = obj.optDouble("startTimeSec", 0.0).toFloat().coerceAtLeast(0f),
                 durationSec = obj.optDouble("durationSec", 2.0).toFloat().coerceIn(0.3f, 30f),
+                animationSpeed = obj.optDouble("animationSpeed", 1.0).toFloat().coerceIn(0.5f, 2.5f),
                 animation = ElementAnimation.fromId(obj.optString("animation", "draw_hand")),
                 colorHex = obj.optLong("colorHex", 0xFF14213D),
                 text = obj.optString("text", ""),
