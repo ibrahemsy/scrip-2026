@@ -184,6 +184,7 @@ object StudioJsonCodec {
                     put("fadeInSec", clip.fadeInSec.toDouble())
                     put("fadeOutSec", clip.fadeOutSec.toDouble())
                     put("rotationDeg", clip.rotationDeg.toDouble())
+                    put("fitMode", clip.fitMode.id)
                 }
             )
         }
@@ -220,6 +221,7 @@ object StudioJsonCodec {
                 fadeInSec = obj.optDouble("fadeInSec", 0.0).toFloat().coerceAtLeast(0f),
                 fadeOutSec = obj.optDouble("fadeOutSec", 0.0).toFloat().coerceAtLeast(0f),
                 rotationDeg = obj.optDouble("rotationDeg", 0.0).toFloat().coerceIn(-180f, 180f),
+                fitMode = VideoLayerFitMode.fromId(obj.optString("fitMode", "cover")),
             )
         }
 
