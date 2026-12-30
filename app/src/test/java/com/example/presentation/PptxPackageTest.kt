@@ -28,6 +28,7 @@ class PptxPackageTest {
                 assertTrue(zip.getEntry("ppt/presentation.xml") != null)
                 assertTrue(zip.getEntry("ppt/slides/slide1.xml") != null)
                 assertTrue(zip.getEntry("ppt/slides/slide2.xml") != null)
+                assertTrue(zip.getEntry("ppt/notesSlides/notesSlide1.xml") != null)
                 val xml = zip.getInputStream(zip.getEntry("ppt/slides/slide1.xml"))
                     .bufferedReader().use { it.readText() }
                 assertTrue(xml.contains("عنوان الشريحة الأولى"))
@@ -55,6 +56,7 @@ class PptxPackageTest {
             assertTrue(imported.slides.first().objects.any { it.text.contains("عنوان الشريحة الأولى") })
             assertTrue(imported.slides.first().objects.any { it.kind == SlideObjectKind.RECTANGLE })
             assertEquals(SlideTransition.FADE, imported.slides.first().transition)
+            assertEquals("ملاحظات المقدم", imported.slides.first().notes)
             assertFalse(imported.slides.last().objects.isEmpty())
         } finally {
             directory.deleteRecursively()
