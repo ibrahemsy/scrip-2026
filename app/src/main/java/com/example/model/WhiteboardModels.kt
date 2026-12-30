@@ -106,6 +106,7 @@ enum class AppDestination(val route: String, val labelAr: String) {
     LABS("labs", "المختبرات"),
     SKETCHES("sketches", "الرسومات"),
     PRESENTATIONS("presentations", "العروض"),
+    MEDIA_LIBRARY("media_library", "مكتبة الوسائط"),
     PROJECTS("projects", "مشاريعي"),
 }
 
