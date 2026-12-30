@@ -27,6 +27,7 @@ import com.example.drawing.VideoFrameLayer
 import com.example.model.ExportResolution
 import com.example.model.StudioProject
 import com.example.model.TransitionType
+import com.example.model.VideoClipTimeline
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -248,12 +249,7 @@ class StudioVideoExporter(private val context: Context) {
                     // Render into a reusable frame bitmap so scene transitions can blend
                     // the previous scene without depending on screenshots of the codec surface.
                     sceneFrameBitmap.eraseColor(Color.WHITE)
-                    val activeVideoLayers = scene.videoClips
-                        .filter { clip ->
-                            tSec >= clip.startTimeSec &&
-                                tSec < clip.startTimeSec + clip.durationSec
-                        }
-                        .sortedBy { it.trackIndex }
+                    val activeVideoLayers = VideoClipTimeline.activeAt(scene.videoClips, tSec)
                         .mapNotNull { clip ->
                             activeVideoRetrievers[clip.id]?.let { retriever ->
                                 val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
