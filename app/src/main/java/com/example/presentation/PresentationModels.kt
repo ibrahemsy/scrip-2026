@@ -8,7 +8,8 @@ enum class SlideObjectKind(val id: String, val labelAr: String) {
     ELLIPSE("ellipse", "دائرة أو شكل بيضوي"),
     LINE("line", "خط"),
     IMAGE("image", "صورة"),
-    TABLE("table", "جدول");
+    TABLE("table", "جدول"),
+    CHART("chart", "رسم بياني");
 
     companion object {
         fun fromId(id: String): SlideObjectKind =
@@ -123,6 +124,9 @@ data class SlideObject(
     val cropRight: Int = 0,
     val cropBottom: Int = 0,
     val tableCells: List<List<String>> = emptyList(),
+    val chartType: String = "column",
+    val chartLabels: List<String> = emptyList(),
+    val chartValues: List<Float> = emptyList(),
     val zOrder: Int = 0,
 )
 
@@ -217,6 +221,9 @@ object PresentationDeckCodec {
                                     put("cropRight", item.cropRight)
                                     put("cropBottom", item.cropBottom)
                                     put("tableCells", org.json.JSONArray().apply { item.tableCells.forEach { row -> put(org.json.JSONArray(row)) } })
+                                    put("chartType", item.chartType)
+                                    put("chartLabels", org.json.JSONArray(item.chartLabels))
+                                    put("chartValues", org.json.JSONArray().apply { item.chartValues.forEach { put(it.toDouble()) } })
                                     put("zOrder", item.zOrder)
                                 })
                             }
@@ -264,6 +271,13 @@ object PresentationDeckCodec {
                             val row = rows.optJSONArray(rowIndex) ?: return@mapNotNull null
                             (0 until row.length()).map { cellIndex -> row.optString(cellIndex, "") }
                         }
+                    },
+                    chartType = obj.optString("chartType", "column").takeIf { it in setOf("column", "line") } ?: "column",
+                    chartLabels = (obj.optJSONArray("chartLabels") ?: org.json.JSONArray()).let { labels ->
+                        (0 until labels.length()).map { labels.optString(it, "") }.take(40)
+                    },
+                    chartValues = (obj.optJSONArray("chartValues") ?: org.json.JSONArray()).let { values ->
+                        (0 until values.length()).map { values.optDouble(it, 0.0).toFloat().coerceIn(-1_000_000f, 1_000_000f) }.take(40)
                     },
                     zOrder = obj.optInt("zOrder", objectIndex),
                 )
