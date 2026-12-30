@@ -181,6 +181,7 @@ object PptxPackageReader {
         var cropTop: Int = 0,
         var cropRight: Int = 0,
         var cropBottom: Int = 0,
+        val tableCells: MutableList<List<String>> = mutableListOf(),
         var zOrder: Int = 0,
     )
 
@@ -203,6 +204,8 @@ object PptxPackageReader {
         var zOrder = 0
         var title = "الشريحة ${slideIndex + 1}"
         var transition = SlideTransition.NONE
+        var currentTableRow: MutableList<String>? = null
+        var currentTableCell: StringBuilder? = null
 
         while (parser.eventType != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
@@ -212,6 +215,9 @@ object PptxPackageReader {
                         "txBody" -> inTextBody = true
                         "sp" -> current = ObjectBuilder(SlideObjectKind.TEXT, zOrder = zOrder++)
                         "pic" -> current = ObjectBuilder(SlideObjectKind.IMAGE, zOrder = zOrder++)
+                        "graphicFrame" -> current = ObjectBuilder(SlideObjectKind.TABLE, zOrder = zOrder++)
+                        "tr" -> if (current?.kind == SlideObjectKind.TABLE) currentTableRow = mutableListOf()
+                        "tc" -> if (current?.kind == SlideObjectKind.TABLE) currentTableCell = StringBuilder()
                         "off" -> current?.let {
                             it.x = attribute(parser, "x").toLongOrNull() ?: it.x
                             it.y = attribute(parser, "y").toLongOrNull() ?: it.y
@@ -260,13 +266,25 @@ object PptxPackageReader {
                                 else -> "left"
                             }
                         }
-                        "t" -> current?.text?.append(parser.nextText())
+                        "t" -> {
+                            val value = parser.nextText()
+                            if (currentTableCell != null) currentTableCell?.append(value)
+                            else current?.text?.append(value)
+                        }
                     }
                 }
                 XmlPullParser.END_TAG -> {
                     if (parser.name == "txBody") inTextBody = false
                     if (parser.name == "bg") inBackground = false
-                    if (parser.name == "sp" || parser.name == "pic") {
+                    if (parser.name == "tc" && current?.kind == SlideObjectKind.TABLE) {
+                        currentTableRow?.add(currentTableCell?.toString().orEmpty())
+                        currentTableCell = null
+                    }
+                    if (parser.name == "tr" && current?.kind == SlideObjectKind.TABLE) {
+                        current?.tableCells?.add(currentTableRow?.toList().orEmpty())
+                        currentTableRow = null
+                    }
+                    if (parser.name == "sp" || parser.name == "pic" || parser.name == "graphicFrame") {
                         current?.let { builder ->
                             val nx = ((builder.x.toDouble() / slideWidthEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
                             val ny = ((builder.y.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
@@ -274,6 +292,7 @@ object PptxPackageReader {
                             val nh = ((builder.cy.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(100, 10_000)
                             val kind = when {
                                 builder.kind == SlideObjectKind.IMAGE -> SlideObjectKind.IMAGE
+                                builder.kind == SlideObjectKind.TABLE -> SlideObjectKind.TABLE
                                 builder.text.isNotBlank() -> SlideObjectKind.TEXT
                                 builder.geometry == "ellipse" -> SlideObjectKind.ELLIPSE
                                 builder.geometry == "line" -> SlideObjectKind.LINE
@@ -316,6 +335,7 @@ object PptxPackageReader {
                                 cropTop = builder.cropTop,
                                 cropRight = builder.cropRight,
                                 cropBottom = builder.cropBottom,
+                                tableCells = builder.tableCells.toList(),
                                 zOrder = builder.zOrder,
                             )
                         }
