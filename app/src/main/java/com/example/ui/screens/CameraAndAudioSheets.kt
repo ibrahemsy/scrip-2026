@@ -89,12 +89,14 @@ import androidx.compose.material3.FilterChip
 @Composable
 fun CameraAndSceneSheet(
     scene: StudioScene,
-    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType, visualFilter: SceneVisualFilter) -> Unit,
+    onSave: (title: String, narration: String, subtitleText: String, showSubtitle: Boolean, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType, visualFilter: SceneVisualFilter) -> Unit,
     onDeleteScene: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var title by remember(scene.id) { mutableStateOf(scene.title) }
     var narration by remember(scene.id) { mutableStateOf(scene.narration) }
+    var subtitleText by remember(scene.id) { mutableStateOf(scene.subtitleText) }
+    var showSubtitle by remember(scene.id) { mutableStateOf(scene.showSubtitle) }
     var transition by remember(scene.id) { mutableStateOf(scene.transition) }
     var visualFilter by remember(scene.id) { mutableStateOf(scene.visualFilter) }
     var duration by remember(scene.id) { mutableFloatStateOf(scene.durationSec) }
@@ -135,6 +137,32 @@ fun CameraAndSceneSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
+            Text("الترجمة الظاهرة على الفيديو", style = MaterialTheme.typography.titleSmall)
+            OutlinedTextField(
+                value = subtitleText,
+                onValueChange = { subtitleText = it },
+                label = { Text("نص الترجمة") },
+                placeholder = { Text("اكتب الترجمة التي تظهر أسفل المشهد") },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("إظهار الترجمة في الفيديو", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "تُحرق الترجمة داخل إطار الفيديو وتظهر في المعاينة والتصدير.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = showSubtitle, onCheckedChange = { showSubtitle = it })
+            }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("مدة المشهد", style = MaterialTheme.typography.titleSmall)
@@ -225,6 +253,8 @@ fun CameraAndSceneSheet(
                         onSave(
                             title,
                             narration,
+                            subtitleText,
+                            showSubtitle,
                             duration,
                             CameraKeyframe(startZoom, startPanX, startPanY),
                             CameraKeyframe(endZoom, endPanX, endPanY),
