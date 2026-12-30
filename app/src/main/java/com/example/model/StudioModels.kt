@@ -77,6 +77,7 @@ enum class ShapeKind(val id: String, val labelAr: String) {
 
 enum class ElementAnimation(val id: String, val labelAr: String) {
     DRAW_HAND("draw_hand", "رسم باليد"),
+    REVEAL_IMAGE("reveal_image", "مطابقة الصورة الأصلية بالألوان"),
     TYPEWRITER("typewriter", "كتابة تدريجية"),
     FADE_IN("fade_in", "تلاشي"),
     ZOOM_IN("zoom_in", "تكبير"),
