@@ -27,6 +27,8 @@ class StudioJsonCodecVideoClipTest {
             widthNorm = 0.42f,
             heightNorm = 0.38f,
             opacity = 0.64f,
+            fadeInSec = 1.1f,
+            fadeOutSec = 1.4f,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -57,6 +59,8 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.widthNorm, restoredClip.widthNorm, 0.0001f)
         assertEquals(originalClip.heightNorm, restoredClip.heightNorm, 0.0001f)
         assertEquals(originalClip.opacity, restoredClip.opacity, 0.0001f)
+        assertEquals(originalClip.fadeInSec, restoredClip.fadeInSec, 0.0001f)
+        assertEquals(originalClip.fadeOutSec, restoredClip.fadeOutSec, 0.0001f)
     }
 
     @Test
@@ -95,6 +99,8 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(1f, clip.widthNorm, 0.0001f)
         assertEquals(1f, clip.heightNorm, 0.0001f)
         assertEquals(1f, clip.opacity, 0.0001f)
+        assertEquals(0f, clip.fadeInSec, 0.0001f)
+        assertEquals(0f, clip.fadeOutSec, 0.0001f)
     }
 
     @Test
