@@ -210,6 +210,7 @@ fun EditorScreen(
     onSetMusicDuckingLevel: (Float) -> Unit = {},
     onSetMusicDuckingAttack: (Int) -> Unit = {},
     onSetMusicDuckingRelease: (Int) -> Unit = {},
+    onCleanAudioClip: (AudioClip, Float) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     if (project == null || project.scenes.isEmpty()) {
@@ -953,6 +954,7 @@ fun EditorScreen(
             onPreviewClip = onPreviewClip,
             onDeleteClip = onDeleteClip,
             onUpdateClip = onUpdateAudioClip,
+            onCleanClip = onCleanAudioClip,
             onPickMusic = { musicPicker.launch(arrayOf("audio/*")) },
             onPickSceneAudio = { kind ->
                 pendingSceneAudioKind = kind
