@@ -3,6 +3,7 @@ package com.example.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -43,6 +44,7 @@ data class StudioProjectEntity(
     val scenesJson: String,
     val referencesJson: String = "[]",
     val quizJson: String = "[]",
+    @ColumnInfo(defaultValue = "'{}'") val contentProfileJson: String = "{}",
     val updatedAtMillis: Long,
 )
 
@@ -63,6 +65,7 @@ fun StudioProjectEntity.toDomain(): StudioProject = StudioProject(
     scenes = StudioJsonCodec.decodeScenes(scenesJson),
     references = StudioJsonCodec.decodeReferences(referencesJson),
     quizQuestions = StudioJsonCodec.decodeQuiz(quizJson),
+    contentProfile = StudioJsonCodec.decodeContentProfile(contentProfileJson),
     updatedAtMillis = updatedAtMillis,
 )
 
@@ -83,6 +86,7 @@ fun StudioProject.toEntity(): StudioProjectEntity = StudioProjectEntity(
     scenesJson = StudioJsonCodec.encodeScenes(scenes),
     referencesJson = StudioJsonCodec.encodeReferences(references),
     quizJson = StudioJsonCodec.encodeQuiz(quizQuestions),
+    contentProfileJson = StudioJsonCodec.encodeContentProfile(contentProfile),
     updatedAtMillis = updatedAtMillis,
 )
 
@@ -137,6 +141,12 @@ abstract class StudioDatabase : RoomDatabase() {
         /** Adds the offline-first media library without changing existing project rows. */
         val MIGRATION_3_4: Migration = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                addColumnIfMissing(
+                    db,
+                    "studio_projects",
+                    "contentProfileJson",
+                    "TEXT NOT NULL DEFAULT '{}'",
+                )
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `media_assets` (
