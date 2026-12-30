@@ -61,7 +61,7 @@ object PptxPackageWriter {
                 put(
                     zip,
                     "ppt/slides/_rels/slide$slideNumber.xml.rels",
-                    slideRelationships(relationshipIds, imageFiles),
+                    slideRelationships(slideNumber, relationshipIds, imageFiles),
                 )
                 imageFiles.forEach { (relId, image) ->
                     val extension = safeImageExtension(image)
@@ -275,14 +275,16 @@ object PptxPackageWriter {
         return """<p:pic><p:nvPicPr><p:cNvPr id="$id" name="${xml(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="$relationshipId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
     }
 
-    private fun slideRelationships(ids: Map<String, String>, images: Map<String, File>) = buildString {
+    private fun slideRelationships(
+        slideNumber: Int,
+        ids: Map<String, String>,
+        images: Map<String, File>,
+    ) = buildString {
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
         append("""<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>""")
         images.forEach { (relId, image) ->
-            val mediaName = "image_${ids.keys.indexOfFirst { ids[it] == relId } + 1}_${relId}_${image.nameWithoutExtension}.${safeImageExtension(image)}"
-            val slideNumber = ids.keys.firstOrNull { ids[it] == relId }
-            val prefix = if (slideNumber == "__background__") "image_1" else "image_1"
+            val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.${safeImageExtension(image)}"
             append("""<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>""")
         }
         append("</Relationships>")
