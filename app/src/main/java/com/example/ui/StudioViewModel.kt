@@ -793,17 +793,21 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
 
-            // Convert the raster image to editable vector paths off the UI thread.
-            val penStrokes = withContext(Dispatchers.Default) {
+            // Convert the raster image to editable vector paths off the UI thread. Keep a
+            // decode/permission error separate from a valid image that simply has no traceable
+            // visual contrast, so support diagnostics are actionable instead of misleading.
+            val traceResult = withContext(Dispatchers.Default) {
                 try {
-                    ImageToPenDrawing.extract(getApplication(), Uri.parse(localPath))
+                    ImageToPenDrawing.extract(getApplication(), Uri.parse(localPath)) to null
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
                     Log.w(TAG, "Automatic image tracing was unavailable; keeping the source image", failure)
-                    emptyList()
+                    emptyList<CustomStroke>() to (failure.localizedMessage ?: failure.javaClass.simpleName)
                 }
             }
+            val penStrokes = traceResult.first
+            val traceFailure = traceResult.second
 
             val startTime = _currentTimeSec.value.coerceIn(0f, (scene.durationSec - 0.5f).coerceAtLeast(0f))
             val preferredDuration = if (penStrokes.isNotEmpty()) {
@@ -831,6 +835,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             _selectedElementId.value = el.id
             _toastMessage.value = if (penStrokes.isNotEmpty()) {
                 "نجح تحليل الصورة واستخراج ${penStrokes.size} مسار قلم. اضغط زر التشغيل ▶ لمشاهدة اليد وهي ترسمها تدريجياً."
+            } else if (traceFailure != null) {
+                "تعذر تحليل ملف الصورة: ${traceFailure.take(120)}. أُدرجت الصورة كما هي؛ جرّب حفظها بصيغة PNG أو JPEG ثم أعد المحاولة."
             } else {
                 "لم نعثر على تفاصيل مرئية كافية لتحويلها إلى مسارات قلم؛ أُبقيت الصورة كما هي. جرّب صورة غير فارغة وبها اختلاف واضح بين العنصر والخلفية."
             }
