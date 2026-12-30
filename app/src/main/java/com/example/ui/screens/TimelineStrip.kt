@@ -140,6 +140,13 @@ fun TimelineStrip(
         mutableFloatStateOf(selectedVideoClip?.opacity ?: 1f)
     }
 
+    var selectedVideoFadeIn by remember(selectedVideoClip?.id, selectedVideoClip?.fadeInSec) {
+        mutableFloatStateOf(selectedVideoClip?.fadeInSec ?: 0f)
+    }
+    var selectedVideoFadeOut by remember(selectedVideoClip?.id, selectedVideoClip?.fadeOutSec) {
+        mutableFloatStateOf(selectedVideoClip?.fadeOutSec ?: 0f)
+    }
+
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
         return if (snapToGrid) (clamped * 2f).roundToInt() / 2f else clamped
@@ -447,6 +454,27 @@ fun TimelineStrip(
                                 },
                                 valueRange = 0f..1f,
                                 modifier = Modifier.fillMaxWidth().testTag("video_layer_opacity"),
+                            )
+                            val maxFadeSeconds = selectedVideoClip.durationSec.coerceAtMost(3f).coerceAtLeast(0.5f)
+                            Text("تلاشي بصري عند البداية: ${String.format("%.1f", selectedVideoFadeIn)} ث", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoFadeIn.coerceIn(0f, maxFadeSeconds),
+                                onValueChange = { selectedVideoFadeIn = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(fadeInSec = selectedVideoFadeIn))
+                                },
+                                valueRange = 0f..maxFadeSeconds,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_fade_in"),
+                            )
+                            Text("تلاشي بصري عند النهاية: ${String.format("%.1f", selectedVideoFadeOut)} ث", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoFadeOut.coerceIn(0f, maxFadeSeconds),
+                                onValueChange = { selectedVideoFadeOut = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(fadeOutSec = selectedVideoFadeOut))
+                                },
+                                valueRange = 0f..maxFadeSeconds,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_fade_out"),
                             )
                         }
                         IconButton(
