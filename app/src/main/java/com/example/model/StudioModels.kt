@@ -194,6 +194,8 @@ data class VideoClip(
     val durationSec: Float = 5f,
     val sourceStartSec: Float = 0f,
     val sourceDurationSec: Float = durationSec,
+    val audioVolume: Float = 1f,
+    val isAudioMuted: Boolean = false,
 )
 
 data class StudioScene(
