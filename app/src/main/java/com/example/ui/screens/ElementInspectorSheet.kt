@@ -94,6 +94,7 @@ fun ElementInspectorSheet(
         val maxForInitialStart = (sceneDurationSec - startTime).coerceAtLeast(minElementDurationSec).coerceAtMost(10f)
         mutableFloatStateOf(element.durationSec.coerceIn(minElementDurationSec, maxForInitialStart))
     }
+    var animationSpeed by remember(element.id) { mutableFloatStateOf(element.animationSpeed.coerceIn(0.5f, 2.5f)) }
     val maxDurationForCurrentStart = (sceneDurationSec - startTime)
         .coerceAtLeast(minElementDurationSec)
         .coerceAtMost(10f)
@@ -316,6 +317,29 @@ fun ElementInspectorSheet(
                 onValueChange = { duration = it },
                 valueRange = minElementDurationSec..maxDurationForCurrentStart,
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("سرعة الحركة", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "${String.format("%.1f", animationSpeed)}×",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Slider(
+                value = animationSpeed,
+                onValueChange = { animationSpeed = it },
+                valueRange = 0.5f..2.5f,
+            )
+            Text(
+                "0.5× حركة بطيئة • 1× طبيعية • 2.5× سريعة",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("نهاية العنصر", style = MaterialTheme.typography.labelMedium)
                 Text(
@@ -367,6 +391,7 @@ fun ElementInspectorSheet(
                                 opacity = opacity,
                                 startTimeSec = startTime,
                                 durationSec = duration,
+                                animationSpeed = animationSpeed,
                                 animation = animation,
                                 colorHex = colorHex,
                                 sketchId = sketchId,
