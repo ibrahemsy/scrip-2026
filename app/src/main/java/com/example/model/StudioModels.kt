@@ -206,7 +206,7 @@ data class AudioClip(
 )
 
 /**
- * A video-source clip placed on the scene's visual track.
+ * A video-source clip placed on one of the scene's composited visual tracks.
  * The visible trim is expressed by start/duration; sourceStart/sourceDuration
  * retain the relationship to the original local media file.
  */
