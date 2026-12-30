@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.provider.OpenableColumns
@@ -58,6 +59,7 @@ import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
 import com.example.drawing.EducationDrawingRasterizer
 import com.example.drawing.ImageToPenDrawing
+import com.example.drawing.ImageBackgroundRemover
 
 private const val TAG = "StudioViewModel"
 
@@ -769,6 +771,128 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 _toastMessage.value = failure.localizedMessage ?: "تعذر إدراج الرسم في المشهد."
             }
         }
+    }
+
+    fun removeImageBackground(elementId: String, tolerance: Float = 42f) {
+        val scene = activeSceneOrNull() ?: return
+        val element = scene.elements.firstOrNull { it.id == elementId && it.type == ElementType.IMAGE } ?: return
+        val targetSceneId = scene.id
+        viewModelScope.launch {
+            try {
+                val sourceBitmap = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val uri = Uri.parse(element.imageUri)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    app.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    } ?: throw IllegalArgumentException("تعذر فتح الصورة الأصلية.")
+                    val maxDimension = 1800
+                    var sample = 1
+                    while (bounds.outWidth / sample > maxDimension || bounds.outHeight / sample > maxDimension) {
+                        sample *= 2
+                    }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    }
+                    app.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, options)
+                    } ?: throw IllegalArgumentException("تعذر فك ترميز الصورة.")
+                }
+                val resultBitmap = try {
+                    withContext(Dispatchers.Default) {
+                        ImageBackgroundRemover.removeSolidBackground(sourceBitmap, tolerance)
+                    }
+                } finally {
+                    sourceBitmap.recycle()
+                }
+                val processedPath = try {
+                    withContext(Dispatchers.IO) {
+                        val imageDirectory = File(getApplication<Application>().filesDir, "images").apply { mkdirs() }
+                        val destination = File(imageDirectory, "cutout_${UUID.randomUUID()}.png")
+                        destination.outputStream().use { output ->
+                            check(resultBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
+                                "تعذر حفظ الصورة بعد إزالة الخلفية."
+                            }
+                        }
+                        Uri.fromFile(destination).toString()
+                    }
+                } finally {
+                    resultBitmap.recycle()
+                }
+                mutateProject(pushUndo = true) { project ->
+                    project.copy(
+                        scenes = project.scenes.map { current ->
+                            if (current.id != targetSceneId) current
+                            else current.copy(
+                                elements = current.elements.map { item ->
+                                    if (item.id == elementId) item.copy(
+                                        imageUri = processedPath,
+                                        customStrokes = emptyList(),
+                                        animation = ElementAnimation.ZOOM_IN,
+                                    ) else item
+                                },
+                            )
+                        },
+                    )
+                }
+                _toastMessage.value = "تم قص الخلفية المتجانسة وحفظ صورة شفافة جديدة"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Image background removal failed", failure)
+                _toastMessage.value = "تعذر قص الخلفية: ${failure.localizedMessage ?: "جرّب صورة بخلفية موحدة"}"
+            }
+        }
+    }
+
+    fun setSceneBackgroundImageFromUri(uri: Uri) {
+        val targetSceneId = activeSceneOrNull()?.id ?: return
+        viewModelScope.launch {
+            try {
+                val localPath = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val mime = app.contentResolver.getType(uri).orEmpty()
+                    val extension = when (mime.lowercase()) {
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        else -> "jpg"
+                    }
+                    val imageDirectory = File(app.filesDir, "images").apply { mkdirs() }
+                    val destination = File(
+                        imageDirectory,
+                        "scene_background_${UUID.randomUUID()}.$extension",
+                    )
+                    val input = app.contentResolver.openInputStream(uri)
+                        ?: throw IllegalArgumentException("تعذر فتح صورة الخلفية.")
+                    input.use { source ->
+                        FileOutputStream(destination).use { output -> source.copyTo(output) }
+                    }
+                    Uri.fromFile(destination).toString()
+                }
+                mutateProject(pushUndo = true) { project ->
+                    project.copy(
+                        scenes = project.scenes.map { scene ->
+                            if (scene.id == targetSceneId) scene.copy(backgroundImageUri = localPath) else scene
+                        },
+                    )
+                }
+                _toastMessage.value = "تم استبدال خلفية المشهد بالصورة الجديدة"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Failed setting scene background image", failure)
+                _toastMessage.value = "تعذر تعيين الخلفية: ${failure.localizedMessage ?: "تحقق من الصورة"}"
+            }
+        }
+    }
+
+    fun clearSceneBackgroundImage() {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(backgroundImageUri = "")
+        }
+        _toastMessage.value = "تمت إزالة صورة الخلفية"
     }
 
     fun addImageElementFromUri(uri: Uri) {

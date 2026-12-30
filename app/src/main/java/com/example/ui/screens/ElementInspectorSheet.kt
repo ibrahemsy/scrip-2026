@@ -73,6 +73,7 @@ fun ElementInspectorSheet(
     onUpdate: (CanvasElement) -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onRemoveBackground: (String, Float) -> Unit = { _, _ -> },
     onBringForward: () -> Unit,
     onSendBackward: () -> Unit,
     onDismiss: () -> Unit,
@@ -102,6 +103,7 @@ fun ElementInspectorSheet(
     var shapeKind by remember(element.id) { mutableStateOf(element.shapeKind) }
     var isVisible by remember(element.id) { mutableStateOf(element.isVisible) }
     var isLocked by remember(element.id) { mutableStateOf(element.isLocked) }
+    var backgroundTolerance by remember(element.id) { mutableFloatStateOf(42f) }
     val availableAnimations = remember(element.type) {
         ElementAnimation.entries.filter {
             element.type == ElementType.IMAGE || it != ElementAnimation.REVEAL_IMAGE
@@ -182,6 +184,26 @@ fun ElementInspectorSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (element.type == ElementType.IMAGE) {
+                Text("قص الخلفية", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "يزيل الخلفية المتجانسة المتصلة بحواف الصورة مثل الأبيض أو الأخضر أو الأزرق. لا يحل محل قصّ الأشخاص بالذكاء الاصطناعي في الصور ذات الخلفيات المعقدة.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("حساسية القص: ${backgroundTolerance.toInt()}")
+                Slider(
+                    value = backgroundTolerance,
+                    onValueChange = { backgroundTolerance = it },
+                    valueRange = 12f..100f,
+                )
+                Button(
+                    onClick = { onRemoveBackground(element.id, backgroundTolerance) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("إزالة الخلفية المتجانسة")
+                }
             }
 
             if (element.type == ElementType.SKETCH) {

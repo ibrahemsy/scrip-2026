@@ -79,6 +79,7 @@ object StudioJsonCodec {
                     put("id", scene.id)
                     put("title", scene.title)
                     put("narration", scene.narration)
+                    put("backgroundImageUri", scene.backgroundImageUri)
                     put("durationSec", scene.durationSec.toDouble())
                     put("transition", scene.transition.id)
                     put("cameraStart", encodeCamera(scene.cameraStart))
@@ -98,6 +99,7 @@ object StudioJsonCodec {
                 id = obj.optString("id", UUID.randomUUID().toString()),
                 title = obj.optString("title", "مشهد ${i + 1}"),
                 narration = obj.optString("narration", ""),
+                backgroundImageUri = obj.optString("backgroundImageUri", ""),
                 durationSec = obj.optDouble("durationSec", 8.0).toFloat().coerceIn(2f, 60f),
                 transition = TransitionType.fromId(obj.optString("transition", "fade")),
                 cameraStart = decodeCamera(obj.optJSONObject("cameraStart")),

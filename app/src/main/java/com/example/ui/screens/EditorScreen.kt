@@ -158,6 +158,9 @@ fun EditorScreen(
     onOpenSketches: () -> Unit,
     onAddShape: (ShapeKind) -> Unit,
     onImportImage: (Uri) -> Unit,
+    onImportBackgroundImage: (Uri) -> Unit = {},
+    onClearBackgroundImage: () -> Unit = {},
+    onRemoveImageBackground: (String, Float) -> Unit = { _, _ -> },
     onAddFreehand: (List<CustomStroke>, Long) -> Unit,
     onAddScene: () -> Unit,
     onDeleteScene: () -> Unit,
@@ -265,6 +268,9 @@ fun EditorScreen(
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onImportImage(uri)
+    }
+    val backgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onImportBackgroundImage(uri)
     }
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImportMusic(uri)
@@ -536,6 +542,16 @@ fun EditorScreen(
                 item {
                     ToolPill(Icons.Rounded.Image, "صورة") {
                         imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                item {
+                    ToolPill(Icons.Rounded.Image, "خلفية") {
+                        backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                if (scene.backgroundImageUri.isNotBlank()) {
+                    item {
+                        ToolPill(Icons.Rounded.Close, "إزالة الخلفية", onClearBackgroundImage)
                     }
                 }
                 item { ToolPill(Icons.Rounded.StarOutline, "شكل") { onAddShape(ShapeKind.CALLOUT) } }
@@ -913,6 +929,7 @@ fun EditorScreen(
                 onDeleteElement(selectedElement.id)
                 showInspector = false
             },
+            onRemoveBackground = onRemoveImageBackground,
             onBringForward = { onReorderElementZ(selectedElement.id, true) },
             onSendBackward = { onReorderElementZ(selectedElement.id, false) },
             onDismiss = { showInspector = false },
