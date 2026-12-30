@@ -1,0 +1,327 @@
+package com.example.presentation
+
+import android.util.Xml
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.StringReader
+import java.util.zip.ZipInputStream
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
+
+/**
+ * Imports the editable subset of PresentationML: slide order/size, text boxes, simple
+ * preset shapes, flat background colors and embedded raster pictures.
+ *
+ * The source file is never modified. Embedded media is extracted into the local deck folder.
+ */
+object PptxPackageReader {
+    private const val REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    private const val MAX_TOTAL_BYTES = 250L * 1024L * 1024L
+    private const val MAX_ENTRY_BYTES = 45L * 1024L * 1024L
+
+    fun read(input: File, assetsDirectory: File): PresentationDeck {
+        require(input.isFile && input.length() > 0L) { "ملف PowerPoint غير موجود أو فارغ." }
+        val parts = readPackage(input)
+        val presentationXml = parts["ppt/presentation.xml"]
+            ?: throw IllegalArgumentException("الملف لا يحتوي على بنية PowerPoint صالحة.")
+        val presentationRels = parseRelationships(parts["ppt/_rels/presentation.xml.rels"].orEmpty())
+        val slideOrder = parseSlideOrder(presentationXml)
+        val orderedSlideParts = slideOrder.mapNotNull { relId ->
+            presentationRels[relId]?.let { resolvePart("ppt/presentation.xml", it) }
+        }.ifEmpty {
+            parts.keys.filter { it.matches(Regex("ppt/slides/slide[0-9]+\\.xml")) }.sortedBy {
+                it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: Int.MAX_VALUE
+            }
+        }
+        require(orderedSlideParts.isNotEmpty()) { "لم يتم العثور على شرائح داخل ملف PowerPoint." }
+
+        val size = parseSlideSize(presentationXml)
+        val deckId = java.util.UUID.randomUUID().toString()
+        val mediaFolder = File(assetsDirectory, "media").apply { mkdirs() }
+        val slides = orderedSlideParts.mapIndexed { index, part ->
+            val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
+            val relsPart = part.substringBeforeLast('/') + "/_rels/" + part.substringAfterLast('/') + ".rels"
+            val rels = parseRelationships(parts[relsPart].orEmpty())
+            parseSlide(xml, part, rels, parts, mediaFolder, index)
+        }
+
+        return PresentationDeck(
+            id = deckId,
+            title = input.nameWithoutExtension.ifBlank { "عرض مستورد" },
+            author = "PowerPoint import",
+            widthEmu = size.first,
+            heightEmu = size.second,
+            slides = slides,
+        )
+    }
+
+    private fun readPackage(input: File): Map<String, ByteArray> {
+        val entries = linkedMapOf<String, ByteArray>()
+        var totalBytes = 0L
+        ZipInputStream(input.inputStream().buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.isDirectory) {
+                    zip.closeEntry()
+                    continue
+                }
+                val name = normalizePath(entry.name)
+                if (name.startsWith("../") || name.startsWith("/") || name.contains("/../")) {
+                    throw IllegalArgumentException("ملف PowerPoint يحتوي على مسار داخلي غير آمن.")
+                }
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var entryBytes = 0L
+                while (true) {
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    entryBytes += read
+                    totalBytes += read
+                    require(entryBytes <= MAX_ENTRY_BYTES && totalBytes <= MAX_TOTAL_BYTES) {
+                        "حجم ملف العرض أكبر من الحد الآمن للاستيراد."
+                    }
+                    output.write(buffer, 0, read)
+                }
+                if (name.endsWith(".xml") || name.endsWith(".rels") ||
+                    name.startsWith("ppt/slides/") || name.startsWith("ppt/media/") ||
+                    name == "docProps/core.xml"
+                ) {
+                    entries[name] = output.toByteArray()
+                }
+                zip.closeEntry()
+            }
+        }
+        return entries
+    }
+
+    private fun parseRelationships(xmlBytes: ByteArray): Map<String, String> {
+        if (xmlBytes.isEmpty()) return emptyMap()
+        val result = linkedMapOf<String, String>()
+        val parser = parser(xmlBytes)
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "Relationship") {
+                val id = attribute(parser, "Id")
+                val target = attribute(parser, "Target")
+                val mode = attribute(parser, "TargetMode")
+                if (id.isNotBlank() && target.isNotBlank() && mode != "External") {
+                    result[id] = target
+                }
+            }
+            parser.next()
+        }
+        return result
+    }
+
+    private fun parseSlideOrder(xml: ByteArray): List<String> {
+        val ids = mutableListOf<String>()
+        val parser = parser(xml)
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "sldId") {
+                val id = (0 until parser.attributeCount).firstNotNullOfOrNull { index ->
+                    if (parser.getAttributeName(index) == "id" && parser.getAttributeNamespace(index) == REL_NS) {
+                        parser.getAttributeValue(index)
+                    } else null
+                } ?: attribute(parser, "r:id")
+                if (id.isNotBlank()) ids += id
+            }
+            parser.next()
+        }
+        return ids
+    }
+
+    private fun parseSlideSize(xml: ByteArray): Pair<Long, Long> {
+        val parser = parser(xml)
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "sldSz") {
+                val width = attribute(parser, "cx").toLongOrNull()
+                val height = attribute(parser, "cy").toLongOrNull()
+                if (width != null && height != null && width > 0 && height > 0) return width to height
+            }
+            parser.next()
+        }
+        return 12_192_000L to 6_858_000L
+    }
+
+    private data class ObjectBuilder(
+        val kind: SlideObjectKind,
+        var x: Long = 0L,
+        var y: Long = 0L,
+        var cx: Long = 2_000_000L,
+        var cy: Long = 900_000L,
+        val text: StringBuilder = StringBuilder(),
+        var fillColor: Long = 0L,
+        var lineColor: Long = 0xFF1F2937L,
+        var textColor: Long = 0xFF111827L,
+        var fontSize: Float = 24f,
+        var bold: Boolean = false,
+        var italic: Boolean = false,
+        var underline: Boolean = false,
+        var align: String = "left",
+        var geometry: String = "rect",
+        var imageRelId: String = "",
+        var zOrder: Int = 0,
+    )
+
+    private fun parseSlide(
+        xmlBytes: ByteArray,
+        slidePart: String,
+        relationships: Map<String, String>,
+        allParts: Map<String, ByteArray>,
+        mediaFolder: File,
+        slideIndex: Int,
+    ): PresentationSlide {
+        val (_, slideHeight) = 12_192_000L to 6_858_000L // normalized below using actual object extents when present
+        var background = 0xFFFFFFFFL
+        val objects = mutableListOf<SlideObject>()
+        val parser = parser(xmlBytes)
+        var current: ObjectBuilder? = null
+        var inBackground = false
+        var inTextBody = false
+        var zOrder = 0
+        var title = "الشريحة ${slideIndex + 1}"
+
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    when (parser.name) {
+                        "bg" -> inBackground = true
+                        "txBody" -> inTextBody = true
+                        "sp" -> current = ObjectBuilder(SlideObjectKind.TEXT, zOrder = zOrder++)
+                        "pic" -> current = ObjectBuilder(SlideObjectKind.IMAGE, zOrder = zOrder++)
+                        "off" -> current?.let {
+                            it.x = attribute(parser, "x").toLongOrNull() ?: it.x
+                            it.y = attribute(parser, "y").toLongOrNull() ?: it.y
+                        }
+                        "ext" -> current?.let {
+                            it.cx = attribute(parser, "cx").toLongOrNull() ?: it.cx
+                            it.cy = attribute(parser, "cy").toLongOrNull() ?: it.cy
+                        }
+                        "prstGeom" -> current?.let { it.geometry = attribute(parser, "prst").ifBlank { "rect" } }
+                        "blip" -> current?.let {
+                            it.imageRelId = (0 until parser.attributeCount).firstNotNullOfOrNull { index ->
+                                if (parser.getAttributeName(index) == "embed") parser.getAttributeValue(index) else null
+                            }.orEmpty()
+                        }
+                        "srgbClr" -> {
+                            val value = attribute(parser, "val")
+                            val parsed = parseColor(value)
+                            if (parsed != null) {
+                                when {
+                                    inBackground -> background = parsed
+                                    current != null && inTextBody -> current!!.textColor = parsed
+                                    current != null -> current!!.fillColor = parsed
+                                }
+                            }
+                        }
+                        "rPr", "defRPr" -> current?.let {
+                            attribute(parser, "sz").toFloatOrNull()?.let { size -> it.fontSize = (size / 100f).coerceIn(6f, 120f) }
+                            it.bold = attribute(parser, "b") == "1"
+                            it.italic = attribute(parser, "i") == "1"
+                            it.underline = attribute(parser, "u").isNotBlank() && attribute(parser, "u") != "none"
+                        }
+                        "pPr" -> current?.let {
+                            it.align = when (attribute(parser, "algn")) {
+                                "ctr" -> "center"
+                                "r" -> "right"
+                                else -> "left"
+                            }
+                        }
+                        "t" -> current?.text?.append(parser.nextText())
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "txBody") inTextBody = false
+                    if (parser.name == "bg") inBackground = false
+                    if (parser.name == "sp" || parser.name == "pic") {
+                        current?.let { builder ->
+                            val nx = ((builder.x.toDouble() / 12_192_000.0) * 10_000).toInt().coerceIn(0, 10_000)
+                            val ny = ((builder.y.toDouble() / 6_858_000.0) * 10_000).toInt().coerceIn(0, 10_000)
+                            val nw = ((builder.cx.toDouble() / 12_192_000.0) * 10_000).toInt().coerceIn(100, 10_000)
+                            val nh = ((builder.cy.toDouble() / 6_858_000.0) * 10_000).toInt().coerceIn(100, 10_000)
+                            val kind = when {
+                                builder.kind == SlideObjectKind.IMAGE -> SlideObjectKind.IMAGE
+                                builder.text.isNotBlank() -> SlideObjectKind.TEXT
+                                builder.geometry == "ellipse" -> SlideObjectKind.ELLIPSE
+                                builder.geometry == "line" -> SlideObjectKind.LINE
+                                else -> SlideObjectKind.RECTANGLE
+                            }
+                            val importedImage = if (kind == SlideObjectKind.IMAGE && builder.imageRelId.isNotBlank()) {
+                                val target = relationships[builder.imageRelId]
+                                val mediaPart = target?.let { resolvePart(slidePart, it) }
+                                val bytes = mediaPart?.let(allParts::get)
+                                if (bytes != null) {
+                                    val extension = mediaPart.substringAfterLast('.', "png").lowercase()
+                                        .takeIf { it in setOf("png", "jpg", "jpeg", "gif") } ?: "png"
+                                    val file = File(mediaFolder, "slide${slideIndex + 1}_image_${objects.size}.$extension")
+                                    file.writeBytes(bytes)
+                                    file.absolutePath
+                                } else ""
+                            } else ""
+                            objects += SlideObject(
+                                kind = kind,
+                                x = nx, y = ny, width = nw, height = nh,
+                                text = builder.text.toString().trimEnd(),
+                                fillColor = builder.fillColor,
+                                lineColor = builder.lineColor,
+                                textColor = builder.textColor,
+                                fontSizePt = builder.fontSize,
+                                bold = builder.bold,
+                                italic = builder.italic,
+                                underline = builder.underline,
+                                align = builder.align,
+                                imagePath = importedImage,
+                                zOrder = builder.zOrder,
+                            )
+                        }
+                        current = null
+                        inTextBody = false
+                    }
+                }
+            }
+            parser.next()
+        }
+
+        val firstText = objects.firstOrNull { it.text.isNotBlank() }?.text
+        if (firstText != null) title = firstText.lineSequence().first().take(80)
+        return PresentationSlide(
+            title = title,
+            backgroundColor = background,
+            objects = objects,
+        )
+    }
+
+    private fun parseColor(value: String): Long? =
+        value.takeIf { it.matches(Regex("[0-9A-Fa-f]{6}")) }?.toLongOrNull(16)?.or(0xFF000000L)
+
+    private fun parser(bytes: ByteArray): XmlPullParser =
+        XmlPullParserFactory.newInstance().newPullParser().apply {
+            setInput(ByteArrayInputStream(bytes), "UTF-8")
+        }
+
+    private fun attribute(parser: XmlPullParser, name: String): String {
+        for (index in 0 until parser.attributeCount) {
+            if (parser.getAttributeName(index) == name) return parser.getAttributeValue(index)
+        }
+        return ""
+    }
+
+    private fun resolvePart(sourcePart: String, target: String): String {
+        val combined = if (target.startsWith("/")) target.drop(1) else {
+            sourcePart.substringBeforeLast('/') + "/" + target
+        }
+        return normalizePath(combined)
+    }
+
+    private fun normalizePath(value: String): String {
+        val parts = ArrayDeque<String>()
+        value.replace('\\', '/').split('/').forEach { part ->
+            when (part) {
+                "", "." -> Unit
+                ".." -> if (parts.isNotEmpty()) parts.removeLast()
+                else -> parts.addLast(part)
+            }
+        }
+        return parts.joinToString("/")
+    }
+}
