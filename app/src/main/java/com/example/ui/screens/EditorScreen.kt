@@ -124,6 +124,7 @@ import com.example.ai.AiVisualGenerationState
 import com.example.ai.AiVisualKind
 import com.example.drawing.StudioRenderer
 import com.example.drawing.VideoFrameLayer
+import com.example.export.VideoFrameDecoder
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
 import com.example.model.AudioKind
@@ -303,9 +304,11 @@ fun EditorScreen(
                     retriever.setDataSource(clip.filePath)
                     val clipElapsed = (currentTimeSec - clip.startTimeSec).coerceAtLeast(0f)
                     val sourceTimeUs = ((clip.sourceStartSec + clipElapsed) * 1_000_000f).toLong()
-                    retriever.getFrameAtTime(
-                        sourceTimeUs,
-                        MediaMetadataRetriever.OPTION_CLOSEST,
+                    VideoFrameDecoder.decodeFrame(
+                        retriever = retriever,
+                        sourceTimeUs = sourceTimeUs,
+                        maxWidth = 960,
+                        maxHeight = 540,
                     )?.let { decoded[clip.id] = it }
                 } catch (_: Exception) {
                     // Keep other video layers available if one source is temporarily unreadable.
