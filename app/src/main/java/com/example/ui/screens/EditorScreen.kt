@@ -142,6 +142,7 @@ import com.example.model.HandStyle
 import com.example.model.ShapeKind
 import com.example.model.StudioProject
 import com.example.model.VideoClip
+import com.example.model.VideoClipTimeline
 import com.example.ui.theme.StudioTeal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -285,12 +286,7 @@ fun EditorScreen(
     val safeIndex = activeSceneIndex.coerceIn(0, project.scenes.lastIndex)
     val scene = project.scenes[safeIndex]
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
-    val activeVideoClips = scene.videoClips
-        .filter { clip ->
-            currentTimeSec >= clip.startTimeSec &&
-                currentTimeSec < clip.startTimeSec + clip.durationSec
-        }
-        .sortedBy { it.trackIndex }
+    val activeVideoClips = VideoClipTimeline.activeAt(scene.videoClips, currentTimeSec)
     val activeVideoClipKey = activeVideoClips.joinToString("|") { "${it.id}:${it.filePath}" }
     val videoFrameBucket = (currentTimeSec.coerceAtLeast(0f) * 5f).toInt()
     val videoPreviewFrames by produceState<Map<String, Bitmap>>(
