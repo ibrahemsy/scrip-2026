@@ -232,6 +232,8 @@ data class VideoClip(
     /** Visual fade duration at the beginning and end of the clip. */
     val fadeInSec: Float = 0f,
     val fadeOutSec: Float = 0f,
+    /** Rotation in degrees around the centre of the video layer. */
+    val rotationDeg: Float = 0f,
 )
 
 data class StudioScene(
