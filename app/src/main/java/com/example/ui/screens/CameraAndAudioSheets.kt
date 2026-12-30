@@ -224,6 +224,7 @@ fun AudioStudioSheet(
     onMusicDuckingLevelChange: (Float) -> Unit = {},
     onMusicDuckingAttackChange: (Int) -> Unit = {},
     onMusicDuckingReleaseChange: (Int) -> Unit = {},
+    onCleanClip: (AudioClip, Float) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     var sceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
@@ -405,6 +406,7 @@ fun AudioStudioSheet(
                     var automationThreeQuarter by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[3]) }
                     var automationEnd by remember(clip.id, clip.volumeAutomation) { mutableFloatStateOf(initialAutomation[4]) }
                     var automationExpanded by remember(clip.id) { mutableStateOf(clip.volumeAutomation.isNotEmpty()) }
+                    var cleanupStrength by remember(clip.id) { mutableFloatStateOf(0.72f) }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = RoundedCornerShape(14.dp),
@@ -452,6 +454,27 @@ fun AudioStudioSheet(
                             Text("تلاشي تدريجي عند النهاية: ${String.format("%.1f", fadeOut)} ث", style = MaterialTheme.typography.labelMedium)
                             Slider(value = fadeOut, onValueChange = { fadeOut = it },
                                 onValueChangeFinished = { onUpdateClip(clip.copy(fadeOutSec = fadeOut)) }, valueRange = 0f..maxFade)
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("تنقية الضوضاء وتحسين وضوح الصوت", style = MaterialTheme.typography.titleSmall)
+                                    Text("القوة: ${(cleanupStrength * 100).toInt()}% • يقلل الضوضاء الثابتة والهمهمة مع الحفاظ على الكلام قدر الإمكان.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Slider(
+                                        value = cleanupStrength,
+                                        onValueChange = { cleanupStrength = it },
+                                        valueRange = 0.15f..1f,
+                                    )
+                                    TextButton(
+                                        onClick = { onCleanClip(clip, cleanupStrength) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("إنشاء نسخة صوتية منقّاة")
+                                    }
+                                }
+                            }
                             TextButton(onClick = {
                                 if (clip.volumeAutomation.isEmpty()) {
                                     onUpdateClip(clip.copy(volumeAutomation = listOf(automationStart, automationQuarter, automationMiddle, automationThreeQuarter, automationEnd)))
