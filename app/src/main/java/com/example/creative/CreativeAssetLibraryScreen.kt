@@ -122,6 +122,7 @@ fun CreativeAssetLibraryScreen(
                 title = "جارٍ الاتصال بالمستودع",
                 detail = "يتم جلب فهرس الرسومات والأشكال والحركات.",
                 loading = true,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             )
             filtered.isEmpty() -> CreativeLibraryStatus(
                 title = if (assets.isEmpty()) "المكتبة لا تحتوي عناصر بعد" else "لا توجد نتائج مطابقة",
@@ -131,6 +132,7 @@ fun CreativeAssetLibraryScreen(
                     "غيّر عبارة البحث أو اختر تصنيف «الكل» لعرض عناصر أخرى."
                 },
                 onRefresh = if (assets.isEmpty()) onRefresh else null,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             )
             else -> LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -220,9 +222,10 @@ private fun CreativeLibraryStatus(
     detail: String,
     loading: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().weight(1f),
+        modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
