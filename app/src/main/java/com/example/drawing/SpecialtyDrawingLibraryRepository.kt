@@ -1,21 +1,19 @@
 package com.example.drawing
 
 import android.content.Context
-import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import android.os.StatFs
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
@@ -131,6 +129,10 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         val rel = release()
         if (isArchiveInstalled()) return@withContext rel
         if (!root.exists() && !root.mkdirs()) error("تعذر إنشاء مجلد مكتبة الرسومات.")
+        val availableBytes = StatFs(appContext.filesDir.absolutePath).availableBytes
+        require(availableBytes >= rel.sizeBytes + MIN_INSTALL_HEADROOM_BYTES) {
+            "المساحة الحرة غير كافية لتنزيل مكتبة الرسومات (يلزم نحو ${(rel.sizeBytes + MIN_INSTALL_HEADROOM_BYTES) / (1024 * 1024)} MB على الأقل)."
+        }
         val partFile = File(root, "specialty-drawing-library.zip.part")
         partFile.delete()
         try {
@@ -252,8 +254,12 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
             ?.filter { child ->
                 runCatching {
                     val marker = JSONObject(File(child, INSTALLED_MARKER).readText(Charsets.UTF_8))
+                    val drawingFiles = child.listFiles { file ->
+                        file.isFile && file.name.matches(DRAWING_FILE_REGEX)
+                    }?.size ?: 0
                     marker.optString("specialtyId") == child.name &&
-                        marker.optInt("drawingCount") == EXPECTED_DRAWINGS_PER_SPECIALTY
+                        marker.optInt("drawingCount") == EXPECTED_DRAWINGS_PER_SPECIALTY &&
+                        drawingFiles == EXPECTED_DRAWINGS_PER_SPECIALTY
                 }.getOrDefault(false)
             }
             ?.map { it.name }
@@ -288,7 +294,9 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         return SpecialtyDrawingPack(
             specialty = specialty,
             drawings = drawings.mapIndexed { index, file ->
-                val type = file.name.substringAfterLast('-').removeSuffix(".svg")
+                val type = file.name.substringAfter("-stage-")
+                    .substringAfter("-", missingDelimiterValue = "")
+                    .removeSuffix(".svg")
                 val stageNumber = file.name.substringAfter("-stage-").substringBefore('-').toIntOrNull() ?: 0
                 val typeLabel = DRAWING_TYPE_LABELS[type] ?: "رسم توضيحي"
                 InstalledSpecialtyDrawing(
@@ -411,6 +419,7 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         private const val EXPECTED_SPECIALTIES = 525
         private const val EXPECTED_DRAWINGS_PER_SPECIALTY = 100
         private const val MAX_ARCHIVE_BYTES = 75L * 1024L * 1024L
+        private const val MIN_INSTALL_HEADROOM_BYTES = 24L * 1024L * 1024L
         private const val MAX_NESTED_PACK_BYTES = 2L * 1024L * 1024L
         private const val MAX_CATALOG_BYTES = 2 * 1024 * 1024
         private const val MAX_PACK_MANIFEST_BYTES = 64 * 1024
