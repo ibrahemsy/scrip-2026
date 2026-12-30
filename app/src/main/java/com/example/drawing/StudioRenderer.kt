@@ -400,6 +400,13 @@ class StudioRenderer(private val context: Context) {
                     val bAspect = if (bmp != null && sourceRect != null) {
                         sourceRect.width().toFloat() / sourceRect.height().coerceAtLeast(1)
                     } else 1f
+                    val imagePaint = Paint(bitmapPaint).apply {
+                        colorFilter = imageAdjustmentFilter(
+                            brightness = el.imageBrightness,
+                            contrast = el.imageContrast,
+                            saturation = el.imageSaturation,
+                        )
+                    }
                     val dst = if (bAspect >= 1f) {
                         RectF(-half, -half / bAspect, half, half / bAspect)
                     } else {
@@ -416,6 +423,7 @@ class StudioRenderer(private val context: Context) {
                             sourceRect = sourceRect,
                             bounds = dst,
                             progress = elemProg,
+                            paint = imagePaint,
                         )
                         if (tip != null && isCurrentlyAnimating) {
                             activeHandTip = transformLocalPoint(
@@ -447,7 +455,7 @@ class StudioRenderer(private val context: Context) {
                             activeHandInk = resolvedColor
                         }
                     } else if (bmp != null && sourceRect != null) {
-                        canvas.drawBitmap(bmp, sourceRect, dst, bitmapPaint)
+                        canvas.drawBitmap(bmp, sourceRect, dst, imagePaint)
                         framePaint.color = Color.argb(65, Color.red(palette.primaryInk), Color.green(palette.primaryInk), Color.blue(palette.primaryInk))
                         framePaint.strokeWidth = 2.5f * scale
                         canvas.drawRect(dst, framePaint)
@@ -763,12 +771,46 @@ class StudioRenderer(private val context: Context) {
      * The bitmap itself is never recolored or vectorized, so the completed image keeps its
      * original colors, texture, transparency, and fine details exactly as decoded by Android.
      */
+    private fun imageAdjustmentFilter(
+        brightness: Float,
+        contrast: Float,
+        saturation: Float,
+    ): ColorMatrixColorFilter? {
+        val b = brightness.coerceIn(-0.5f, 0.5f)
+        val c = contrast.coerceIn(0.5f, 2f)
+        val s = saturation.coerceIn(0f, 2f)
+        if (kotlin.math.abs(b) < 0.001f && kotlin.math.abs(c - 1f) < 0.001f &&
+            kotlin.math.abs(s - 1f) < 0.001f
+        ) return null
+
+        val offset = (1f - c) * 128f + b * 255f
+        val rR = 0.213f + 0.787f * s
+        val rG = 0.715f - 0.715f * s
+        val rB = 0.072f - 0.072f * s
+        val gR = 0.213f - 0.213f * s
+        val gG = 0.715f + 0.285f * s
+        val gB = 0.072f - 0.072f * s
+        val bR = 0.213f - 0.213f * s
+        val bG = 0.715f - 0.715f * s
+        val bB = 0.072f + 0.928f * s
+
+        return ColorMatrixColorFilter(
+            floatArrayOf(
+                c * rR, c * rG, c * rB, 0f, offset,
+                c * gR, c * gG, c * gB, 0f, offset,
+                c * bR, c * bG, c * bB, 0f, offset,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+    }
+
     private fun drawImageReveal(
         canvas: Canvas,
         bitmap: Bitmap,
         sourceRect: Rect,
         bounds: RectF,
         progress: Float,
+        paint: Paint = bitmapPaint,
     ): FloatArray? {
         val reveal = progress.coerceIn(0f, 1f)
         val rowCount = min(sourceRect.height(), 240).coerceAtLeast(1)
@@ -780,7 +822,7 @@ class StudioRenderer(private val context: Context) {
             val completedBottom = bounds.top + completedRows * rowHeight
             canvas.save()
             canvas.clipRect(bounds.left, bounds.top, bounds.right, completedBottom)
-            canvas.drawBitmap(bitmap, sourceRect, bounds, bitmapPaint)
+            canvas.drawBitmap(bitmap, sourceRect, bounds, paint)
             canvas.restore()
         }
 
