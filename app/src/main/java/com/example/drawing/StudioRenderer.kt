@@ -36,6 +36,7 @@ import com.example.model.SceneVisualFilter
 import com.example.model.ShapeKind
 import com.example.model.StudioScene
 import com.example.model.VideoClip
+import com.example.model.VideoLayerFitMode
 import com.example.model.VideoClipTimeline
 import kotlin.math.abs
 import kotlin.math.cos
@@ -691,18 +692,49 @@ class StudioRenderer(private val context: Context) {
             centerY + destinationHeight / 2f,
         )
 
-        // Centre-crop the source to the layer box so portrait, landscape and square clips
-        // retain their aspect ratio instead of stretching to fit the selected rectangle.
-        val sourceAspect = bitmap.width.toFloat() / bitmap.height.toFloat()
+        val sourceAspect = bitmap.width.toFloat() / bitmap.height
         val destinationAspect = destinationWidth / destinationHeight
-        val source = if (sourceAspect > destinationAspect) {
-            val cropWidth = (bitmap.height * destinationAspect).toInt().coerceIn(1, bitmap.width)
-            val left = (bitmap.width - cropWidth) / 2
-            Rect(left, 0, left + cropWidth, bitmap.height)
-        } else {
-            val cropHeight = (bitmap.width / destinationAspect).toInt().coerceIn(1, bitmap.height)
-            val top = (bitmap.height - cropHeight) / 2
-            Rect(0, top, bitmap.width, top + cropHeight)
+        val source: Rect
+        val layerDestination: RectF
+
+        when (clip.fitMode) {
+            VideoLayerFitMode.COVER -> {
+                // Fill the layer bounds and crop the excess source area while preserving aspect.
+                source = if (sourceAspect > destinationAspect) {
+                    val cropWidth = (bitmap.height * destinationAspect).toInt().coerceIn(1, bitmap.width)
+                    val left = (bitmap.width - cropWidth) / 2
+                    Rect(left, 0, left + cropWidth, bitmap.height)
+                } else {
+                    val cropHeight = (bitmap.width / destinationAspect).toInt().coerceIn(1, bitmap.height)
+                    val top = (bitmap.height - cropHeight) / 2
+                    Rect(0, top, bitmap.width, top + cropHeight)
+                }
+                layerDestination = destination
+            }
+            VideoLayerFitMode.CONTAIN -> {
+                // Keep every source pixel visible; uncovered areas remain transparent.
+                source = Rect(0, 0, bitmap.width, bitmap.height)
+                val fittedWidth: Float
+                val fittedHeight: Float
+                if (sourceAspect > destinationAspect) {
+                    fittedWidth = destinationWidth
+                    fittedHeight = destinationWidth / sourceAspect
+                } else {
+                    fittedHeight = destinationHeight
+                    fittedWidth = destinationHeight * sourceAspect
+                }
+                layerDestination = RectF(
+                    centerX - fittedWidth / 2f,
+                    centerY - fittedHeight / 2f,
+                    centerX + fittedWidth / 2f,
+                    centerY + fittedHeight / 2f,
+                )
+            }
+            VideoLayerFitMode.STRETCH -> {
+                // Use the full source and full layer bounds without aspect-ratio correction.
+                source = Rect(0, 0, bitmap.width, bitmap.height)
+                layerDestination = destination
+            }
         }
 
         val saveCount = canvas.save()
@@ -711,7 +743,7 @@ class StudioRenderer(private val context: Context) {
         }
         videoLayerPaint.alpha = (VideoClipTimeline.opacityAt(clip, timeSec) * 255f).toInt()
         try {
-            canvas.drawBitmap(bitmap, source, destination, videoLayerPaint)
+            canvas.drawBitmap(bitmap, source, layerDestination, videoLayerPaint)
         } finally {
             videoLayerPaint.alpha = 255
             canvas.restoreToCount(saveCount)

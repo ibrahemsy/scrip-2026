@@ -30,6 +30,7 @@ class StudioJsonCodecVideoClipTest {
             fadeInSec = 1.1f,
             fadeOutSec = 1.4f,
             rotationDeg = -37.5f,
+            fitMode = VideoLayerFitMode.CONTAIN,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -63,6 +64,7 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.fadeInSec, restoredClip.fadeInSec, 0.0001f)
         assertEquals(originalClip.fadeOutSec, restoredClip.fadeOutSec, 0.0001f)
         assertEquals(originalClip.rotationDeg, restoredClip.rotationDeg, 0.0001f)
+        assertEquals(originalClip.fitMode, restoredClip.fitMode)
     }
 
     @Test
@@ -104,6 +106,7 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(0f, clip.fadeInSec, 0.0001f)
         assertEquals(0f, clip.fadeOutSec, 0.0001f)
         assertEquals(0f, clip.rotationDeg, 0.0001f)
+        assertEquals(VideoLayerFitMode.COVER, clip.fitMode)
     }
 
     @Test
@@ -134,6 +137,36 @@ class StudioJsonCodecVideoClipTest {
 
         val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
         assertEquals(180f, clip.rotationDeg, 0.0001f)
+    }
+
+    @Test
+    fun unknownVideoFitModeFallsBackToCover() {
+        val projectJson = """
+            {
+              "title": "اختبار طريقة العرض",
+              "scenes": [
+                {
+                  "title": "المشهد",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "fit-mode",
+                      "label": "طبقة",
+                      "filePath": "/local/fit.mp4",
+                      "durationSec": 5,
+                      "sourceDurationSec": 5,
+                      "fitMode": "future-mode"
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
+        assertEquals(VideoLayerFitMode.COVER, clip.fitMode)
     }
 
     @Test
