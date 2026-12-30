@@ -165,6 +165,7 @@ data class StudioScene(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val narration: String = "",
+    val backgroundImageUri: String = "",
     val durationSec: Float = 8f,
     val transition: TransitionType = TransitionType.FADE,
     val cameraStart: CameraKeyframe = CameraKeyframe(1f, 0f, 0f),
