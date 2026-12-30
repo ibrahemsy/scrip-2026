@@ -117,13 +117,14 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         if (uri != null) {
             scope.launch {
                 runCatching {
+                    val importedId = java.util.UUID.randomUUID().toString()
                     val imported = withContext(Dispatchers.IO) {
                         val temp = File(context.cacheDir, "import_${System.currentTimeMillis()}.pptx")
                         context.contentResolver.openInputStream(uri)?.use { source ->
                             FileOutputStream(temp).use { output -> source.copyTo(output) }
                         } ?: throw IllegalStateException("تعذر فتح ملف PowerPoint.")
                         try {
-                            PptxPackageReader.read(temp, repository.deckFolder(java.util.UUID.randomUUID().toString()))
+                            PptxPackageReader.read(temp, repository.deckFolder(importedId), importedId)
                         } finally {
                             temp.delete()
                         }
