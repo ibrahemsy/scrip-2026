@@ -35,6 +35,7 @@ import com.example.model.HandStyle
 import com.example.model.SceneVisualFilter
 import com.example.model.ShapeKind
 import com.example.model.StudioScene
+import com.example.model.VideoClip
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -200,6 +201,7 @@ class StudioRenderer(private val context: Context) {
         selectedElementId: String? = null,
         showEditorOverlay: Boolean = false,
         videoFrameBitmap: Bitmap? = null,
+        videoFrameLayers: List<Pair<VideoClip, Bitmap>> = emptyList(),
     ) {
         val visualFilterLayer = if (scene.visualFilter == SceneVisualFilter.ORIGINAL) {
             -1
@@ -214,12 +216,33 @@ class StudioRenderer(private val context: Context) {
         val sceneDur = scene.durationSec.coerceAtLeast(1f)
         val normT = (timeSec / sceneDur).coerceIn(0f, 1f)
 
-        // 1. Scene background image replaces the board texture when configured.
-        val backgroundBitmap = videoFrameBitmap ?: loadBitmapSafely(scene.backgroundImageUri)
-        if (backgroundBitmap != null) {
-            drawBackgroundImageCover(canvas, backgroundBitmap, width, height)
+        // 1. Background board/image, followed by simultaneous video layers in track order.
+        val orderedVideoLayers = videoFrameLayers.sortedBy { it.first.trackIndex }
+        if (orderedVideoLayers.isNotEmpty()) {
+            val sceneBackground = loadBitmapSafely(scene.backgroundImageUri)
+            if (sceneBackground != null) {
+                drawBackgroundImageCover(canvas, sceneBackground, width, height)
+            } else {
+                drawBoardBackground(canvas, width, height, boardTheme, palette, scale)
+            }
+            orderedVideoLayers.forEach { (clip, bitmap) ->
+                if (clip.opacity > 0f) {
+                    drawBackgroundImageCover(
+                        canvas = canvas,
+                        bitmap = bitmap,
+                        width = width,
+                        height = height,
+                        opacity = clip.opacity,
+                    )
+                }
+            }
         } else {
-            drawBoardBackground(canvas, width, height, boardTheme, palette, scale)
+            val backgroundBitmap = videoFrameBitmap ?: loadBitmapSafely(scene.backgroundImageUri)
+            if (backgroundBitmap != null) {
+                drawBackgroundImageCover(canvas, backgroundBitmap, width, height)
+            } else {
+                drawBoardBackground(canvas, width, height, boardTheme, palette, scale)
+            }
         }
 
         // 2. Smooth Virtual Camera Zoom & Pan
@@ -685,6 +708,7 @@ class StudioRenderer(private val context: Context) {
         bitmap: Bitmap,
         width: Float,
         height: Float,
+        opacity: Float = 1f,
     ) {
         if (bitmap.width <= 0 || bitmap.height <= 0 || width <= 0f || height <= 0f) return
         val bitmapAspect = bitmap.width.toFloat() / bitmap.height
@@ -698,7 +722,9 @@ class StudioRenderer(private val context: Context) {
             val top = (bitmap.height - cropHeight) / 2
             Rect(0, top, bitmap.width, top + cropHeight)
         }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (opacity.coerceIn(0f, 1f) * 255f).toInt().coerceIn(0, 255)
+        }
         canvas.drawBitmap(bitmap, sourceRect, RectF(0f, 0f, width, height), paint)
     }
 
