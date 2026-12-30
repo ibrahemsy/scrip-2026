@@ -1968,6 +1968,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             widthNorm = updated.widthNorm.coerceIn(0.1f, 1f),
             heightNorm = updated.heightNorm.coerceIn(0.1f, 1f),
             opacity = updated.opacity.coerceIn(0f, 1f),
+            fadeInSec = updated.fadeInSec.coerceIn(0f, safeDuration),
+            fadeOutSec = updated.fadeOutSec.coerceIn(0f, safeDuration),
         )
         mutateActiveScene(pushUndo = pushUndo) { active ->
             active.copy(
