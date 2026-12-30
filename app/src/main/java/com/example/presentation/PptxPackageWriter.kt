@@ -230,13 +230,15 @@ object PptxPackageWriter {
         }
         slide.objects.sortedBy { it.zOrder }.forEachIndexed { index, item ->
             val id = index + 3
-            if (item.kind == SlideObjectKind.IMAGE) {
-                val rel = relationshipIds[item.id]
-                if (rel != null) {
-                    append(pictureXml(id, item.text.ifBlank { "صورة" }, rel, item.x, item.y, item.width, item.height, deck.widthEmu, deck.heightEmu, item.cropLeft, item.cropTop, item.cropRight, item.cropBottom))
+            when (item.kind) {
+                SlideObjectKind.IMAGE -> {
+                    val rel = relationshipIds[item.id]
+                    if (rel != null) {
+                        append(pictureXml(id, item.text.ifBlank { "صورة" }, rel, item.x, item.y, item.width, item.height, deck.widthEmu, deck.heightEmu, item.cropLeft, item.cropTop, item.cropRight, item.cropBottom))
+                    }
                 }
-            } else {
-                append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
+                SlideObjectKind.TABLE -> append(tableXml(id, item, deck.widthEmu, deck.heightEmu))
+                else -> append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
             }
         }
         append("</p:spTree></p:cSld>")
@@ -249,6 +251,36 @@ object PptxPackageWriter {
             SlideTransition.ZOOM -> append("""<p:transition spd="med"><p:zoom dir="in"/></p:transition>""")
         }
         append("</p:sld>")
+    }
+
+    private fun tableXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
+        val rows = item.tableCells.take(40).map { it.take(16) }.filter { it.isNotEmpty() }
+            .ifEmpty { listOf(listOf("العنوان", "القيمة"), listOf("العنصر 1", "البيانات")) }
+        val columnCount = rows.maxOfOrNull { it.size }?.coerceIn(1, 16) ?: 1
+        val x = item.x * widthEmu / 10_000L
+        val y = item.y * heightEmu / 10_000L
+        val width = item.width * widthEmu / 10_000L
+        val height = item.height * heightEmu / 10_000L
+        val columnWidth = (width / columnCount).coerceAtLeast(1L)
+        val rowHeight = (height / rows.size).coerceAtLeast(1L)
+        return buildString {
+            append("""<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="$id" name="جدول"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>""")
+            append("""<p:xfrm><a:off x="$x" y="$y"/><a:ext cx="$width" cy="$height"/></p:xfrm>""")
+            append("""<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl>""")
+            append("""<a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}</a:tableStyleId></a:tblPr>""")
+            append("<a:tblGrid>")
+            repeat(columnCount) { append("""<a:gridCol w="$columnWidth"/>""") }
+            append("</a:tblGrid>")
+            rows.forEach { row ->
+                append("""<a:tr h="$rowHeight">""")
+                repeat(columnCount) { column ->
+                    val cellText = row.getOrNull(column).orEmpty()
+                    append("""<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="ar-SA" sz="1200"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill></a:rPr><a:t xml:space="preserve">${xml(cellText)}</a:t></a:r><a:endParaRPr lang="ar-SA" sz="1200"/></a:p></a:txBody><a:tcPr marL="45720" marR="45720" marT="22860" marB="22860"><a:solidFill><a:solidFill/></a:solidFill><a:lnL w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnL><a:lnR w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnR><a:lnT w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnT><a:lnB w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnB></a:tcPr></a:tc>""")
+                }
+                append("</a:tr>")
+            }
+            append("</a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+        }
     }
 
     private fun shapeXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
