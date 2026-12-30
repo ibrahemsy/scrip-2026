@@ -160,6 +160,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val downloadingCreativeAssetId by vm.downloadingCreativeAssetId.collectAsStateWithLifecycle()
     val downloadedCreativeAssetIds by vm.downloadedCreativeAssetIds.collectAsStateWithLifecycle()
     val creativeAssetsMessage by vm.creativeAssetsMessage.collectAsStateWithLifecycle()
+    val specialtyDrawingLibraryState by vm.specialtyDrawingLibraryState.collectAsStateWithLifecycle()
     val aiVisualGenerationState by vm.aiVisualGenerationState.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
     val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
@@ -413,6 +414,12 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                         AppDestination.SKETCHES -> SketchesScreen(
                             hasActiveProject = activeProject != null,
                             onUseSketch = vm::addSketchElement,
+                            specialtyLibraryState = specialtyDrawingLibraryState,
+                            onLoadSpecialtyLibrary = vm::loadSpecialtyDrawingLibrary,
+                            onRetryLoadSpecialtyLibrary = vm::retryLoadSpecialtyDrawingLibrary,
+                            onInstallSpecialtyPack = vm::installSpecialtyDrawingPack,
+                            onCloseSpecialtyPack = vm::clearSelectedSpecialtyDrawingPack,
+                            onInsertSpecialtyDrawing = vm::addEducationalDrawingFromPng,
                         )
                         AppDestination.CREATIVE_LIBRARY -> CreativeAssetLibraryScreen(
                             assets = creativeAssets,
