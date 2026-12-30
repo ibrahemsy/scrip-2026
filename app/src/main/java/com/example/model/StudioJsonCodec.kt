@@ -129,6 +129,7 @@ object StudioJsonCodec {
                     put("cameraEnd", encodeCamera(scene.cameraEnd))
                     put("elements", encodeElements(scene.elements))
                     put("audioClips", encodeAudioClips(scene.audioClips))
+                    put("videoClips", encodeVideoClips(scene.videoClips))
                 }
             )
         }
@@ -155,9 +156,50 @@ object StudioJsonCodec {
                 cameraEnd = decodeCamera(obj.optJSONObject("cameraEnd")),
                 elements = decodeElements(obj.optJSONArray("elements") ?: JSONArray()),
                 audioClips = decodeAudioClips(obj.optJSONArray("audioClips") ?: JSONArray()),
+                videoClips = decodeVideoClips(obj.optJSONArray("videoClips") ?: JSONArray()),
             )
         }
     }
+
+    private fun encodeVideoClips(clips: List<VideoClip>): JSONArray {
+        val arr = JSONArray()
+        clips.forEach { clip ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", clip.id)
+                    put("label", clip.label)
+                    put("filePath", clip.filePath)
+                    put("startTimeSec", clip.startTimeSec.toDouble())
+                    put("durationSec", clip.durationSec.toDouble())
+                    put("sourceStartSec", clip.sourceStartSec.toDouble())
+                    put("sourceDurationSec", clip.sourceDurationSec.toDouble())
+                }
+            )
+        }
+        return arr
+    }
+
+    private fun decodeVideoClips(arr: JSONArray): List<VideoClip> =
+        (0 until arr.length()).mapNotNull { index ->
+            val obj = arr.optJSONObject(index) ?: return@mapNotNull null
+            val sourceDuration = obj.optDouble("sourceDurationSec", 5.0)
+                .toFloat().coerceIn(0.5f, 3600f)
+            val sourceStart = obj.optDouble("sourceStartSec", 0.0)
+                .toFloat().coerceIn(0f, (sourceDuration - 0.5f).coerceAtLeast(0f))
+            val duration = obj.optDouble("durationSec", 5.0).toFloat()
+                .coerceIn(0.5f, minOf(60f, sourceDuration - sourceStart))
+            val filePath = obj.optString("filePath", "")
+            if (filePath.isBlank()) return@mapNotNull null
+            VideoClip(
+                id = obj.optString("id", UUID.randomUUID().toString()),
+                label = obj.optString("label", "مقطع فيديو"),
+                filePath = filePath,
+                startTimeSec = obj.optDouble("startTimeSec", 0.0).toFloat().coerceIn(0f, 60f),
+                durationSec = duration,
+                sourceStartSec = sourceStart,
+                sourceDurationSec = sourceDuration,
+            )
+        }
 
     private fun encodeCamera(cam: CameraKeyframe): JSONObject = JSONObject().apply {
         put("zoom", cam.zoom.toDouble())
