@@ -55,6 +55,9 @@ class PptxPackageTest {
             assertEquals(original.heightEmu, imported.heightEmu)
             assertTrue(imported.slides.first().objects.any { it.text.contains("عنوان الشريحة الأولى") })
             assertTrue(imported.slides.first().objects.any { it.kind == SlideObjectKind.RECTANGLE })
+            val importedTable = imported.slides.first().objects.firstOrNull { it.kind == SlideObjectKind.TABLE }
+            assertTrue(importedTable != null)
+            assertEquals("اسم الطالب", importedTable?.tableCells?.firstOrNull()?.firstOrNull())
             assertEquals(SlideTransition.FADE, imported.slides.first().transition)
             assertEquals("ملاحظات المقدم", imported.slides.first().notes)
             assertFalse(imported.slides.last().objects.isEmpty())
@@ -98,6 +101,14 @@ class PptxPackageTest {
                         x = 2000, y = 3000, width = 2500, height = 2000,
                         fillColor = 0xFFDBEAFEL,
                         lineColor = 0xFF2563EBL,
+                    ),
+                    SlideObject(
+                        kind = SlideObjectKind.TABLE,
+                        x = 3000, y = 5400, width = 6000, height = 2400,
+                        tableCells = listOf(
+                            listOf("اسم الطالب", "العلامة"),
+                            listOf("ليلى", "95"),
+                        ),
                     ),
                 ),
             ),
