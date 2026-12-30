@@ -498,6 +498,8 @@ fun EditorScreen(
                 }
             }
 
+            EditorSectionHeading("معاينة التشغيل", "تحكم بالمؤشر والتشغيل والتنقل بين المشاهد.")
+
             // Transport & Scrubber Bar
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -783,6 +785,8 @@ fun EditorScreen(
                 }
             }
 
+            EditorSectionHeading("ترتيب المشاهد", "أضف المشاهد وبدّل ترتيبها واضبط إعدادات كل مشهد.")
+
             // Scenes filmstrip
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -824,6 +828,8 @@ fun EditorScreen(
                     }
                 }
             }
+
+            EditorSectionHeading("تصدير الفيديو", "راجع إعدادات الجودة والإطارات ثم صدّر ملف MP4.")
 
             // Export Controls (720p / 1080p MP4 with real Audio Muxing & Validation)
             AnimatedVisibility(visible = exportState is ExportState.Exporting) {
