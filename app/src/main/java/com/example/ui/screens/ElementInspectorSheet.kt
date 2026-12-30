@@ -102,6 +102,11 @@ fun ElementInspectorSheet(
     var shapeKind by remember(element.id) { mutableStateOf(element.shapeKind) }
     var isVisible by remember(element.id) { mutableStateOf(element.isVisible) }
     var isLocked by remember(element.id) { mutableStateOf(element.isLocked) }
+    val availableAnimations = remember(element.type) {
+        ElementAnimation.entries.filter {
+            element.type == ElementType.IMAGE || it != ElementAnimation.REVEAL_IMAGE
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -250,13 +255,20 @@ fun ElementInspectorSheet(
             // Animation picker
             Text("حركة الظهور", style = MaterialTheme.typography.titleSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ElementAnimation.entries) { anim ->
+                items(availableAnimations) { anim ->
                     FilterChip(
                         selected = animation == anim,
                         onClick = { animation = anim },
                         label = { Text(anim.labelAr) },
                     )
                 }
+            }
+            if (element.type == ElementType.IMAGE && animation == ElementAnimation.REVEAL_IMAGE) {
+                Text(
+                    "يحافظ هذا الوضع على ألوان الصورة وتفاصيلها الأصلية كما هي، ويكشفها تدريجياً بحركة يد متعرجة. النتيجة النهائية تطابق الصورة الأصلية بصرياً؛ لكنها تظل صورة نقطية وليست مسارات قلم منفصلة قابلة للتحرير.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
             }
 
             // Independent Timeline Timing
