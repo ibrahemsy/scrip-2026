@@ -13,6 +13,7 @@ import com.example.ai.StudioAiGenerator
 import com.example.ai.AiVisualKind
 import com.example.ai.AiVisualPreview
 import com.example.ai.AiVisualGenerationState
+import com.example.ai.calculateAiVisualInSampleSize
 import com.example.audio.AudioStudioController
 import com.example.audio.AudioPlaybackTiming
 import com.example.data.StudioRepository
