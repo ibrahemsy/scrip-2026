@@ -7,6 +7,8 @@ import com.example.model.AspectRatioPreset
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
 import com.example.model.CustomStroke
+import com.example.model.ContentWorkflowProfile
+import com.example.model.ContentPurpose
 import com.example.model.HandStyle
 import com.example.model.SketchAccent
 import com.example.model.StrokePoint
@@ -56,7 +58,7 @@ class StudioAiGenerator {
         text(
             """
             You are an expert educational whiteboard animation director for Academiyat Video Studio.
-            Convert the user's lesson, script, or topic into a structured, editable multi-scene Whiteboard Animation project.
+            Convert the user's brief into a structured, editable multi-scene content-production project. The purpose may be educational, marketing, brand storytelling, product demo, social media, or general.
             Match the language requested (Arabic, English, or Turkish).
             For each scene:
             - Keep title short and punchy (2 to 5 words).
@@ -67,6 +69,7 @@ class StudioAiGenerator {
             - Choose a harmonious accent color.
             - Set durationSeconds between 6 and 11.
             - Set zoomEffect=true on alternating key scenes for subtle dynamic camera zoom.
+            - For every scene, write a practical visualPrompt, a provider-ready videoGenerationPrompt, and an audioDirection. These are production instructions, not claims that media has already been generated.
             """.trimIndent()
         )
     }
@@ -235,6 +238,7 @@ class StudioAiGenerator {
         fontStyle: BoardFontStyle,
         handStyle: HandStyle,
         enableVoice: Boolean,
+        contentProfile: ContentWorkflowProfile = ContentWorkflowProfile(),
         onStatus: (String, String) -> Unit,
     ): StudioProject {
         val count = targetScenes.coerceIn(2, 8)
