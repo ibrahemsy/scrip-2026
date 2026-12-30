@@ -22,7 +22,7 @@ enum class CreativeAssetType(val id:String,val labelAr:String,val folder:String)
         fun fromId(id:String)=entries.firstOrNull{it.id==id}?:throw IllegalArgumentException("نوع أصل إبداعي غير معروف.")
     }
 }
-data class CreativeRemoteAsset(val id:String,val titleAr:String,val type:CreativeAssetType,val categoryAr:String,val descriptionAr:String,val dataPath:String,val sha256:String,val sizeBytes:Long)
+data class CreativeRemoteAsset(val id:String,val titleAr:String,val type:CreativeAssetType,val categoryAr:String,val descriptionAr:String,val dataPath:String,val blobSha1:String,val sizeBytes:Long)
 data class CreativeAnimationPreset(val animation:ElementAnimation,val speed:Float)
 
 class CreativeAssetRepository(context:Context) {
@@ -41,7 +41,7 @@ class CreativeAssetRepository(context:Context) {
 
     fun isDownloaded(asset:CreativeRemoteAsset):Boolean {
         val file=localFile(asset)
-        return file.isFile&&file.length()==asset.sizeBytes&&runCatching{sha256(file.readBytes())==asset.sha256}.getOrDefault(false)
+        return file.isFile&&file.length()==asset.sizeBytes&&runCatching{gitBlobSha1(file.readBytes())==asset.blobSha1}.getOrDefault(false)
     }
 
     suspend fun downloadAsset(asset:CreativeRemoteAsset):File = withContext(Dispatchers.IO) {
@@ -50,7 +50,7 @@ class CreativeAssetRepository(context:Context) {
         if(isDownloaded(asset)) return@withContext target
         val bytes=request(RAW_BASE+asset.dataPath,MAX_ASSET)
         require(bytes.size.toLong()==asset.sizeBytes){"حجم الملف لا يطابق الفهرس."}
-        require(sha256(bytes)==asset.sha256){"فشل التحقق من بصمة الملف القادم من المستودع."}
+        require(gitBlobSha1(bytes)==asset.blobSha1){"فشل التحقق من بصمة الملف القادم من المستودع."}
         val payload=JSONObject(bytes.toString(Charsets.UTF_8))
         require(payload.optString("assetId")==asset.id){"معرّف الملف لا يطابق الفهرس."}
         when(asset.type) {
@@ -97,7 +97,7 @@ class CreativeAssetRepository(context:Context) {
 
     private fun validateAsset(a:CreativeRemoteAsset) {
         require(a.id.matches(Regex("^[a-z0-9_-]{2,64}$")))
-        require(a.sha256.matches(Regex("^[a-f0-9]{64}$")))
+        require(a.blobSha1.matches(Regex("^[a-f0-9]{40}$")))
         require(a.sizeBytes in 2..MAX_ASSET.toLong())
         require(a.dataPath=="assets/creative-library/${a.type.folder}/${a.id}.json")
     }
@@ -132,7 +132,13 @@ class CreativeAssetRepository(context:Context) {
             return output.toByteArray()
         } finally {connection.disconnect()}
     }
-    private fun sha256(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+    private fun gitBlobSha1(bytes:ByteArray):String {
+        val header="blob ${bytes.size}\\u0000".toByteArray(Charsets.US_ASCII)
+        val digest=MessageDigest.getInstance("SHA-1")
+        digest.update(header)
+        digest.update(bytes)
+        return digest.digest().joinToString(""){"%02x".format(it)}
+    }
 
     companion object {
         private const val RAW_BASE="https://raw.githubusercontent.com/ibrahemsy/scrip-2026/content-management-platform/"
@@ -157,9 +163,9 @@ internal fun parseCreativeAssetCatalog(text:String):List<CreativeRemoteAsset> {
         val row=array.getJSONObject(i);val id=row.getString("id")
         require(ids.add(id)){"معرّف مكرر في المكتبة: $id"}
         val type=CreativeAssetType.fromId(row.getString("type"))
-        val a=CreativeRemoteAsset(id,row.optString("titleAr",id).take(120),type,row.optString("categoryAr","عام").take(80),row.optString("descriptionAr","").take(500),row.getString("path"),row.getString("sha256").lowercase(),row.getLong("sizeBytes"))
+        val a=CreativeRemoteAsset(id,row.optString("titleAr",id).take(120),type,row.optString("categoryAr","عام").take(80),row.optString("descriptionAr","").take(500),row.getString("path"),row.getString("blobSha1").lowercase(),row.getLong("sizeBytes"))
         require(id.matches(Regex("^[a-z0-9_-]{2,64}$")))
-        require(a.sha256.matches(Regex("^[a-f0-9]{64}$")))
+        require(a.blobSha1.matches(Regex("^[a-f0-9]{40}$")))
         require(a.sizeBytes in 2..(512*1024).toLong())
         require(a.dataPath=="assets/creative-library/${type.folder}/${id}.json")
         a
