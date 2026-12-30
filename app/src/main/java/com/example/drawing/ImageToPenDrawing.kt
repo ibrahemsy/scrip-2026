@@ -305,6 +305,7 @@ object ImageToPenDrawing {
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         val gradients = IntArray(width * height)
         var nonZeroCount = 0
+        val channelShifts = intArrayOf(16, 8, 0)
 
         fun channel(color: Int, shift: Int): Int {
             val alpha = (color ushr 24) and 0xFF
@@ -326,7 +327,7 @@ object ImageToPenDrawing {
                 val se = pixels[i + width + 1]
 
                 var magnitudeSquared = 0.0
-                for (shift in intArrayOf(16, 8, 0)) {
+                for (shift in channelShifts) {
                     val nwC = channel(nw, shift)
                     val nC = channel(n, shift)
                     val neC = channel(ne, shift)
