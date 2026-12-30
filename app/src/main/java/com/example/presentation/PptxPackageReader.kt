@@ -20,7 +20,7 @@ object PptxPackageReader {
     private const val MAX_TOTAL_BYTES = 250L * 1024L * 1024L
     private const val MAX_ENTRY_BYTES = 45L * 1024L * 1024L
 
-    fun read(input: File, assetsDirectory: File): PresentationDeck {
+    fun read(input: File, assetsDirectory: File, deckId: String = java.util.UUID.randomUUID().toString()): PresentationDeck {
         require(input.isFile && input.length() > 0L) { "ملف PowerPoint غير موجود أو فارغ." }
         val parts = readPackage(input)
         val presentationXml = parts["ppt/presentation.xml"]
@@ -36,22 +36,22 @@ object PptxPackageReader {
         }
         require(orderedSlideParts.isNotEmpty()) { "لم يتم العثور على شرائح داخل ملف PowerPoint." }
 
-        val size = parseSlideSize(presentationXml)
+        val slideSize = parseSlideSize(presentationXml)
         val deckId = java.util.UUID.randomUUID().toString()
         val mediaFolder = File(assetsDirectory, "media").apply { mkdirs() }
         val slides = orderedSlideParts.mapIndexed { index, part ->
             val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
             val relsPart = part.substringBeforeLast('/') + "/_rels/" + part.substringAfterLast('/') + ".rels"
             val rels = parseRelationships(parts[relsPart].orEmpty())
-            parseSlide(xml, part, rels, parts, mediaFolder, index)
+            parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
         }
 
         return PresentationDeck(
             id = deckId,
             title = input.nameWithoutExtension.ifBlank { "عرض مستورد" },
             author = "PowerPoint import",
-            widthEmu = size.first,
-            heightEmu = size.second,
+            widthEmu = slideSize.first,
+            heightEmu = slideSize.second,
             slides = slides,
         )
     }
@@ -170,8 +170,9 @@ object PptxPackageReader {
         allParts: Map<String, ByteArray>,
         mediaFolder: File,
         slideIndex: Int,
+        slideWidthEmu: Long,
+        slideHeightEmu: Long,
     ): PresentationSlide {
-        val (_, slideHeight) = 12_192_000L to 6_858_000L // normalized below using actual object extents when present
         var background = 0xFFFFFFFFL
         val objects = mutableListOf<SlideObject>()
         val parser = parser(xmlBytes)
@@ -235,10 +236,10 @@ object PptxPackageReader {
                     if (parser.name == "bg") inBackground = false
                     if (parser.name == "sp" || parser.name == "pic") {
                         current?.let { builder ->
-                            val nx = ((builder.x.toDouble() / 12_192_000.0) * 10_000).toInt().coerceIn(0, 10_000)
-                            val ny = ((builder.y.toDouble() / 6_858_000.0) * 10_000).toInt().coerceIn(0, 10_000)
-                            val nw = ((builder.cx.toDouble() / 12_192_000.0) * 10_000).toInt().coerceIn(100, 10_000)
-                            val nh = ((builder.cy.toDouble() / 6_858_000.0) * 10_000).toInt().coerceIn(100, 10_000)
+                            val nx = ((builder.x.toDouble() / slideWidthEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
+                            val ny = ((builder.y.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
+                            val nw = ((builder.cx.toDouble() / slideWidthEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(100, 10_000)
+                            val nh = ((builder.cy.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(100, 10_000)
                             val kind = when {
                                 builder.kind == SlideObjectKind.IMAGE -> SlideObjectKind.IMAGE
                                 builder.text.isNotBlank() -> SlideObjectKind.TEXT
