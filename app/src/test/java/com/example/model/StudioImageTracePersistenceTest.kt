@@ -13,6 +13,29 @@ import org.robolectric.annotation.Config
 class StudioImageTracePersistenceTest {
 
     @Test
+    fun exactColorImageRevealModeSurvivesProjectSaveAndRestore() {
+        val image = CanvasElement(
+            type = ElementType.IMAGE,
+            imageUri = "file:///private/images/original-photo.webp",
+            animation = ElementAnimation.REVEAL_IMAGE,
+            durationSec = 5f,
+            customStrokes = emptyList(),
+        )
+        val project = StudioProject(
+            title = "اختبار مطابقة ألوان الصورة",
+            scenes = listOf(StudioScene(title = "الصورة الأصلية", elements = listOf(image))),
+        )
+
+        val restored = StudioJsonCodec.decodeProject(StudioJsonCodec.encodeProject(project))
+        val restoredImage = restored.scenes.single().elements.single()
+
+        assertEquals(ElementType.IMAGE, restoredImage.type)
+        assertEquals(ElementAnimation.REVEAL_IMAGE, restoredImage.animation)
+        assertEquals(image.imageUri, restoredImage.imageUri)
+        assertTrue(restoredImage.customStrokes.isEmpty())
+    }
+
+    @Test
     fun imagePenPathsSurviveProjectSaveAndRestore() {
         val expectedStrokes = listOf(
             CustomStroke(
