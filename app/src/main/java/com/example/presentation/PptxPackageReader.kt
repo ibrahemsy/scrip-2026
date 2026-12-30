@@ -179,6 +179,7 @@ object PptxPackageReader {
         var inTextBody = false
         var zOrder = 0
         var title = "الشريحة ${slideIndex + 1}"
+        var transition = SlideTransition.NONE
 
         while (parser.eventType != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
@@ -202,6 +203,10 @@ object PptxPackageReader {
                                 if (parser.getAttributeName(index) == "embed") parser.getAttributeValue(index) else null
                             }.orEmpty()
                         }
+                        "fade" -> transition = SlideTransition.FADE
+                        "push" -> transition = SlideTransition.PUSH
+                        "wipe" -> transition = SlideTransition.WIPE
+                        "zoom" -> transition = SlideTransition.ZOOM
                         "srgbClr" -> {
                             val value = attribute(parser, "val")
                             val parsed = parseColor(value)
@@ -294,6 +299,7 @@ object PptxPackageReader {
         return PresentationSlide(
             title = title,
             backgroundColor = background,
+            transition = transition,
             objects = objects,
         )
     }
