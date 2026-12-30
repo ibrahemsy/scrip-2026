@@ -17,7 +17,7 @@ object PptxPackageWriter {
         require(deck.slides.isNotEmpty()) { "يجب أن يحتوي العرض على شريحة واحدة على الأقل." }
         output.parentFile?.mkdirs()
         ZipOutputStream(FileOutputStream(output)).use { zip ->
-            put(zip, "[Content_Types].xml", contentTypes(deck.slides.size))
+            put(zip, "[Content_Types].xml", contentTypes(deck))
             put(zip, "_rels/.rels", rootRelationships())
             put(zip, "docProps/app.xml", appProperties(deck))
             put(zip, "docProps/core.xml", coreProperties(deck))
@@ -36,6 +36,8 @@ object PptxPackageWriter {
                 val imageFiles = linkedMapOf<String, File>()
                 var nextRelationship = 2
                 val relationshipIds = mutableMapOf<String, String>()
+                val chartRelationshipIds = mutableMapOf<String, String>()
+                val chartPartNames = mutableMapOf<String, String>()
                 val backgroundImage = slide.backgroundImagePath.takeIf { it.isNotBlank() }?.let(::File)
                 if (backgroundImage?.isFile == true) {
                     val relId = "rId$nextRelationship"
@@ -44,26 +46,35 @@ object PptxPackageWriter {
                     imageFiles[relId] = backgroundImage
                 }
                 slide.objects.sortedBy { it.zOrder }.forEach { item ->
-                    if (item.kind == SlideObjectKind.IMAGE && item.imagePath.isNotBlank()) {
-                        val image = File(item.imagePath)
-                        if (image.isFile) {
+                    when (item.kind) {
+                        SlideObjectKind.IMAGE -> if (item.imagePath.isNotBlank()) {
+                            val image = File(item.imagePath)
+                            if (image.isFile) {
+                                val relId = "rId$nextRelationship"
+                                nextRelationship++
+                                relationshipIds[item.id] = relId
+                                imageFiles[relId] = image
+                            }
+                        }
+                        SlideObjectKind.CHART -> {
                             val relId = "rId$nextRelationship"
                             nextRelationship++
-                            relationshipIds[item.id] = relId
-                            imageFiles[relId] = image
+                            chartRelationshipIds[item.id] = relId
+                            chartPartNames[item.id] = "chart${slideNumber}_${chartPartNames.size + 1}.xml"
                         }
+                        else -> Unit
                     }
                 }
 
                 put(
                     zip,
                     "ppt/slides/slide$slideNumber.xml",
-                    slideXml(deck, slide, relationshipIds),
+                    slideXml(deck, slide, relationshipIds, chartRelationshipIds),
                 )
                 put(
                     zip,
                     "ppt/slides/_rels/slide$slideNumber.xml.rels",
-                    slideRelationships(slideNumber, relationshipIds, imageFiles),
+                    slideRelationships(slideNumber, relationshipIds, imageFiles, chartPartNames.mapKeys { chartRelationshipIds.getValue(it.key) }),
                 )
                 put(zip, "ppt/notesSlides/notesSlide$slideNumber.xml", notesSlide(slide))
                 put(zip, "ppt/notesSlides/_rels/notesSlide$slideNumber.xml.rels", notesSlideRelationships(slideNumber))
@@ -71,6 +82,10 @@ object PptxPackageWriter {
                     val extension = safeImageExtension(image)
                     val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.$extension"
                     putFile(zip, "ppt/media/$mediaName", image)
+                }
+                slide.objects.filter { it.kind == SlideObjectKind.CHART }.forEach { item ->
+                    val partName = chartPartNames[item.id] ?: return@forEach
+                    put(zip, "ppt/charts/$partName", chartXml(item))
                 }
                 // Replace targets created by relationship generation with deterministic media names.
                 // Slide relationship XML uses exactly the same target function.
@@ -90,7 +105,8 @@ object PptxPackageWriter {
         zip.closeEntry()
     }
 
-    private fun contentTypes(slideCount: Int) = buildString {
+    private fun contentTypes(deck: PresentationDeck) = buildString {
+        val slideCount = deck.slides.size
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         append("""<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">""")
         append("""<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>""")
@@ -109,6 +125,11 @@ object PptxPackageWriter {
         repeat(slideCount) { index ->
             append("""<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>""")
             append("""<Override PartName="/ppt/notesSlides/notesSlide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>""")
+        }
+        deck.slides.forEachIndexed { slideIndex, slide ->
+            slide.objects.filter { it.kind == SlideObjectKind.CHART }.forEachIndexed { chartIndex, _ ->
+                append("""<Override PartName="/ppt/charts/chart${slideIndex + 1}_${chartIndex + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>""")
+            }
         }
         append("</Types>")
     }
@@ -214,6 +235,7 @@ object PptxPackageWriter {
         deck: PresentationDeck,
         slide: PresentationSlide,
         relationshipIds: Map<String, String>,
+        chartRelationshipIds: Map<String, String>,
     ) = buildString {
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         append("""<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld>""")
@@ -238,6 +260,7 @@ object PptxPackageWriter {
                     }
                 }
                 SlideObjectKind.TABLE -> append(tableXml(id, item, deck.widthEmu, deck.heightEmu))
+                SlideObjectKind.CHART -> chartRelationshipIds[item.id]?.let { rel -> append(chartFrameXml(id, item, rel, deck.widthEmu, deck.heightEmu)) }
                 else -> append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
             }
         }
@@ -251,6 +274,45 @@ object PptxPackageWriter {
             SlideTransition.ZOOM -> append("""<p:transition spd="med"><p:zoom dir="in"/></p:transition>""")
         }
         append("</p:sld>")
+    }
+
+    private fun chartFrameXml(
+        id: Int,
+        item: SlideObject,
+        relationshipId: String,
+        widthEmu: Long,
+        heightEmu: Long,
+    ): String {
+        val x = item.x * widthEmu / 10_000L
+        val y = item.y * heightEmu / 10_000L
+        val width = item.width * widthEmu / 10_000L
+        val height = item.height * heightEmu / 10_000L
+        return """<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="$id" name="${xml(item.text.ifBlank { "رسم بياني" })}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="$x" y="$y"/><a:ext cx="$width" cy="$height"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="$relationshipId"/></a:graphicData></a:graphic></p:graphicFrame>"""
+    }
+
+    private fun chartXml(item: SlideObject): String {
+        val labels = item.chartLabels.take(40).ifEmpty { listOf("الفئة 1", "الفئة 2", "الفئة 3") }
+        val values = item.chartValues.take(40).ifEmpty { listOf(3f, 5f, 4f) }
+        val count = minOf(labels.size, values.size).coerceAtLeast(1)
+        val safeLabels = labels.take(count)
+        val safeValues = values.take(count).map { if (it.isFinite()) it.coerceIn(-1_000_000f, 1_000_000f) else 0f }
+        val categoryCache = buildString {
+            append("""<c:strCache><c:ptCount val="$count"/>""")
+            safeLabels.forEachIndexed { index, label -> append("""<c:pt idx="$index"><c:v>${xml(label)}</c:v></c:pt>""") }
+            append("</c:strCache>")
+        }
+        val valueCache = buildString {
+            append("""<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="$count"/>""")
+            safeValues.forEachIndexed { index, value -> append("""<c:pt idx="$index"><c:v>$value</c:v></c:pt>""") }
+            append("</c:numCache>")
+        }
+        val series = """<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>Series 1</c:v></c:tx><c:cat><c:strRef><c:f>Sheet1!\$A\$2:\$A\${count + 1}</c:f>$categoryCache</c:strRef></c:cat><c:val><c:numRef><c:f>Sheet1!\$B\$2:\$B\${count + 1}</c:f>$valueCache</c:numRef></c:val></c:ser>"""
+        val plot = if (item.chartType == "line") {
+            """<c:lineChart><c:grouping val="standard"/>$series<c:marker val="1"/><c:smooth val="0"/><c:axId val="1111"/><c:axId val="1112"/></c:lineChart>"""
+        } else {
+            """<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>$series<c:gapWidth val="150"/><c:overlap val="0"/><c:axId val="1111"/><c:axId val="1112"/></c:barChart>"""
+        }
+        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:lang val="ar-SA"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ar-SA" sz="1400"/><a:t>${xml(item.text.ifBlank { "الرسم البياني" })}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:plotArea><c:layout/>$plot<c:catAx><c:axId val="1111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:tickLblPos val="nextTo"/><c:crossAx val="1112"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="1112"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="1111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:layout/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart></c:chartSpace>"""
     }
 
     private fun tableXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
@@ -370,6 +432,7 @@ object PptxPackageWriter {
         slideNumber: Int,
         ids: Map<String, String>,
         images: Map<String, File>,
+        charts: Map<String, String>,
     ) = buildString {
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
@@ -378,7 +441,13 @@ object PptxPackageWriter {
             val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.${safeImageExtension(image)}"
             append("""<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>""")
         }
-        append("""<Relationship Id="rId${images.size + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide$slideNumber.xml"/>""")
+        var chartIndex = 0
+        charts.forEach { (relId, partName) ->
+            chartIndex++
+            append("""<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/$partName"/>""")
+        }
+        val notesRelationshipId = "rId${ids.size + charts.size + 2}"
+        append("""<Relationship Id="$notesRelationshipId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide$slideNumber.xml"/>""")
         append("</Relationships>")
     }
 
