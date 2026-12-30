@@ -95,8 +95,14 @@ enum class ElementAnimation(val id: String, val labelAr: String) {
     TYPEWRITER("typewriter", "كتابة تدريجية"),
     FADE_IN("fade_in", "تلاشي"),
     ZOOM_IN("zoom_in", "تكبير"),
-    SLIDE_RIGHT("slide_right", "انزلاق"),
-    SLIDE_UP("slide_up", "صعود"),
+    SLIDE_RIGHT("slide_right", "انزلاق من اليمين"),
+    SLIDE_LEFT("slide_left", "انزلاق من اليسار"),
+    SLIDE_UP("slide_up", "صعود من الأسفل"),
+    SLIDE_DOWN("slide_down", "هبوط من الأعلى"),
+    ROTATE_IN("rotate_in", "دوران دخول"),
+    SPIN("spin", "دوران كامل"),
+    FLIP_X("flip_x", "قلب أفقي"),
+    FLIP_Y("flip_y", "قلب عمودي"),
     BOUNCE("bounce", "ارتداد");
 
     companion object {
