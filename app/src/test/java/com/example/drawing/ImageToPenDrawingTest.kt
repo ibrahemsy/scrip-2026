@@ -78,17 +78,24 @@ class ImageToPenDrawingTest {
     fun tracesThinHighContrastDetailsThatNeedGradientDetection() {
         val bitmap = Bitmap.createBitmap(220, 160, Bitmap.Config.ARGB_8888)
         try {
-            bitmap.eraseColor(Color.rgb(238, 238, 238))
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(92, 92, 92)
-                strokeWidth = 1.2f
-                style = Paint.Style.STROKE
+            val background = Color.rgb(238, 238, 238)
+            bitmap.eraseColor(background)
+            // Write the curve directly so Robolectric's Canvas rasterizer cannot affect the
+            // test. The centre is a dark one-pixel line with two faint anti-aliased neighbours.
+            for (x in 14..204) {
+                val t = (x - 14) / 190f
+                val oneMinusT = 1f - t
+                val curveY = 138f * oneMinusT * oneMinusT * oneMinusT +
+                    72f * t * oneMinusT * oneMinusT +
+                    72f * t * t * oneMinusT +
+                    138f * t * t * t
+                val y = curveY.roundToInt()
+                if (y in 2 until bitmap.height - 2) {
+                    bitmap.setPixel(x, y, Color.rgb(92, 92, 92))
+                    bitmap.setPixel(x, y - 1, Color.rgb(170, 170, 170))
+                    bitmap.setPixel(x, y + 1, Color.rgb(170, 170, 170))
+                }
             }
-            val path = android.graphics.Path().apply {
-                moveTo(14f, 138f)
-                cubicTo(55f, 8f, 155f, 8f, 204f, 138f)
-            }
-            Canvas(bitmap).drawPath(path, paint)
 
             val strokes = ImageToPenDrawing.traceBitmap(bitmap)
 
@@ -108,11 +115,16 @@ class ImageToPenDrawingTest {
         val bitmap = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888)
         try {
             bitmap.eraseColor(Color.rgb(18, 24, 32))
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(238, 184, 56)
-                style = Paint.Style.FILL
+            // Paint an opaque ellipse using deterministic pixel writes.
+            for (y in 18..102) {
+                for (x in 48..132) {
+                    val dx = (x - 90f) / 42f
+                    val dy = (y - 60f) / 42f
+                    if (dx * dx + dy * dy <= 1f) {
+                        bitmap.setPixel(x, y, Color.rgb(238, 184, 56))
+                    }
+                }
             }
-            Canvas(bitmap).drawOval(48f, 18f, 132f, 102f, paint)
 
             val strokes = ImageToPenDrawing.traceBitmap(bitmap)
 
