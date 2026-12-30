@@ -275,6 +275,8 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onOpenSketches = { vm.navigateTo(AppDestination.SKETCHES) },
                             onAddShape = vm::addShapeElement,
                             onImportImage = vm::addImageElementFromUri,
+                            onImportBackgroundImage = vm::setSceneBackgroundImageFromUri,
+                            onClearBackgroundImage = vm::clearSceneBackgroundImage,
                             onAddFreehand = vm::addFreehandElement,
                             onAddScene = vm::addScene,
                             onDeleteScene = vm::deleteActiveScene,
