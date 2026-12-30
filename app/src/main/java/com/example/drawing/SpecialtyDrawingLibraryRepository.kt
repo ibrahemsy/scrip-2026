@@ -358,6 +358,19 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
             require(archive.getEntry(CATALOG_ENTRY) != null && archive.getEntry(LIBRARY_MANIFEST_ENTRY) != null) {
                 "أرشيف المكتبة لا يحتوي على فهرس التخصصات وبيان الإصدار."
             }
+            val libraryManifestEntry = archive.getEntry(LIBRARY_MANIFEST_ENTRY)
+            require(libraryManifestEntry.size in 2..MAX_CATALOG_BYTES.toLong()) {
+                "بيان إصدار الأرشيف غير صالح."
+            }
+            val libraryManifest = archive.getInputStream(libraryManifestEntry).use {
+                JSONObject(it.readBytesBounded(MAX_CATALOG_BYTES).toString(Charsets.UTF_8))
+            }
+            require(libraryManifest.optString("libraryType") == "scrip-specialty-drawing-library")
+            require(libraryManifest.optString("schemaVersion") == "1.0.0")
+            require(libraryManifest.optInt("baseSpecialties") == EXPECTED_SPECIALTIES)
+            require(libraryManifest.optInt("generatedPacks") == EXPECTED_SPECIALTIES)
+            require(libraryManifest.optInt("drawingsPerSpecialty") == EXPECTED_DRAWINGS_PER_SPECIALTY)
+            require(libraryManifest.optInt("generatedDrawings") == EXPECTED_SPECIALTIES * EXPECTED_DRAWINGS_PER_SPECIALTY)
             val catalogEntry = archive.getEntry(CATALOG_ENTRY)
             require(catalogEntry.size in 2..MAX_CATALOG_BYTES.toLong())
             val catalog = archive.getInputStream(catalogEntry).use {
