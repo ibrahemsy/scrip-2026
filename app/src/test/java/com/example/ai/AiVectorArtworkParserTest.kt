@@ -32,7 +32,7 @@ class AiVectorArtworkParserTest {
         val result = parseAiVectorArtwork(json, AiVisualKind.SHAPE)
         assertEquals(0f, result.strokes.first().points.first().x)
         assertEquals(100f, result.strokes.first().points.first().y)
-        assertTrue(result.strokes.first().colorHex < 0L)
+        assertEquals(-16776961L, result.strokes.first().colorHex)
     }
 
     @Test(expected = IllegalArgumentException::class)

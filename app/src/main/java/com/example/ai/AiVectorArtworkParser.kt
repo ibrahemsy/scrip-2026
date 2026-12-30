@@ -40,7 +40,9 @@ internal fun parseAiVectorArtwork(rawJson: String, kind: AiVisualKind): AiVector
         if (points.size < 2) continue
         val color = strokeJson.optLong("colorHex", DEFAULT_AI_VECTOR_COLOR.toLong())
             .let { value ->
-                if (value in 0..0xFFFFFF) value or 0xFF000000.toLong() else value
+                val argb = if (value in 0..0xFFFFFF) value or 0xFF000000L else value
+                // Store ARGB as a sign-extended 32-bit value, matching Android Color Int semantics.
+                argb.toInt().toLong()
             }
         strokes += CustomStroke(points = points, colorHex = color, isUserDrawn = false)
     }
