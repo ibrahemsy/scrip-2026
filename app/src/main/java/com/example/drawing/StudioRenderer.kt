@@ -248,7 +248,7 @@ class StudioRenderer(private val context: Context) {
                 ElementAnimation.BOUNCE -> {
                     animScale = easeOutBack(elemProg).coerceAtLeast(0.1f)
                 }
-                ElementAnimation.DRAW_HAND, ElementAnimation.TYPEWRITER -> {
+                ElementAnimation.DRAW_HAND, ElementAnimation.TYPEWRITER, ElementAnimation.REVEAL_IMAGE -> {
                     // Progressive reveal handled by each element renderer
                 }
             }
