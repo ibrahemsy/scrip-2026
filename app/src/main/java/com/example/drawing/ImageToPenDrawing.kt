@@ -179,9 +179,7 @@ object ImageToPenDrawing {
             // Grayscale can erase boundaries between different colors with similar luminance
             // (for example red and green). A multichannel Sobel pass recovers those details
             // without requiring an online model or semantic segmentation service.
-            if (allStrokes.size < 12) {
-                appendColorEdgeStrokes(bitmap, width, height, allStrokes)
-            }
+            appendColorEdgeStrokes(bitmap, gray, width, height, allStrokes)
 
             // Final offline fallback: scanline silhouette engraving relative to the border
             // tone. This turns a visible foreground object into pen hatching even when contours
@@ -291,11 +289,12 @@ object ImageToPenDrawing {
      * Traces color boundaries using independent RGB Sobel gradients.
      *
      * This pass is especially useful when two adjacent colors have almost identical grayscale
-     * luminance. It converts gradient magnitude into contour paths so the pen follows boundaries
-     * rather than revealing the source pixels as a color wipe.
+     * luminance. Grayscale-explained edge energy is subtracted first, so monochrome outlines are
+     * not duplicated. It converts the remaining color gradient into contour paths.
      */
     private fun appendColorEdgeStrokes(
         bitmap: Bitmap,
+        grayscale: IntArray,
         width: Int,
         height: Int,
         output: MutableList<CustomStroke>,
@@ -326,7 +325,7 @@ object ImageToPenDrawing {
                 val s = pixels[i + width]
                 val se = pixels[i + width + 1]
 
-                var magnitudeSquared = 0.0
+                var colorMagnitudeSquared = 0.0
                 for (shift in channelShifts) {
                     val nwC = channel(nw, shift)
                     val nC = channel(n, shift)
@@ -338,9 +337,30 @@ object ImageToPenDrawing {
                     val seC = channel(se, shift)
                     val gx = -nwC + neC - 2 * wC + 2 * eC - swC + seC
                     val gy = -nwC - 2 * nC - neC + swC + 2 * sC + seC
-                    magnitudeSquared += gx.toDouble() * gx + gy.toDouble() * gy
+                    colorMagnitudeSquared += gx.toDouble() * gx + gy.toDouble() * gy
                 }
-                val magnitude = kotlin.math.sqrt(magnitudeSquared).roundToInt()
+
+                // Remove the portion already explained by grayscale gradients. A neutral gray
+                // edge has nearly zero residual, while a chromatic boundary with matching
+                // luminance (such as red next to green) remains strong.
+                fun grayValue(x: Int, y: Int) = grayscale[y * width + x]
+                val nwGray = grayValue(x - 1, y - 1)
+                val nGray = grayValue(x, y - 1)
+                val neGray = grayValue(x + 1, y - 1)
+                val wGray = grayValue(x - 1, y)
+                val eGray = grayValue(x + 1, y)
+                val swGray = grayValue(x - 1, y + 1)
+                val sGray = grayValue(x, y + 1)
+                val seGray = grayValue(x + 1, y + 1)
+                val grayGx = -nwGray + neGray - 2 * wGray + 2 * eGray - swGray + seGray
+                val grayGy = -nwGray - 2 * nGray - neGray + swGray + 2 * sGray + seGray
+                val grayMagnitude = kotlin.math.sqrt(
+                    grayGx.toDouble() * grayGx + grayGy.toDouble() * grayGy,
+                )
+                val chromaticResidual = (
+                    kotlin.math.sqrt(colorMagnitudeSquared) - grayMagnitude * kotlin.math.sqrt(3.0)
+                ).coerceAtLeast(0.0)
+                val magnitude = chromaticResidual.roundToInt()
                 gradients[i] = magnitude
                 if (magnitude > 0) nonZeroCount++
             }
