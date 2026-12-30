@@ -323,6 +323,7 @@ object PptxPackageReader {
 
     private fun parser(bytes: ByteArray): XmlPullParser =
         XmlPullParserFactory.newInstance().newPullParser().apply {
+            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
             setInput(ByteArrayInputStream(bytes), "UTF-8")
         }
 
