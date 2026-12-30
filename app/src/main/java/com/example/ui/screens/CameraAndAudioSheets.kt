@@ -76,6 +76,7 @@ import com.example.model.CameraKeyframe
 import com.example.model.CustomStroke
 import com.example.model.StrokePoint
 import com.example.model.StudioScene
+import com.example.model.TransitionType
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -87,12 +88,13 @@ import androidx.compose.material3.FilterChip
 @Composable
 fun CameraAndSceneSheet(
     scene: StudioScene,
-    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe) -> Unit,
+    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType) -> Unit,
     onDeleteScene: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var title by remember(scene.id) { mutableStateOf(scene.title) }
     var narration by remember(scene.id) { mutableStateOf(scene.narration) }
+    var transition by remember(scene.id) { mutableStateOf(scene.transition) }
     var duration by remember(scene.id) { mutableFloatStateOf(scene.durationSec) }
     var startZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.zoom) }
     var endZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.zoom) }
@@ -138,6 +140,39 @@ fun CameraAndSceneSheet(
             }
             Slider(value = duration, onValueChange = { duration = it }, valueRange = 3f..25f)
 
+            Text("مؤثر الانتقال إلى المشهد", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "يُطبق التأثير عند الانتقال من المشهد السابق إلى هذا المشهد أثناء تصدير MP4.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    TransitionType.NONE,
+                    TransitionType.FADE,
+                    TransitionType.SLIDE_RTL,
+                    TransitionType.ZOOM,
+                ).forEach { option ->
+                    FilterChip(
+                        selected = transition == option,
+                        onClick = { transition = option },
+                        label = {
+                            Text(
+                                when (option) {
+                                    TransitionType.NONE -> "مباشر"
+                                    TransitionType.FADE -> "تلاشي"
+                                    TransitionType.SLIDE_RTL -> "انزلاق"
+                                    TransitionType.ZOOM -> "تقريب"
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+
             Text("حركة الكاميرا (Zoom & Pan)", style = MaterialTheme.typography.titleSmall)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("تقريب البداية", style = MaterialTheme.typography.labelMedium)
@@ -175,6 +210,7 @@ fun CameraAndSceneSheet(
                             duration,
                             CameraKeyframe(startZoom, startPanX, startPanY),
                             CameraKeyframe(endZoom, endPanX, endPanY),
+                            transition,
                         )
                     },
                     shape = RoundedCornerShape(14.dp),
