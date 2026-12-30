@@ -189,7 +189,7 @@ fun CreativeAssetLibraryScreen(
                             Text(asset.descriptionAr, style = MaterialTheme.typography.bodySmall)
                             if (asset.type == CreativeAssetType.ANIMATION && !canApplyAnimation) {
                                 Text(
-                                    "يمكن تنزيل الحركة وحفظها؛ تطبيقها مباشرة يتطلب دعماً متوافقاً في المشهد الحالي.",
+                                    "تطبيق الحركة يتطلب مشهداً يدعم هذا النوع من الحركات. اختر مشهداً متوافقاً لتفعيل الإجراء.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
