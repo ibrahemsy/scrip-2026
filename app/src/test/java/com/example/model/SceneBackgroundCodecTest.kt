@@ -40,6 +40,39 @@ class SceneBackgroundCodecTest {
     }
 
     @Test
+    fun imageCropMarginsAreSavedAndRestored() {
+        val project = StudioProject(
+            id = "image-crop-project",
+            title = "اختبار اقتصاص الصورة",
+            scenes = listOf(
+                StudioScene(
+                    id = "crop-scene",
+                    title = "مشهد القص",
+                    elements = listOf(
+                        CanvasElement(
+                            id = "cropped-image",
+                            type = ElementType.IMAGE,
+                            imageUri = "file:///images/photo.png",
+                            imageCropLeft = 0.10f,
+                            imageCropTop = 0.15f,
+                            imageCropRight = 0.20f,
+                            imageCropBottom = 0.05f,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val restored = StudioJsonCodec.decodeProject(StudioJsonCodec.encodeProject(project))
+        val image = restored.scenes.first().elements.first()
+
+        assertEquals(0.10f, image.imageCropLeft, 0.0001f)
+        assertEquals(0.15f, image.imageCropTop, 0.0001f)
+        assertEquals(0.20f, image.imageCropRight, 0.0001f)
+        assertEquals(0.05f, image.imageCropBottom, 0.0001f)
+    }
+
+    @Test
     fun elementAnimationSpeedIsSavedAndRestored() {
         val project = StudioProject(
             id = "element-speed-project",
@@ -70,6 +103,10 @@ class SceneBackgroundCodecTest {
         val oldProject = """{"id":"old-speed","title":"قديم","scenes":[{"id":"s1","title":"مشهد","durationSec":8.0,"elements":[{"id":"e1","type":"text"}],"audioClips":[]}]}"""
         val restored = StudioJsonCodec.decodeProject(oldProject)
         assertEquals(1f, restored.scenes.first().elements.first().animationSpeed, 0.0001f)
+        assertEquals(0f, restored.scenes.first().elements.first().imageCropLeft, 0.0001f)
+        assertEquals(0f, restored.scenes.first().elements.first().imageCropTop, 0.0001f)
+        assertEquals(0f, restored.scenes.first().elements.first().imageCropRight, 0.0001f)
+        assertEquals(0f, restored.scenes.first().elements.first().imageCropBottom, 0.0001f)
     }
 
     @Test
