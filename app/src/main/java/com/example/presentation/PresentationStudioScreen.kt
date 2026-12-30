@@ -2,6 +2,9 @@ package com.example.presentation
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -248,6 +252,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                     SlidePreview(
                         slide = slide,
                         modifier = Modifier.fillMaxWidth().weight(1f),
+                        aspectRatio = deck.widthEmu.toFloat() / deck.heightEmu.toFloat(),
                         editable = false,
                         onSelectObject = {},
                         onMoveObject = { _, _, _ -> },
@@ -419,6 +424,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         SlidePreview(
             slide = slide,
             modifier = Modifier.fillMaxWidth(),
+            aspectRatio = deck.widthEmu.toFloat() / deck.heightEmu.toFloat(),
             editable = true,
             selectedObjectId = selectedObjectId,
             onSelectObject = { selectedObjectId = it },
@@ -469,6 +475,48 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         if (selectedObject != null) {
             Divider()
             Text("خصائص العنصر المحدد", style = MaterialTheme.typography.titleSmall)
+            if (selectedObject.kind == SlideObjectKind.IMAGE) {
+                Text("قص الصورة", style = MaterialTheme.typography.labelLarge)
+                Text("يمين الصورة: ${selectedObject.cropLeft}%")
+                Slider(
+                    value = selectedObject.cropLeft.toFloat(),
+                    onValueChange = { value ->
+                        val maximum = (90 - selectedObject.cropRight).coerceAtLeast(0)
+                        updateObject(selectedObject.copy(cropLeft = value.toInt().coerceIn(0, maximum)))
+                    },
+                    valueRange = 0f..45f,
+                )
+                Text("يسار الصورة: ${selectedObject.cropRight}%")
+                Slider(
+                    value = selectedObject.cropRight.toFloat(),
+                    onValueChange = { value ->
+                        val maximum = (90 - selectedObject.cropLeft).coerceAtLeast(0)
+                        updateObject(selectedObject.copy(cropRight = value.toInt().coerceIn(0, maximum)))
+                    },
+                    valueRange = 0f..45f,
+                )
+                Text("أعلى الصورة: ${selectedObject.cropTop}%")
+                Slider(
+                    value = selectedObject.cropTop.toFloat(),
+                    onValueChange = { value ->
+                        val maximum = (90 - selectedObject.cropBottom).coerceAtLeast(0)
+                        updateObject(selectedObject.copy(cropTop = value.toInt().coerceIn(0, maximum)))
+                    },
+                    valueRange = 0f..45f,
+                )
+                Text("أسفل الصورة: ${selectedObject.cropBottom}%")
+                Slider(
+                    value = selectedObject.cropBottom.toFloat(),
+                    onValueChange = { value ->
+                        val maximum = (90 - selectedObject.cropTop).coerceAtLeast(0)
+                        updateObject(selectedObject.copy(cropBottom = value.toInt().coerceIn(0, maximum)))
+                    },
+                    valueRange = 0f..45f,
+                )
+                TextButton(onClick = {
+                    updateObject(selectedObject.copy(cropLeft = 0, cropTop = 0, cropRight = 0, cropBottom = 0))
+                }) { Text("إعادة تعيين القص") }
+            }
             if (selectedObject.kind == SlideObjectKind.TEXT || selectedObject.text.isNotBlank()) {
                 OutlinedTextField(
                     value = selectedObject.text,
@@ -483,6 +531,11 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                     onValueChange = { updateObject(selectedObject.copy(fontSizePt = it)) },
                     valueRange = 8f..72f,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selectedObject.align == "left", { updateObject(selectedObject.copy(align = "left")) }, label = { Text("يسار") })
+                    FilterChip(selectedObject.align == "center", { updateObject(selectedObject.copy(align = "center")) }, label = { Text("توسيط") })
+                    FilterChip(selectedObject.align == "right", { updateObject(selectedObject.copy(align = "right")) }, label = { Text("يمين") })
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selectedObject.bold, { updateObject(selectedObject.copy(bold = !selectedObject.bold)) }, label = { Text("عريض") })
                     FilterChip(selectedObject.italic, { updateObject(selectedObject.copy(italic = !selectedObject.italic)) }, label = { Text("مائل") })
@@ -545,13 +598,14 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
 private fun SlidePreview(
     slide: PresentationSlide,
     modifier: Modifier = Modifier,
+    aspectRatio: Float = 16f / 9f,
     editable: Boolean,
     selectedObjectId: String? = null,
     onSelectObject: (String?) -> Unit,
     onMoveObject: (String, Int, Int) -> Unit,
 ) {
     BoxWithConstraints(
-        modifier = modifier.aspectRatio(16f / 9f)
+        modifier = modifier.aspectRatio(aspectRatio.coerceIn(0.5f, 2.4f))
             .clip(RoundedCornerShape(10.dp))
             .background(Color(slide.backgroundColor.toInt()))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
@@ -594,10 +648,21 @@ private fun SlidePreview(
                 when (item.kind) {
                     SlideObjectKind.IMAGE -> {
                         val bitmap = remember(item.imagePath) {
-                            runCatching { BitmapFactory.decodeFile(item.imagePath)?.asImageBitmap() }.getOrNull()
+                            runCatching { BitmapFactory.decodeFile(item.imagePath) }.getOrNull()
                         }
                         if (bitmap != null) {
-                            Image(bitmap, contentDescription = item.text, modifier = Modifier.fillMaxSize())
+                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                val left = (bitmap.width * item.cropLeft.coerceIn(0, 90) / 100f).toInt()
+                                val top = (bitmap.height * item.cropTop.coerceIn(0, 90) / 100f).toInt()
+                                val right = (bitmap.width * (100 - item.cropRight.coerceIn(0, 90)) / 100f).toInt().coerceAtLeast(left + 1)
+                                val bottom = (bitmap.height * (100 - item.cropBottom.coerceIn(0, 90)) / 100f).toInt().coerceAtLeast(top + 1)
+                                drawContext.canvas.nativeCanvas.drawBitmap(
+                                    bitmap,
+                                    Rect(left, top, right.coerceAtMost(bitmap.width), bottom.coerceAtMost(bitmap.height)),
+                                    RectF(0f, 0f, size.width, size.height),
+                                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+                                )
+                            }
                         } else {
                             Surface(color = Color(0xFFE2E8F0), modifier = Modifier.fillMaxSize()) {
                                 Text("صورة غير متاحة", textAlign = TextAlign.Center, fontSize = 10.sp)
