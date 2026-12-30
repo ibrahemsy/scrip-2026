@@ -31,6 +31,8 @@ class StudioJsonCodecVideoClipTest {
             fadeOutSec = 1.4f,
             rotationDeg = -37.5f,
             fitMode = VideoLayerFitMode.CONTAIN,
+            cropFocusX = 0.2f,
+            cropFocusY = 0.8f,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -65,6 +67,8 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.fadeOutSec, restoredClip.fadeOutSec, 0.0001f)
         assertEquals(originalClip.rotationDeg, restoredClip.rotationDeg, 0.0001f)
         assertEquals(originalClip.fitMode, restoredClip.fitMode)
+        assertEquals(originalClip.cropFocusX, restoredClip.cropFocusX, 0.0001f)
+        assertEquals(originalClip.cropFocusY, restoredClip.cropFocusY, 0.0001f)
     }
 
     @Test
@@ -107,6 +111,8 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(0f, clip.fadeOutSec, 0.0001f)
         assertEquals(0f, clip.rotationDeg, 0.0001f)
         assertEquals(VideoLayerFitMode.COVER, clip.fitMode)
+        assertEquals(0.5f, clip.cropFocusX, 0.0001f)
+        assertEquals(0.5f, clip.cropFocusY, 0.0001f)
     }
 
     @Test
@@ -167,6 +173,38 @@ class StudioJsonCodecVideoClipTest {
 
         val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
         assertEquals(VideoLayerFitMode.COVER, clip.fitMode)
+    }
+
+    @Test
+    fun cropFocusValuesAreClampedToNormalizedBounds() {
+        val projectJson = """
+            {
+              "title": "اختبار تركيز القص",
+              "scenes": [
+                {
+                  "title": "المشهد",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "crop-focus",
+                      "label": "طبقة",
+                      "filePath": "/local/crop.mp4",
+                      "durationSec": 5,
+                      "sourceDurationSec": 5,
+                      "cropFocusX": 1.6,
+                      "cropFocusY": -0.4
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
+        assertEquals(1f, clip.cropFocusX, 0.0001f)
+        assertEquals(0f, clip.cropFocusY, 0.0001f)
     }
 
     @Test

@@ -152,6 +152,13 @@ fun TimelineStrip(
         mutableFloatStateOf(selectedVideoClip?.rotationDeg ?: 0f)
     }
 
+    var selectedVideoCropFocusX by remember(selectedVideoClip?.id, selectedVideoClip?.cropFocusX) {
+        mutableFloatStateOf(selectedVideoClip?.cropFocusX ?: 0.5f)
+    }
+    var selectedVideoCropFocusY by remember(selectedVideoClip?.id, selectedVideoClip?.cropFocusY) {
+        mutableFloatStateOf(selectedVideoClip?.cropFocusY ?: 0.5f)
+    }
+
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
         return if (snapToGrid) (clamped * 2f).roundToInt() / 2f else clamped
@@ -423,6 +430,29 @@ fun TimelineStrip(
                                     )
                                 }
                             }
+                            Text("نقطة التركيز داخل القص (تعمل في وضع ملء مع قص)", style = MaterialTheme.typography.labelMedium)
+                            Text("تركيز القص الأفقي: ${(selectedVideoCropFocusX * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoCropFocusX,
+                                onValueChange = { selectedVideoCropFocusX = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(cropFocusX = selectedVideoCropFocusX))
+                                },
+                                valueRange = 0f..1f,
+                                enabled = selectedVideoClip.fitMode == VideoLayerFitMode.COVER,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_crop_focus_x"),
+                            )
+                            Text("تركيز القص العمودي: ${(selectedVideoCropFocusY * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoCropFocusY,
+                                onValueChange = { selectedVideoCropFocusY = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(cropFocusY = selectedVideoCropFocusY))
+                                },
+                                valueRange = 0f..1f,
+                                enabled = selectedVideoClip.fitMode == VideoLayerFitMode.COVER,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_crop_focus_y"),
+                            )
                             Text("الموضع الأفقي ${(selectedVideoCenterX * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
                             Slider(
                                 value = selectedVideoCenterX,

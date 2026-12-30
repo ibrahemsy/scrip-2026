@@ -37,6 +37,7 @@ import com.example.model.ShapeKind
 import com.example.model.StudioScene
 import com.example.model.VideoClip
 import com.example.model.VideoLayerFitMode
+import com.example.model.VideoLayerCropMath
 import com.example.model.VideoClipTimeline
 import kotlin.math.abs
 import kotlin.math.cos
@@ -702,11 +703,19 @@ class StudioRenderer(private val context: Context) {
                 // Fill the layer bounds and crop the excess source area while preserving aspect.
                 source = if (sourceAspect > destinationAspect) {
                     val cropWidth = (bitmap.height * destinationAspect).toInt().coerceIn(1, bitmap.width)
-                    val left = (bitmap.width - cropWidth) / 2
+                    val left = VideoLayerCropMath.offset(
+                        sourceSize = bitmap.width,
+                        cropSize = cropWidth,
+                        focus = clip.cropFocusX,
+                    )
                     Rect(left, 0, left + cropWidth, bitmap.height)
                 } else {
                     val cropHeight = (bitmap.width / destinationAspect).toInt().coerceIn(1, bitmap.height)
-                    val top = (bitmap.height - cropHeight) / 2
+                    val top = VideoLayerCropMath.offset(
+                        sourceSize = bitmap.height,
+                        cropSize = cropHeight,
+                        focus = clip.cropFocusY,
+                    )
                     Rect(0, top, bitmap.width, top + cropHeight)
                 }
                 layerDestination = destination
