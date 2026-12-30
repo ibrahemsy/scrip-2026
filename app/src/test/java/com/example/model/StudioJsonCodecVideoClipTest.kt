@@ -176,6 +176,38 @@ class StudioJsonCodecVideoClipTest {
     }
 
     @Test
+    fun cropFocusValuesAreClampedToNormalizedBounds() {
+        val projectJson = """
+            {
+              "title": "اختبار تركيز القص",
+              "scenes": [
+                {
+                  "title": "المشهد",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "crop-focus",
+                      "label": "طبقة",
+                      "filePath": "/local/crop.mp4",
+                      "durationSec": 5,
+                      "sourceDurationSec": 5,
+                      "cropFocusX": 1.6,
+                      "cropFocusY": -0.4
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
+        assertEquals(1f, clip.cropFocusX, 0.0001f)
+        assertEquals(0f, clip.cropFocusY, 0.0001f)
+    }
+
+    @Test
     fun legacyProjectsWithoutVideoClipsRemainReadable() {
         val legacyProject = """
             {
