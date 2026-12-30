@@ -158,6 +158,9 @@ object StudioJsonCodec {
                     put("imageCropTop", el.imageCropTop.toDouble())
                     put("imageCropRight", el.imageCropRight.toDouble())
                     put("imageCropBottom", el.imageCropBottom.toDouble())
+                    put("imageBrightness", el.imageBrightness.toDouble())
+                    put("imageContrast", el.imageContrast.toDouble())
+                    put("imageSaturation", el.imageSaturation.toDouble())
                     put("shapeKind", el.shapeKind.id)
                     put("zIndex", el.zIndex)
                     put("isVisible", el.isVisible)
@@ -224,6 +227,9 @@ object StudioJsonCodec {
                 imageCropTop = obj.optDouble("imageCropTop", 0.0).toFloat().coerceIn(0f, 0.4f),
                 imageCropRight = obj.optDouble("imageCropRight", 0.0).toFloat().coerceIn(0f, 0.4f),
                 imageCropBottom = obj.optDouble("imageCropBottom", 0.0).toFloat().coerceIn(0f, 0.4f),
+                imageBrightness = obj.optDouble("imageBrightness", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
+                imageContrast = obj.optDouble("imageContrast", 1.0).toFloat().coerceIn(0.5f, 2.0f),
+                imageSaturation = obj.optDouble("imageSaturation", 1.0).toFloat().coerceIn(0f, 2.0f),
                 shapeKind = ShapeKind.fromId(obj.optString("shapeKind", "round_rect")),
                 customStrokes = strokes,
                 zIndex = obj.optInt("zIndex", i),
