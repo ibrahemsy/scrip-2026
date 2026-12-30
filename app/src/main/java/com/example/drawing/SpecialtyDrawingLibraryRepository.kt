@@ -53,6 +53,28 @@ data class SpecialtyDrawingPack(
     val reviewNotice: String,
 )
 
+internal fun parseSpecialtyDrawingCatalog(json: String): List<SpecialtyDrawingPackInfo> {
+    val array = JSONArray(json)
+    require(array.length() == 525) { "عدد التخصصات داخل المكتبة لا يطابق البيان." }
+    val ids = HashSet<String>()
+    return (0 until array.length()).map { index ->
+        val item = array.getJSONObject(index)
+        val id = item.getString("specialtyId")
+        require(id.matches(Regex("^[A-Za-z0-9_-]{2,64}$")) && ids.add(id)) { "معرّف تخصص مكرر أو غير آمن." }
+        SpecialtyDrawingPackInfo(
+            specialtyId = id,
+            titleAr = item.getString("specialtyTitleAr"),
+            titleEn = item.getString("specialtyTitleEn"),
+            groupId = item.getString("groupId"),
+            groupTitleAr = item.getString("groupTitleAr"),
+            drawingCount = item.optInt("drawings", 100),
+        ).also {
+            require(it.titleAr.isNotBlank() && it.groupId.isNotBlank())
+            require(it.drawingCount == 100) { "عدد الرسومات في تخصص ${it.titleAr} لا يطابق العدد المتوقع." }
+        }
+    }
+}
+
 class SpecialtyDrawingLibraryRepository(context: Context) {
     private val appContext = context.applicationContext
     private val root = File(appContext.filesDir, "specialty-drawing-library")
@@ -119,26 +141,7 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
             val json = zip.getInputStream(entry).use { input ->
                 input.readBytesBounded(MAX_CATALOG_BYTES).toString(Charsets.UTF_8)
             }
-            val array = JSONArray(json)
-            require(array.length() == EXPECTED_SPECIALTIES) { "عدد التخصصات داخل المكتبة لا يطابق البيان." }
-            val ids = HashSet<String>()
-            (0 until array.length()).map { index ->
-                val item = array.getJSONObject(index)
-                val id = item.getString("specialtyId")
-                require(id.matches(SPECIALTY_ID_REGEX) && ids.add(id)) { "معرّف تخصص مكرر أو غير آمن." }
-                SpecialtyDrawingPackInfo(
-                    specialtyId = id,
-                    titleAr = item.getString("specialtyTitleAr"),
-                    titleEn = item.getString("specialtyTitleEn"),
-                    groupId = item.getString("groupId"),
-                    groupTitleAr = item.getString("groupTitleAr"),
-                    drawingCount = item.optInt("drawings", EXPECTED_DRAWINGS_PER_SPECIALTY),
-                ).also {
-                    require(it.drawingCount == EXPECTED_DRAWINGS_PER_SPECIALTY) {
-                        "عدد الرسومات في تخصص ${it.titleAr} لا يطابق العدد المتوقع."
-                    }
-                }
-            }
+            parseSpecialtyDrawingCatalog(json)
         }
     }
 
@@ -314,10 +317,19 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
         require(actualHash == rel.sha256) { "فشل التحقق من بصمة SHA-256 لمكتبة الرسومات." }
         ZipFile(destination).use { archive ->
-            require(archive.testZipArchive()) { "أرشيف مكتبة الرسومات تالف." }
             require(archive.getEntry(CATALOG_ENTRY) != null && archive.getEntry(LIBRARY_MANIFEST_ENTRY) != null) {
                 "أرشيف المكتبة لا يحتوي على فهرس التخصصات وبيان الإصدار."
             }
+            val catalogEntry = archive.getEntry(CATALOG_ENTRY)
+            require(catalogEntry.size in 2..MAX_CATALOG_BYTES.toLong())
+            val catalog = archive.getInputStream(catalogEntry).use {
+                it.readBytesBounded(MAX_CATALOG_BYTES).toString(Charsets.UTF_8)
+            }
+            val packs = parseSpecialtyDrawingCatalog(catalog)
+            require(packs.all { pack ->
+                val nested = archive.getEntry("specialties/${pack.specialtyId}.zip")
+                nested != null && nested.size in 1..MAX_NESTED_PACK_BYTES
+            }) { "هناك حزمة تخصص مفقودة أو غير صالحة داخل الأرشيف." }
         }
     }
 
@@ -332,7 +344,7 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         }
     }
 
-    private fun ZipInputStream.copyBoundedTo(target: File, maxBytes: Int): Long {
+    private suspend fun ZipInputStream.copyBoundedTo(target: File, maxBytes: Int): Long {
         target.parentFile?.let { if (!it.exists() && !it.mkdirs()) error("تعذر إنشاء مجلد ملف الرسم.") }
         var total = 0L
         FileOutputStream(target).use { output ->
@@ -362,21 +374,6 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         }
         return output.toByteArray()
     }
-
-    private fun ZipFile.testZipArchive(): Boolean =
-        try {
-            entries().asSequence().all { entry ->
-                if (entry.isDirectory) true else {
-                    getInputStream(entry).use { input ->
-                        val buffer = ByteArray(16 * 1024)
-                        while (input.read(buffer) >= 0) Unit
-                    }
-                    true
-                }
-            }
-        } catch (_: Exception) {
-            false
-        }
 
     companion object {
         private const val RELEASE_ASSET = "specialty-drawing-library-release.json"
