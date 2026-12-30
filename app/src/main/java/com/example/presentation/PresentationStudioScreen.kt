@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -118,6 +119,12 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
     val slide = deck.slides.getOrElse(currentSlideIndex) { deck.slides.first() }
     val selectedObject = slide.objects.firstOrNull { it.id == selectedObjectId }
 
+    fun updateDeck(updated: PresentationDeck) {
+        val localUpdate = updated.copy(updatedAtMillis = System.currentTimeMillis())
+        deck = localUpdate
+        decks = decks.filterNot { it.id == localUpdate.id } + localUpdate
+    }
+
     fun insertTemplate(template: SlideTemplate) {
         val created = SlideTemplateFactory.create(template, deck.slides.size + 1)
         val nextSlides = deck.slides.toMutableList().apply { add(currentSlideIndex + 1, created) }
@@ -126,12 +133,6 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         selectedObjectId = null
         showTemplates = false
         status = "تم إنشاء شريحة من القالب المحدد"
-    }
-
-    fun updateDeck(updated: PresentationDeck) {
-        val localUpdate = updated.copy(updatedAtMillis = System.currentTimeMillis())
-        deck = localUpdate
-        decks = decks.filterNot { it.id == localUpdate.id } + localUpdate
     }
 
     fun updateSlide(updated: PresentationSlide) {
@@ -893,7 +894,7 @@ private fun SlidePreview(
                                         Text(value.toString(), fontSize = 7.sp, color = Color(0xFF334155), maxLines = 1)
                                         Box(
                                             Modifier.fillMaxWidth(0.55f)
-                                                .height((maxHeight * (kotlin.math.abs(value) / maxValue) * 0.72f).coerceAtLeast(3.dp))
+                                                .height((height * (kotlin.math.abs(value) / maxValue) * 0.72f).coerceAtLeast(3.dp))
                                                 .background(Color(0xFF2563EB), RoundedCornerShape(2.dp)),
                                         )
                                         Text(label, fontSize = 7.sp, color = Color(0xFF475569), maxLines = 1)
