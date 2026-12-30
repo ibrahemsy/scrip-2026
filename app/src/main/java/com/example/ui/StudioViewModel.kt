@@ -1723,30 +1723,92 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun addVideoAssetToActiveScene(asset: MediaAsset) {
         val scene = activeSceneOrNull() ?: return
-        val file = File(asset.localPath)
-        if (!file.isFile || file.length() <= 0L) {
+        val targetProjectId = _activeProject.value?.id ?: return
+        val sourceFile = File(asset.localPath)
+        if (!sourceFile.isFile || sourceFile.length() <= 0L) {
             _toastMessage.value = "ملف الفيديو غير متاح في التخزين المحلي. أعد استيراده إلى المكتبة."
             return
         }
+        val targetSceneId = scene.id
         val startTime = _currentTimeSec.value.coerceIn(0f, 59.5f)
         val sourceDuration = (asset.durationMs?.toFloat()?.div(1000f) ?: scene.durationSec)
             .coerceIn(0.5f, 3600f)
         val duration = sourceDuration.coerceAtMost((60f - startTime).coerceAtLeast(0.5f))
-        val clip = VideoClip(
-            label = asset.displayName.substringBeforeLast('.').ifBlank { "مقطع فيديو" },
-            filePath = file.absolutePath,
-            startTimeSec = startTime,
-            durationSec = duration,
-            sourceStartSec = 0f,
-            sourceDurationSec = sourceDuration,
-        )
-        mutateActiveScene(pushUndo = true) { active ->
-            if (active.id != scene.id) active else active.copy(
-                videoClips = active.videoClips + clip,
-                durationSec = maxOf(active.durationSec, startTime + duration).coerceAtMost(60f),
-            )
+        val displayLabel = asset.displayName.substringBeforeLast('.').ifBlank { "مقطع فيديو" }
+
+        viewModelScope.launch {
+            var projectVideoFile: File? = null
+            try {
+                projectVideoFile = withContext(Dispatchers.IO) {
+                    val extension = sourceFile.extension
+                        .filter(Char::isLetterOrDigit)
+                        .take(8)
+                        .ifBlank { "mp4" }
+                    val directory = File(getApplication<Application>().filesDir, "project_videos")
+                        .apply { if (!exists() && !mkdirs()) error("تعذر إنشاء مجلد فيديوهات المشروع.") }
+                    val destination = File(directory, "video_${UUID.randomUUID()}.$extension")
+                    try {
+                        sourceFile.inputStream().use { input ->
+                            destination.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        require(destination.length() == sourceFile.length() && destination.length() > 0L) {
+                            "لم يكتمل نسخ ملف الفيديو إلى مساحة المشروع."
+                        }
+                        destination
+                    } catch (failure: Exception) {
+                        destination.delete()
+                        throw failure
+                    }
+                }
+
+                val clip = VideoClip(
+                    label = displayLabel,
+                    filePath = projectVideoFile.absolutePath,
+                    startTimeSec = startTime,
+                    durationSec = duration,
+                    sourceStartSec = 0f,
+                    sourceDurationSec = sourceDuration,
+                )
+                var inserted = false
+                mutateProject(pushUndo = true) { project ->
+                    if (project.id != targetProjectId) {
+                        project
+                    } else {
+                        var targetFound = false
+                        val updatedScenes = project.scenes.map { active ->
+                            if (active.id == targetSceneId) {
+                                targetFound = true
+                                active.copy(
+                                    videoClips = active.videoClips + clip,
+                                    durationSec = maxOf(active.durationSec, startTime + duration).coerceAtMost(60f),
+                                )
+                            } else {
+                                active
+                            }
+                        }
+                        if (targetFound) {
+                            inserted = true
+                            project.copy(scenes = updatedScenes)
+                        } else {
+                            project
+                        }
+                    }
+                }
+                if (inserted) {
+                    projectVideoFile = null
+                    _toastMessage.value = "تم نسخ «$displayLabel» إلى ملفات المشروع وإضافته إلى مسار الفيديو."
+                } else {
+                    _toastMessage.value = "تغير المشروع أو المشهد قبل اكتمال الاستيراد؛ لم تتم إضافة المقطع."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Failed to copy video into project storage", failure)
+                _toastMessage.value = "تعذر إضافة الفيديو: ${failure.localizedMessage ?: "تحقق من مساحة التخزين والملف"}"
+            } finally {
+                projectVideoFile?.delete()
+            }
         }
-        _toastMessage.value = "أُضيف «${clip.label}» إلى مسار الفيديو المرئي. صوت ملف الفيديو لا يُدمج بعد في المزيج النهائي."
     }
 
     fun updateVideoClip(updated: VideoClip, pushUndo: Boolean = true) {
@@ -1769,6 +1831,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             durationSec = safeDuration,
             sourceStartSec = sourceStart,
             sourceDurationSec = sourceDuration,
+            audioVolume = updated.audioVolume.coerceIn(0f, 1f),
+            isAudioMuted = updated.isAudioMuted,
         )
         mutateActiveScene(pushUndo = pushUndo) { active ->
             active.copy(
