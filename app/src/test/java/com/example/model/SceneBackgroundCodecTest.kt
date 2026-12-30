@@ -40,6 +40,37 @@ class SceneBackgroundCodecTest {
     }
 
     @Test
+    fun imageColorAdjustmentsAreSavedAndRestored() {
+        val project = StudioProject(
+            id = "image-adjustment-project",
+            title = "اختبار ألوان الصورة",
+            scenes = listOf(
+                StudioScene(
+                    id = "adjustment-scene",
+                    title = "مشهد الألوان",
+                    elements = listOf(
+                        CanvasElement(
+                            id = "adjusted-image",
+                            type = ElementType.IMAGE,
+                            imageUri = "file:///images/photo.png",
+                            imageBrightness = 0.25f,
+                            imageContrast = 1.4f,
+                            imageSaturation = 0.7f,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val restored = StudioJsonCodec.decodeProject(StudioJsonCodec.encodeProject(project))
+        val image = restored.scenes.first().elements.first()
+
+        assertEquals(0.25f, image.imageBrightness, 0.0001f)
+        assertEquals(1.4f, image.imageContrast, 0.0001f)
+        assertEquals(0.7f, image.imageSaturation, 0.0001f)
+    }
+
+    @Test
     fun imageCropMarginsAreSavedAndRestored() {
         val project = StudioProject(
             id = "image-crop-project",
@@ -107,6 +138,9 @@ class SceneBackgroundCodecTest {
         assertEquals(0f, restored.scenes.first().elements.first().imageCropTop, 0.0001f)
         assertEquals(0f, restored.scenes.first().elements.first().imageCropRight, 0.0001f)
         assertEquals(0f, restored.scenes.first().elements.first().imageCropBottom, 0.0001f)
+        assertEquals(0f, restored.scenes.first().elements.first().imageBrightness, 0.0001f)
+        assertEquals(1f, restored.scenes.first().elements.first().imageContrast, 0.0001f)
+        assertEquals(1f, restored.scenes.first().elements.first().imageSaturation, 0.0001f)
     }
 
     @Test
