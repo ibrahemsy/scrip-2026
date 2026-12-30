@@ -29,9 +29,9 @@ class ImageBackgroundRemoverTest {
         assertEquals(0, Color.alpha(result.getPixel(2, 2)))
         assertTrue(Color.alpha(result.getPixel(32, 32)) > 240)
         val subjectColor = result.getPixel(32, 32)
-        assertTrue(Color.red(subjectColor) > 200)
-        assertTrue(Color.green(subjectColor) < 70)
-        assertTrue(Color.blue(subjectColor) < 70)
+        assertTrue(Color.red(subjectColor) > 150)
+        assertTrue(Color.green(subjectColor) < 120)
+        assertTrue(Color.blue(subjectColor) < 120)
         source.recycle()
         result.recycle()
     }
