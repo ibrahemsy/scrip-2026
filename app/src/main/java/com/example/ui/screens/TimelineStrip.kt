@@ -78,6 +78,7 @@ import com.example.model.CanvasElement
 import com.example.model.ElementType
 import com.example.model.StudioScene
 import com.example.model.VideoClip
+import com.example.model.VideoLayerFitMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -405,6 +406,20 @@ fun TimelineStrip(
                                         },
                                         label = { Text("مسار ${track + 1}") },
                                         modifier = Modifier.testTag("video_track_select_$track"),
+                                    )
+                                }
+                            }
+                            Text("طريقة احتواء الفيديو داخل الإطار", style = MaterialTheme.typography.labelMedium)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                VideoLayerFitMode.entries.forEach { mode ->
+                                    FilterChip(
+                                        selected = selectedVideoClip.fitMode == mode,
+                                        onClick = { onUpdateVideoClip(selectedVideoClip.copy(fitMode = mode)) },
+                                        label = { Text(mode.labelAr) },
+                                        modifier = Modifier.testTag("video_layer_fit_${mode.id}"),
                                     )
                                 }
                             }
