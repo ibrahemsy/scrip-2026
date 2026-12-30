@@ -64,11 +64,25 @@ enum class ElementType(val id: String, val labelAr: String) {
 }
 
 enum class ShapeKind(val id: String, val labelAr: String) {
-    ROUND_RECT("round_rect", "مستطيل"),
+    ROUND_RECT("round_rect", "مستطيل مستدير"),
     CIRCLE("circle", "دائرة"),
-    ARROW_RIGHT("arrow_right", "سهم"),
+    ARROW_RIGHT("arrow_right", "سهم يمين"),
     STAR("star", "نجمة"),
-    CALLOUT("callout", "فقاعة شرح");
+    CALLOUT("callout", "فقاعة شرح"),
+    TRIANGLE("triangle", "مثلث"),
+    DIAMOND("diamond", "معيّن"),
+    PENTAGON("pentagon", "خماسي"),
+    HEXAGON("hexagon", "سداسي"),
+    OCTAGON("octagon", "ثماني"),
+    ELLIPSE("ellipse", "شكل بيضاوي"),
+    PARALLELOGRAM("parallelogram", "متوازي أضلاع"),
+    TRAPEZOID("trapezoid", "شبه منحرف"),
+    DOUBLE_ARROW("double_arrow", "سهم مزدوج"),
+    LINE("line", "خط"),
+    CYLINDER("cylinder", "أسطوانة"),
+    CLOUD("cloud", "سحابة"),
+    HEART("heart", "قلب"),
+    CROSS("cross", "علامة زائد");
 
     companion object {
         fun fromId(id: String): ShapeKind = entries.firstOrNull { it.id == id } ?: ROUND_RECT
