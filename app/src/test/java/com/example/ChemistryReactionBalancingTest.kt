@@ -3,6 +3,7 @@ package com.example
 import com.example.simulation.ChemistrySimulationEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,15 +49,11 @@ class ChemistryReactionBalancingTest {
                 reaction.balancedCoefficients,
             )
             assertTrue("Reference coefficients for ${reaction.id} should balance", result.isBalanced)
-            assertEquals(
+            assertNotNull(
                 ChemistrySimulationEngine.formatReactionWithCoefficients(
                     reaction.id,
                     reaction.balancedCoefficients,
-                ),
-                ChemistrySimulationEngine.formatReactionWithCoefficients(
-                    reaction.id,
-                    reaction.balancedCoefficients,
-                ),
+                )
             )
         }
     }
