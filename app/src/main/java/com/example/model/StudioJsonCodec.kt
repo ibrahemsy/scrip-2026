@@ -183,6 +183,7 @@ object StudioJsonCodec {
                     put("opacity", clip.opacity.toDouble())
                     put("fadeInSec", clip.fadeInSec.toDouble())
                     put("fadeOutSec", clip.fadeOutSec.toDouble())
+                    put("rotationDeg", clip.rotationDeg.toDouble())
                 }
             )
         }
@@ -218,6 +219,7 @@ object StudioJsonCodec {
                 opacity = obj.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
                 fadeInSec = obj.optDouble("fadeInSec", 0.0).toFloat().coerceAtLeast(0f),
                 fadeOutSec = obj.optDouble("fadeOutSec", 0.0).toFloat().coerceAtLeast(0f),
+                rotationDeg = obj.optDouble("rotationDeg", 0.0).toFloat().coerceIn(-180f, 180f),
             )
         }
 
