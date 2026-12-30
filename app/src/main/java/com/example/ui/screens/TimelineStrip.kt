@@ -147,6 +147,10 @@ fun TimelineStrip(
         mutableFloatStateOf(selectedVideoClip?.fadeOutSec ?: 0f)
     }
 
+    var selectedVideoRotation by remember(selectedVideoClip?.id, selectedVideoClip?.rotationDeg) {
+        mutableFloatStateOf(selectedVideoClip?.rotationDeg ?: 0f)
+    }
+
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
         return if (snapToGrid) (clamped * 2f).roundToInt() / 2f else clamped
@@ -475,6 +479,16 @@ fun TimelineStrip(
                                 },
                                 valueRange = 0f..maxFadeSeconds,
                                 modifier = Modifier.fillMaxWidth().testTag("video_layer_fade_out"),
+                            )
+                            Text("تدوير الطبقة: ${selectedVideoRotation.toInt()}°", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoRotation,
+                                onValueChange = { selectedVideoRotation = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(rotationDeg = selectedVideoRotation))
+                                },
+                                valueRange = -180f..180f,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_rotation"),
                             )
                         }
                         IconButton(
