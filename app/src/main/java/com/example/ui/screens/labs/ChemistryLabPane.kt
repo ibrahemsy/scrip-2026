@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,21 @@ fun ChemistryLabPane(
 
     var selectedId by remember { mutableStateOf("h2o") }
     val molecule = remember(selectedId) { ChemistrySimulationEngine.moleculeById(selectedId) }
+    var balancingReactionId by remember { mutableStateOf("methane_combustion") }
+    val balancingReaction = remember(balancingReactionId) {
+        ChemistrySimulationEngine.reactions.first { it.id == balancingReactionId }
+    }
+    var coefficients by remember(balancingReactionId) {
+        mutableStateOf(List(balancingReaction.reactants.size + balancingReaction.products.size) { 1 })
+    }
+    var hasCheckedBalance by remember(balancingReactionId) { mutableStateOf(false) }
+    var showBalancedSolution by remember(balancingReactionId) { mutableStateOf(false) }
+    val balanceResult = remember(balancingReactionId, coefficients) {
+        ChemistrySimulationEngine.validateReactionCoefficients(balancingReactionId, coefficients)
+    }
+    val editedEquation = remember(balancingReactionId, coefficients) {
+        ChemistrySimulationEngine.formatReactionWithCoefficients(balancingReactionId, coefficients).orEmpty()
+    }
     val model3D = remember(molecule) { BuiltIn3DModels.fromMolecule(molecule) }
 
     var yaw by remember { mutableFloatStateOf(24f) }
@@ -129,6 +145,118 @@ fun ChemistryLabPane(
             Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text("إدراج نموذج الجزيء بالسبورة")
+        }
+
+        LabSectionHeading("تدريب موازنة المعادلات", "اختر التفاعل وعدّل معامل كل مادة، ثم تحقق من حفظ عدد ذرات كل عنصر.")
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(ChemistrySimulationEngine.reactions, key = { it.id }) { reaction ->
+                FilterChip(
+                    selected = balancingReactionId == reaction.id,
+                    onClick = { balancingReactionId = reaction.id },
+                    label = { Text(reaction.titleAr) },
+                )
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(balancingReaction.titleAr, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    editedEquation,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    "حرّك المعاملات من 1 إلى 8. لا تغيّر الصيغة الكيميائية نفسها.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val species = balancingReaction.reactants + balancingReaction.products
+                species.forEachIndexed { index, formula ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "${if (index < balancingReaction.reactants.size) "متفاعل" else "ناتج"} • $formula",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Text(
+                                "المعامل: ${coefficients[index]}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Slider(
+                            value = coefficients[index].toFloat(),
+                            onValueChange = { value ->
+                                coefficients = coefficients.toMutableList().also {
+                                    it[index] = value.toInt().coerceIn(1, 8)
+                                }
+                                hasCheckedBalance = false
+                            },
+                            valueRange = 1f..8f,
+                            steps = 6,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { hasCheckedBalance = true },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("تحقق من الاتزان") }
+                    Button(
+                        onClick = {
+                            coefficients = List(species.size) { 1 }
+                            hasCheckedBalance = false
+                            showBalancedSolution = false
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("إعادة الضبط") }
+                }
+                Button(
+                    onClick = { showBalancedSolution = !showBalancedSolution },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (showBalancedSolution) "إخفاء الحل المرجعي" else "إظهار الحل المرجعي") }
+
+                if (hasCheckedBalance) {
+                    Surface(
+                        color = if (balanceResult.isBalanced) Color(0xFFE7F5EC) else MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                if (balanceResult.isBalanced) "✓ المعادلة متوازنة: عدد ذرات كل عنصر متساوٍ."
+                                else "المعادلة غير متوازنة بعد. قارن أعداد الذرات وعدّل المعاملات.",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (balanceResult.isBalanced) Color(0xFF166534) else MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            balanceResult.atomCounts.forEach { (symbol, counts) ->
+                                Text(
+                                    "$symbol: المتفاعلات ${counts.first} • النواتج ${counts.second}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (showBalancedSolution) {
+                    val solution = ChemistrySimulationEngine.formatReactionWithCoefficients(
+                        balancingReactionId,
+                        balancingReaction.balancedCoefficients,
+                    )
+                    Text("الحل المرجعي: $solution", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF0F766E))
+                }
+            }
         }
 
         LabSectionHeading("التفاعلات الكيميائية", "معادلات موزونة مع توضيح التحقق من أعداد الذرات.")
