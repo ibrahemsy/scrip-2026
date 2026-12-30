@@ -189,7 +189,7 @@ private fun MediaAssetCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    image = when (asset.type) {
+                    imageVector = when (asset.type) {
                         MediaAssetType.IMAGE -> Icons.Rounded.Image
                         MediaAssetType.VIDEO -> Icons.Rounded.VideoLibrary
                         MediaAssetType.AUDIO -> Icons.Rounded.AudioFile
