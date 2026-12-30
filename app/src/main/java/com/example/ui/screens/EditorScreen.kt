@@ -123,6 +123,7 @@ import com.example.R
 import com.example.ai.AiVisualGenerationState
 import com.example.ai.AiVisualKind
 import com.example.drawing.StudioRenderer
+import com.example.export.VideoTrackMath
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
 import com.example.model.AudioKind
@@ -284,27 +285,28 @@ fun EditorScreen(
     val safeIndex = activeSceneIndex.coerceIn(0, project.scenes.lastIndex)
     val scene = project.scenes[safeIndex]
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
-    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
-        currentTimeSec >= clip.startTimeSec && currentTimeSec < clip.startTimeSec + clip.durationSec
-    }
+    val activeVideoClips = VideoTrackMath.activeClipsAtTime(
+        clips = scene.videoClips,
+        timeSec = currentTimeSec,
+    )
     val videoFrameBucket = (currentTimeSec.coerceAtLeast(0f) * 5f).toInt()
-    val videoPreviewBitmap by produceState<Bitmap?>(
-        initialValue = null,
+    val videoPreviewLayers by produceState<List<Pair<VideoClip, Bitmap>>>(
+        initialValue = emptyList(),
         key1 = scene.id,
-        key2 = activeVideoClip?.id,
+        key2 = activeVideoClips,
         key3 = videoFrameBucket,
     ) {
-        val nextFrame = withContext(Dispatchers.IO) {
-            val clip = activeVideoClip
-            if (clip == null) {
-                null
-            } else {
+        val nextLayers = withContext(Dispatchers.IO) {
+            activeVideoClips.mapNotNull { clip ->
                 val retriever = MediaMetadataRetriever()
                 try {
                     retriever.setDataSource(clip.filePath)
                     val clipElapsed = (currentTimeSec - clip.startTimeSec).coerceAtLeast(0f)
                     val sourceTimeUs = ((clip.sourceStartSec + clipElapsed) * 1_000_000f).toLong()
-                    retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                    retriever.getFrameAtTime(
+                        sourceTimeUs,
+                        MediaMetadataRetriever.OPTION_CLOSEST,
+                    )?.let { bitmap -> clip to bitmap }
                 } catch (_: Exception) {
                     null
                 } finally {
@@ -312,10 +314,14 @@ fun EditorScreen(
                 }
             }
         }
-        value = nextFrame
+        value = nextLayers
     }
-    DisposableEffect(videoPreviewBitmap) {
-        onDispose { videoPreviewBitmap?.recycle() }
+    DisposableEffect(videoPreviewLayers) {
+        onDispose {
+            videoPreviewLayers.forEach { (_, bitmap) ->
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
+        }
     }
     val orderedLayers = remember(scene.id, scene.elements) {
         scene.elements.sortedByDescending { it.zIndex }
@@ -502,7 +508,7 @@ fun EditorScreen(
                             language = project.language,
                             selectedElementId = if (isPlaying) null else selectedElementId,
                             showEditorOverlay = !isPlaying,
-                            videoFrameBitmap = videoPreviewBitmap,
+                            videoFrameLayers = videoPreviewLayers,
                         )
                     }
                 }
