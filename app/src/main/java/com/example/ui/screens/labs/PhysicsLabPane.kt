@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.simulation.CircularMotionParams
+import com.example.simulation.FreeFallParams
 import com.example.simulation.PendulumParams
 import com.example.simulation.PhysicsSimulationEngine
 import com.example.simulation.ProjectileParams
@@ -49,8 +51,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private enum class PhysicsExp(val labelAr: String) {
-    PROJECTILE("حركة المقذوفات"),
-    PENDULUM("البندول البسيط (RK4)"),
+    PROJECTILE("المقذوفات"),
+    FREE_FALL("السقوط الحر"),
+    CIRCULAR("الحركة الدائرية"),
+    PENDULUM("البندول (RK4)"),
 }
 
 @Composable
@@ -61,25 +65,32 @@ fun PhysicsLabPane(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LabSectionHeading("اختيار التجربة", "انتقل بين حركة المقذوفات والبندول لمقارنة النماذج الفيزيائية.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PhysicsExp.entries.forEach { exp ->
+        LabSectionHeading("اختيار التجربة", "أربع تجارب حركية تفاعلية بنماذج رياضية واضحة قابلة لتغيير المعاملات.")
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.lazy.items(PhysicsExp.entries.toList()) { exp ->
                 FilterChip(selected = experiment == exp, onClick = { experiment = exp }, label = { Text(exp.labelAr) })
             }
         }
 
         Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
-                if (experiment == PhysicsExp.PROJECTILE)
-                    "نموذج تحليلي دقيق — بإهمال مقاومة الهواء"
-                else
-                    "محاكاة عددية بطريقة Runge-Kutta (RK4) — غير خطية",
+                when (experiment) {
+                    PhysicsExp.PROJECTILE -> "حركة تحليلية ثنائية الأبعاد • مقاومة الهواء مهملة"
+                    PhysicsExp.FREE_FALL -> "حركة رأسية تحليلية • السرعة الابتدائية قد تكون لأعلى أو لأسفل"
+                    PhysicsExp.CIRCULAR -> "حركة دائرية منتظمة • السرعة الزاوية ثابتة"
+                    PhysicsExp.PENDULUM -> "محاكاة عددية غير خطية بطريقة Runge-Kutta (RK4)"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
 
-        if (experiment == PhysicsExp.PROJECTILE) ProjectileSimSection() else PendulumSimSection()
+        when (experiment) {
+            PhysicsExp.PROJECTILE -> ProjectileSimSection()
+            PhysicsExp.FREE_FALL -> FreeFallSimSection()
+            PhysicsExp.CIRCULAR -> CircularMotionSimSection()
+            PhysicsExp.PENDULUM -> PendulumSimSection()
+        }
     }
 }
 
@@ -158,6 +169,182 @@ private fun ProjectileSimSection() {
             Slider(value = angle, onValueChange = { angle = it; timeSec = 0f }, valueRange = 10f..80f)
             Text("الجاذبية g: ${"%.2f".format(gravity)} m/s² (الأرض 9.81 • القمر 1.62)", style = MaterialTheme.typography.labelLarge)
             Slider(value = gravity, onValueChange = { gravity = it; timeSec = 0f }, valueRange = 1.62f..24.79f)
+        }
+    }
+}
+
+@Composable
+private fun FreeFallSimSection() {
+    var heightM by remember { mutableFloatStateOf(30f) }
+    var initialVelocity by remember { mutableFloatStateOf(0f) }
+    var gravity by remember { mutableFloatStateOf(9.81f) }
+    var running by remember { mutableStateOf(true) }
+    var timeSec by remember { mutableFloatStateOf(0f) }
+
+    val params = remember(heightM, initialVelocity, gravity) {
+        FreeFallParams(heightM, initialVelocity, gravity)
+    }
+    val summary = remember(params) { PhysicsSimulationEngine.computeFreeFall(params) }
+    LaunchedEffect(running, params) {
+        while (running) {
+            delay(33L)
+            timeSec += 0.033f
+            if (timeSec >= summary.flightTimeSec) timeSec = 0f
+        }
+    }
+    val current = PhysicsSimulationEngine.sampleFreeFallAt(
+        params,
+        timeSec.coerceAtMost(summary.flightTimeSec),
+    )
+
+    LabSectionHeading("محاكاة السقوط الحر", "شاهد الارتفاع والسرعة مع الزمن؛ الاتجاه الموجب لأعلى، والجاذبية لأسفل.")
+    Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.55f).padding(12.dp)) {
+                val pad = 30f
+                val maxY = summary.maxHeightM.coerceAtLeast(1f) * 1.12f
+                val plotHeight = size.height - pad * 2f
+                val centerX = size.width / 2f
+                fun sy(y: Float) = size.height - pad - (y / maxY) * plotHeight
+                drawLine(Color(0xFF94A3B8), Offset(pad, size.height - pad), Offset(size.width - pad, size.height - pad), 3f)
+                drawLine(Color(0xFF94A3B8), Offset(centerX, pad), Offset(centerX, size.height - pad), 2f)
+                drawLine(Color(0xFF64748B), Offset(centerX, pad), Offset(centerX, size.height - pad), 3f)
+                val trajectory = Path()
+                summary.samples.forEachIndexed { index, sample ->
+                    val pointY = sy(sample.heightM)
+                    if (index == 0) trajectory.moveTo(centerX, pointY) else trajectory.lineTo(centerX, pointY)
+                }
+                drawPath(trajectory, Color(0xFF0EA5E9), style = Stroke(width = 4f))
+                val ballY = sy(current.heightM)
+                drawLine(
+                    Color(0xFFD97706),
+                    Offset(centerX, ballY),
+                    Offset(centerX, ballY - current.velocityMs * 2.2f),
+                    4f,
+                )
+                drawCircle(Color(0xFFDC4C3E), radius = 13f, center = Offset(centerX, ballY))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "t = ${"%.2f".format(timeSec)} s • y = ${"%.1f".format(current.heightM)} m • v = ${"%.1f".format(current.velocityMs)} m/s",
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Row {
+                    IconButton(onClick = { running = !running }) {
+                        Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "تشغيل/إيقاف")
+                    }
+                    IconButton(onClick = { timeSec = 0f }) { Icon(Icons.Rounded.Replay, "إعادة") }
+                }
+            }
+        }
+    }
+    LabSectionHeading("نتائج السقوط الحر", "الزمن حتى الأرض والارتفاع الأقصى وسرعة الاصطدام.")
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetricChip("زمن الوصول", "${"%.2f".format(summary.flightTimeSec)} s", Modifier.weight(1f))
+        MetricChip("أقصى ارتفاع", "${"%.1f".format(summary.maxHeightM)} m", Modifier.weight(1f))
+        MetricChip("سرعة الاصطدام", "${"%.1f".format(summary.impactSpeedMs)} m/s", Modifier.weight(1f))
+    }
+    LabSectionHeading("معاملات الحركة", "غيّر ارتفاع البداية والسرعة الابتدائية والجاذبية.")
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("ارتفاع البداية: ${"%.1f".format(heightM)} m", style = MaterialTheme.typography.labelLarge)
+            Slider(value = heightM, onValueChange = { heightM = it; timeSec = 0f }, valueRange = 1f..100f)
+            Text("السرعة الابتدائية: ${"%.1f".format(initialVelocity)} m/s", style = MaterialTheme.typography.labelLarge)
+            Slider(value = initialVelocity, onValueChange = { initialVelocity = it; timeSec = 0f }, valueRange = -15f..30f)
+            Text("الجاذبية: ${"%.2f".format(gravity)} m/s²", style = MaterialTheme.typography.labelLarge)
+            Slider(value = gravity, onValueChange = { gravity = it; timeSec = 0f }, valueRange = 1.62f..24.79f)
+        }
+    }
+}
+
+@Composable
+private fun CircularMotionSimSection() {
+    var radiusM by remember { mutableFloatStateOf(3f) }
+    var periodSec by remember { mutableFloatStateOf(4f) }
+    var massKg by remember { mutableFloatStateOf(1f) }
+    var running by remember { mutableStateOf(true) }
+    var timeSec by remember { mutableFloatStateOf(0f) }
+
+    val params = remember(radiusM, periodSec, massKg) {
+        CircularMotionParams(radiusM, periodSec, massKg)
+    }
+    LaunchedEffect(running, params) {
+        while (running) {
+            delay(33L)
+            timeSec = (timeSec + 0.033f) % periodSec.coerceAtLeast(0.2f)
+        }
+    }
+    val current = PhysicsSimulationEngine.sampleCircularMotionAt(params, timeSec)
+
+    LabSectionHeading("محاكاة الحركة الدائرية المنتظمة", "يتحرك الجسم بسرعة مقدارها ثابت، بينما يتغير اتجاه متجه السرعة باستمرار.")
+    Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.5f).padding(12.dp)) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val plotRadius = minOf(size.width, size.height) * 0.36f
+                val scale = plotRadius / radiusM.coerceAtLeast(0.1f)
+                val orbit = Path()
+                for (index in 0..120) {
+                    val angle = 2f * Math.PI.toFloat() * index / 120f
+                    val point = Offset(
+                        center.x + plotRadius * kotlin.math.cos(angle),
+                        center.y - plotRadius * kotlin.math.sin(angle),
+                    )
+                    if (index == 0) orbit.moveTo(point.x, point.y) else orbit.lineTo(point.x, point.y)
+                }
+                orbit.close()
+                drawPath(orbit, Color(0xFF0EA5E9), style = Stroke(width = 4f))
+                drawLine(Color(0xFF94A3B8), Offset(center.x - plotRadius - 12f, center.y), Offset(center.x + plotRadius + 12f, center.y), 2f)
+                drawLine(Color(0xFF94A3B8), Offset(center.x, center.y - plotRadius - 12f), Offset(center.x, center.y + plotRadius + 12f), 2f)
+                val body = Offset(center.x + current.xM * scale, center.y - current.yM * scale)
+                drawLine(Color(0xFFD97706), center, body, 4f)
+                val velocityScale = 0.22f
+                drawLine(
+                    Color(0xFF16A34A),
+                    body,
+                    Offset(body.x + current.vxMs * velocityScale * scale, body.y - current.vyMs * velocityScale * scale),
+                    5f,
+                )
+                drawCircle(Color(0xFFDC4C3E), 13f, body)
+                drawCircle(Color(0xFF14213D), 6f, center)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "t = ${"%.2f".format(timeSec)} s • v = ${"%.2f".format(current.speedMs)} m/s",
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Row {
+                    IconButton(onClick = { running = !running }) {
+                        Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "تشغيل/إيقاف")
+                    }
+                    IconButton(onClick = { timeSec = 0f }) { Icon(Icons.Rounded.Replay, "إعادة") }
+                }
+            }
+        }
+    }
+    LabSectionHeading("مقادير الحركة والقوة المركزية", "تُحسب من نصف القطر والزمن الدوري والكتلة.")
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetricChip("السرعة", "${"%.2f".format(current.speedMs)} m/s", Modifier.weight(1f))
+        MetricChip("التسارع المركزي", "${"%.2f".format(current.centripetalAccelerationMs2)} m/s²", Modifier.weight(1f))
+        MetricChip("القوة المركزية", "${"%.2f".format(current.centripetalForceN)} N", Modifier.weight(1f))
+    }
+    LabSectionHeading("معاملات المدار", "غيّر نصف القطر والزمن الدوري والكتلة.")
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("نصف القطر r: ${"%.1f".format(radiusM)} m", style = MaterialTheme.typography.labelLarge)
+            Slider(value = radiusM, onValueChange = { radiusM = it }, valueRange = 0.5f..12f)
+            Text("الزمن الدوري T: ${"%.1f".format(periodSec)} s", style = MaterialTheme.typography.labelLarge)
+            Slider(value = periodSec, onValueChange = { periodSec = it; timeSec = 0f }, valueRange = 0.5f..12f)
+            Text("الكتلة m: ${"%.1f".format(massKg)} kg", style = MaterialTheme.typography.labelLarge)
+            Slider(value = massKg, onValueChange = { massKg = it }, valueRange = 0.1f..10f)
         }
     }
 }
