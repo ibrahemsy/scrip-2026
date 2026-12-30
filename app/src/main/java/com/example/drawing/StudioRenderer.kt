@@ -11,6 +11,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -189,8 +190,13 @@ class StudioRenderer(private val context: Context) {
         val sceneDur = scene.durationSec.coerceAtLeast(1f)
         val normT = (timeSec / sceneDur).coerceIn(0f, 1f)
 
-        // 1. Background texture
-        drawBoardBackground(canvas, width, height, boardTheme, palette, scale)
+        // 1. Scene background image replaces the board texture when configured.
+        val backgroundBitmap = loadBitmapSafely(scene.backgroundImageUri)
+        if (backgroundBitmap != null) {
+            drawBackgroundImageCover(canvas, backgroundBitmap, width, height)
+        } else {
+            drawBoardBackground(canvas, width, height, boardTheme, palette, scale)
+        }
 
         // 2. Smooth Virtual Camera Zoom & Pan
         val camEase = easeOutCubic(normT)
@@ -490,6 +496,28 @@ class StudioRenderer(private val context: Context) {
         val sx = lx * scale
         val sy = ly * scale
         return floatArrayOf(cx + sx * c - sy * s, cy + sx * s + sy * c)
+    }
+
+    private fun drawBackgroundImageCover(
+        canvas: Canvas,
+        bitmap: Bitmap,
+        width: Float,
+        height: Float,
+    ) {
+        if (bitmap.width <= 0 || bitmap.height <= 0 || width <= 0f || height <= 0f) return
+        val bitmapAspect = bitmap.width.toFloat() / bitmap.height
+        val targetAspect = width / height
+        val sourceRect = if (bitmapAspect > targetAspect) {
+            val cropWidth = (bitmap.height * targetAspect).toInt().coerceIn(1, bitmap.width)
+            val left = (bitmap.width - cropWidth) / 2
+            Rect(left, 0, left + cropWidth, bitmap.height)
+        } else {
+            val cropHeight = (bitmap.width / targetAspect).toInt().coerceIn(1, bitmap.height)
+            val top = (bitmap.height - cropHeight) / 2
+            Rect(0, top, bitmap.width, top + cropHeight)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(bitmap, sourceRect, RectF(0f, 0f, width, height), paint)
     }
 
     private fun drawBoardBackground(
