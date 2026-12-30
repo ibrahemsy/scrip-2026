@@ -670,7 +670,7 @@ fun TimelineStrip(
                         modifier = Modifier
                             .offset(x = playheadOffset)
                             .width(2.5.dp)
-                            .height(338.dp)
+                            .height(356.dp)
                             .background(Color(0xFFDC4C3E))
                     )
                 }
