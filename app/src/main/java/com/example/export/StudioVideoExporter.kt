@@ -255,31 +255,36 @@ class StudioVideoExporter(private val context: Context) {
                                 val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
                                 val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
                                 runCatching {
-                                    retriever.getFrameAtTime(
-                                        sourceTimeUs,
-                                        MediaMetadataRetriever.OPTION_CLOSEST,
+                                    VideoFrameDecoder.decodeFrame(
+                                        retriever = retriever,
+                                        sourceTimeUs = sourceTimeUs,
+                                        maxWidth = width,
+                                        maxHeight = height,
                                     )?.let { bitmap -> VideoFrameLayer(clip, bitmap) }
                                 }.getOrNull()
                             }
                         }
-                    renderer.drawSceneFrame(
-                        canvas = sceneFrameCanvas,
-                        width = width.toFloat(),
-                        height = height.toFloat(),
-                        scene = scene,
-                        sceneIndex = sceneIdx,
-                        totalScenes = project.scenes.size,
-                        timeSec = tSec,
-                        boardTheme = project.boardTheme,
-                        fontStyle = project.fontStyle,
-                        handStyle = project.handStyle,
-                        language = project.language,
-                        selectedElementId = null,
-                        showEditorOverlay = false,
-                        videoFrameLayers = activeVideoLayers,
-                    )
-                    activeVideoLayers.forEach { layer ->
-                        if (!layer.bitmap.isRecycled) layer.bitmap.recycle()
+                    try {
+                        renderer.drawSceneFrame(
+                            canvas = sceneFrameCanvas,
+                            width = width.toFloat(),
+                            height = height.toFloat(),
+                            scene = scene,
+                            sceneIndex = sceneIdx,
+                            totalScenes = project.scenes.size,
+                            timeSec = tSec,
+                            boardTheme = project.boardTheme,
+                            fontStyle = project.fontStyle,
+                            handStyle = project.handStyle,
+                            language = project.language,
+                            selectedElementId = null,
+                            showEditorOverlay = false,
+                            videoFrameLayers = activeVideoLayers,
+                        )
+                    } finally {
+                        activeVideoLayers.forEach { layer ->
+                            if (!layer.bitmap.isRecycled) layer.bitmap.recycle()
+                        }
                     }
 
                     val transitionState = SceneTransitionMath.calculate(
