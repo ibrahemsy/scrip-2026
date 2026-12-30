@@ -322,6 +322,7 @@ fun EditorScreen(
     var showLayerPanel by remember(scene.id) { mutableStateOf(false) }
     var showInspector by remember { mutableStateOf(false) }
     var showCameraSheet by remember { mutableStateOf(false) }
+    var showShapePicker by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
     var pendingSceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
     var showFreehandSheet by remember { mutableStateOf(false) }
@@ -627,7 +628,7 @@ fun EditorScreen(
                         ToolPill(Icons.Rounded.Close, "إزالة الخلفية", onClearBackgroundImage)
                     }
                 }
-                item { ToolPill(Icons.Rounded.StarOutline, "شكل") { onAddShape(ShapeKind.CALLOUT) } }
+                item { ToolPill(Icons.Rounded.StarOutline, "أشكال") { showShapePicker = true } }
                 item { ToolPill(Icons.Rounded.Brush, "رسم حر") { showFreehandSheet = true } }
                 item { ToolPill(Icons.Rounded.Mic, "صوت") { showAudioSheet = true } }
                 item { ToolPill(Icons.Rounded.Videocam, "كاميرا") { showCameraSheet = true } }
@@ -1018,6 +1019,51 @@ fun EditorScreen(
             onBringForward = { onReorderElementZ(selectedElement.id, true) },
             onSendBackward = { onReorderElementZ(selectedElement.id, false) },
             onDismiss = { showInspector = false },
+        )
+    }
+
+    if (showShapePicker) {
+        AlertDialog(
+            onDismissRequest = { showShapePicker = false },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("مكتبة الأشكال")
+                    Text(
+                        "${ShapeKind.entries.size} شكلاً قابلاً للتحرير والتحريك",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ShapeKind.entries.chunked(2).forEach { rowShapes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowShapes.forEach { kind ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        onAddShape(kind)
+                                        showShapePicker = false
+                                    },
+                                    label = { Text(kind.labelAr) },
+                                    modifier = Modifier.weight(1f).testTag("shape_picker_option_${kind.id}"),
+                                )
+                            }
+                            if (rowShapes.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showShapePicker = false }) { Text("إغلاق") }
+            },
         )
     }
 

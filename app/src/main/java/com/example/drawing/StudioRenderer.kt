@@ -901,6 +901,19 @@ class StudioRenderer(private val context: Context) {
         return tip
     }
 
+    private fun appendRegularPolygon(path: Path, bounds: RectF, sides: Int) {
+        val centerX = bounds.centerX()
+        val centerY = bounds.centerY()
+        val radius = min(bounds.width(), bounds.height()) * 0.5f
+        for (index in 0 until sides) {
+            val angle = -Math.PI / 2.0 + index * 2.0 * Math.PI / sides
+            val x = centerX + (radius * cos(angle)).toFloat()
+            val y = centerY + (radius * sin(angle)).toFloat()
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+    }
+
     private fun drawVectorShape(
         canvas: Canvas,
         bounds: RectF,
@@ -943,6 +956,100 @@ class StudioRenderer(private val context: Context) {
                 path.moveTo(bounds.left + bounds.width() * 0.25f, bodyBottom)
                 path.lineTo(bounds.left + bounds.width() * 0.12f, bounds.bottom)
                 path.lineTo(bounds.left + bounds.width() * 0.44f, bodyBottom)
+            }
+            ShapeKind.TRIANGLE -> appendRegularPolygon(path, bounds, 3)
+            ShapeKind.DIAMOND -> appendRegularPolygon(path, bounds, 4)
+            ShapeKind.PENTAGON -> appendRegularPolygon(path, bounds, 5)
+            ShapeKind.HEXAGON -> appendRegularPolygon(path, bounds, 6)
+            ShapeKind.OCTAGON -> appendRegularPolygon(path, bounds, 8)
+            ShapeKind.ELLIPSE -> path.addOval(bounds, Path.Direction.CW)
+            ShapeKind.PARALLELOGRAM -> {
+                val inset = bounds.width() * 0.18f
+                path.moveTo(bounds.left + inset, bounds.top)
+                path.lineTo(bounds.right, bounds.top)
+                path.lineTo(bounds.right - inset, bounds.bottom)
+                path.lineTo(bounds.left, bounds.bottom)
+                path.close()
+            }
+            ShapeKind.TRAPEZOID -> {
+                val inset = bounds.width() * 0.2f
+                path.moveTo(bounds.left + inset, bounds.top)
+                path.lineTo(bounds.right - inset, bounds.top)
+                path.lineTo(bounds.right, bounds.bottom)
+                path.lineTo(bounds.left, bounds.bottom)
+                path.close()
+            }
+            ShapeKind.DOUBLE_ARROW -> {
+                val centerY = bounds.centerY()
+                val headWidth = bounds.width() * 0.2f
+                val headHeight = bounds.height() * 0.42f
+                val shaftHalf = bounds.height() * 0.13f
+                path.moveTo(bounds.left, centerY)
+                path.lineTo(bounds.left + headWidth, centerY - headHeight)
+                path.lineTo(bounds.left + headWidth, centerY - shaftHalf)
+                path.lineTo(bounds.right - headWidth, centerY - shaftHalf)
+                path.lineTo(bounds.right - headWidth, centerY - headHeight)
+                path.lineTo(bounds.right, centerY)
+                path.lineTo(bounds.right - headWidth, centerY + headHeight)
+                path.lineTo(bounds.right - headWidth, centerY + shaftHalf)
+                path.lineTo(bounds.left + headWidth, centerY + shaftHalf)
+                path.lineTo(bounds.left + headWidth, centerY + headHeight)
+                path.close()
+            }
+            ShapeKind.LINE -> {
+                path.moveTo(bounds.left, bounds.centerY())
+                path.lineTo(bounds.right, bounds.centerY())
+            }
+            ShapeKind.CYLINDER -> {
+                val cap = bounds.height() * 0.18f
+                path.moveTo(bounds.left, bounds.top + cap)
+                path.cubicTo(bounds.left, bounds.top - cap * 0.15f, bounds.right, bounds.top - cap * 0.15f, bounds.right, bounds.top + cap)
+                path.lineTo(bounds.right, bounds.bottom - cap)
+                path.cubicTo(bounds.right, bounds.bottom + cap * 0.15f, bounds.left, bounds.bottom + cap * 0.15f, bounds.left, bounds.bottom - cap)
+                path.close()
+            }
+            ShapeKind.CLOUD -> {
+                val width = bounds.width()
+                val height = bounds.height()
+                val left = bounds.left
+                val top = bounds.top
+                val right = bounds.right
+                val bottom = bounds.bottom
+                path.moveTo(left + width * 0.18f, bottom - height * 0.18f)
+                path.cubicTo(left - width * 0.04f, bottom - height * 0.22f, left + width * 0.03f, top + height * 0.42f, left + width * 0.24f, top + height * 0.42f)
+                path.cubicTo(left + width * 0.29f, top + height * 0.06f, left + width * 0.66f, top + height * 0.08f, left + width * 0.72f, top + height * 0.40f)
+                path.cubicTo(right + width * 0.08f, top + height * 0.36f, right + width * 0.08f, bottom - height * 0.16f, right - width * 0.18f, bottom - height * 0.16f)
+                path.cubicTo(right - width * 0.30f, bottom + height * 0.10f, left + width * 0.40f, bottom + height * 0.08f, left + width * 0.18f, bottom - height * 0.18f)
+                path.close()
+            }
+            ShapeKind.HEART -> {
+                val centerX = bounds.centerX()
+                val top = bounds.top
+                val bottom = bounds.bottom
+                val left = bounds.left
+                val right = bounds.right
+                path.moveTo(centerX, bottom)
+                path.cubicTo(left - bounds.width() * 0.08f, top + bounds.height() * 0.58f, left + bounds.width() * 0.04f, top - bounds.height() * 0.08f, centerX, top + bounds.height() * 0.26f)
+                path.cubicTo(right - bounds.width() * 0.04f, top - bounds.height() * 0.08f, right + bounds.width() * 0.08f, top + bounds.height() * 0.58f, centerX, bottom)
+                path.close()
+            }
+            ShapeKind.CROSS -> {
+                val centerX = bounds.centerX()
+                val centerY = bounds.centerY()
+                val halfBar = min(bounds.width(), bounds.height()) * 0.16f
+                path.moveTo(centerX - halfBar, bounds.top)
+                path.lineTo(centerX + halfBar, bounds.top)
+                path.lineTo(centerX + halfBar, centerY - halfBar)
+                path.lineTo(bounds.right, centerY - halfBar)
+                path.lineTo(bounds.right, centerY + halfBar)
+                path.lineTo(centerX + halfBar, centerY + halfBar)
+                path.lineTo(centerX + halfBar, bounds.bottom)
+                path.lineTo(centerX - halfBar, bounds.bottom)
+                path.lineTo(centerX - halfBar, centerY + halfBar)
+                path.lineTo(bounds.left, centerY + halfBar)
+                path.lineTo(bounds.left, centerY - halfBar)
+                path.lineTo(centerX - halfBar, centerY - halfBar)
+                path.close()
             }
         }
         strokePaint.color = color
