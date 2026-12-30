@@ -181,6 +181,8 @@ object StudioJsonCodec {
                     put("widthNorm", clip.widthNorm.toDouble())
                     put("heightNorm", clip.heightNorm.toDouble())
                     put("opacity", clip.opacity.toDouble())
+                    put("fadeInSec", clip.fadeInSec.toDouble())
+                    put("fadeOutSec", clip.fadeOutSec.toDouble())
                 }
             )
         }
@@ -214,6 +216,8 @@ object StudioJsonCodec {
                 widthNorm = obj.optDouble("widthNorm", 1.0).toFloat().coerceIn(0.1f, 1f),
                 heightNorm = obj.optDouble("heightNorm", 1.0).toFloat().coerceIn(0.1f, 1f),
                 opacity = obj.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
+                fadeInSec = obj.optDouble("fadeInSec", 0.0).toFloat().coerceAtLeast(0f),
+                fadeOutSec = obj.optDouble("fadeOutSec", 0.0).toFloat().coerceAtLeast(0f),
             )
         }
 
