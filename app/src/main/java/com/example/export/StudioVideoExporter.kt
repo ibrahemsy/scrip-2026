@@ -2,7 +2,11 @@ package com.example.export
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -19,6 +23,7 @@ import android.util.Log
 import com.example.drawing.StudioRenderer
 import com.example.model.ExportResolution
 import com.example.model.StudioProject
+import com.example.model.TransitionType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -167,6 +172,8 @@ class StudioVideoExporter(private val context: Context) {
         var muxerRef: MediaMuxer? = null
         var muxerStarted = false
         var trackIndex = -1
+        var transitionFrameBitmap: Bitmap? = null
+        var previousSceneBitmap: Bitmap? = null
 
         try {
             val format = MediaFormat.createVideoFormat(mimeType, width, height).apply {
@@ -188,6 +195,9 @@ class StudioVideoExporter(private val context: Context) {
 
             val totalFrames = project.scenes.sumOf { (it.durationSec.coerceIn(2f, 60f) * safeFps).toInt() }
             var globalFrame = 0
+            transitionFrameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val sceneFrameBitmap = requireNotNull(transitionFrameBitmap)
+            val sceneFrameCanvas = Canvas(sceneFrameBitmap)
 
             fun drain(endOfStream: Boolean) {
                 if (endOfStream) activeEncoder.signalEndOfInputStream()
@@ -222,23 +232,42 @@ class StudioVideoExporter(private val context: Context) {
                 for (f in 0 until sceneFrames) {
                     coroutineContext.ensureActive()
                     val tSec = f.toFloat() / safeFps
+
+                    // Render into a reusable frame bitmap so scene transitions can blend
+                    // the previous scene without depending on screenshots of the codec surface.
+                    sceneFrameBitmap.eraseColor(Color.WHITE)
+                    renderer.drawSceneFrame(
+                        canvas = sceneFrameCanvas,
+                        width = width.toFloat(),
+                        height = height.toFloat(),
+                        scene = scene,
+                        sceneIndex = sceneIdx,
+                        totalScenes = project.scenes.size,
+                        timeSec = tSec,
+                        boardTheme = project.boardTheme,
+                        fontStyle = project.fontStyle,
+                        handStyle = project.handStyle,
+                        language = project.language,
+                        selectedElementId = null,
+                        showEditorOverlay = false,
+                    )
+
+                    val transitionState = SceneTransitionMath.calculate(
+                        transition = scene.transition,
+                        sceneIndex = sceneIdx,
+                        elapsedSeconds = tSec,
+                        sceneDurationSeconds = scene.durationSec,
+                    )
                     val canvas = inputSurface.lockCanvas(null)
                     try {
-                        canvas.drawColor(Color.WHITE, PorterDuff.Mode.SRC)
-                        renderer.drawSceneFrame(
+                        drawSceneTransitionFrame(
                             canvas = canvas,
-                            width = width.toFloat(),
-                            height = height.toFloat(),
-                            scene = scene,
-                            sceneIndex = sceneIdx,
-                            totalScenes = project.scenes.size,
-                            timeSec = tSec,
-                            boardTheme = project.boardTheme,
-                            fontStyle = project.fontStyle,
-                            handStyle = project.handStyle,
-                            language = project.language,
-                            selectedElementId = null,
-                            showEditorOverlay = false,
+                            incoming = sceneFrameBitmap,
+                            previous = previousSceneBitmap,
+                            transition = scene.transition,
+                            state = transitionState,
+                            width = width,
+                            height = height,
                         )
                     } finally {
                         inputSurface.unlockCanvasAndPost(canvas)
@@ -251,6 +280,8 @@ class StudioVideoExporter(private val context: Context) {
                         onProgress(p, sceneIdx, project.scenes.size)
                     }
                 }
+                previousSceneBitmap?.recycle()
+                previousSceneBitmap = Bitmap.createBitmap(sceneFrameBitmap)
             }
 
             drain(true)
@@ -307,10 +338,55 @@ class StudioVideoExporter(private val context: Context) {
             finalMuxedFile.delete()
             throw e
         } finally {
+            try { transitionFrameBitmap?.recycle() } catch (_: Exception) {}
+            try { previousSceneBitmap?.recycle() } catch (_: Exception) {}
             try { encoderRef?.stop() } catch (_: Exception) {}
             try { encoderRef?.release() } catch (_: Exception) {}
             try { if (muxerStarted) muxerRef?.stop() } catch (_: Exception) {}
             try { muxerRef?.release() } catch (_: Exception) {}
+        }
+    }
+
+    private fun drawSceneTransitionFrame(
+        canvas: Canvas,
+        incoming: Bitmap,
+        previous: Bitmap?,
+        transition: TransitionType,
+        state: SceneTransitionFrameState,
+        width: Int,
+        height: Int,
+    ) {
+        if (previous == null || !state.isActive) {
+            canvas.drawBitmap(incoming, 0f, 0f, null)
+            return
+        }
+
+        val filteredPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        when (transition) {
+            TransitionType.NONE -> canvas.drawBitmap(incoming, 0f, 0f, filteredPaint)
+            TransitionType.FADE -> {
+                canvas.drawBitmap(incoming, 0f, 0f, filteredPaint)
+                filteredPaint.alpha = (state.previousAlpha * 255f).toInt().coerceIn(0, 255)
+                canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
+            }
+            TransitionType.SLIDE_RTL -> {
+                canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
+                val saveCount = canvas.save()
+                canvas.clipRect(0, 0, width, height)
+                val matrix = Matrix().apply {
+                    setTranslate(state.incomingTranslationFractionX * width, 0f)
+                }
+                canvas.drawBitmap(incoming, matrix, filteredPaint)
+                canvas.restoreToCount(saveCount)
+            }
+            TransitionType.ZOOM -> {
+                canvas.drawBitmap(previous, 0f, 0f, filteredPaint)
+                filteredPaint.alpha = (state.incomingAlpha * 255f).toInt().coerceIn(0, 255)
+                val matrix = Matrix().apply {
+                    setScale(state.incomingScale, state.incomingScale, width / 2f, height / 2f)
+                }
+                canvas.drawBitmap(incoming, matrix, filteredPaint)
+            }
         }
     }
 
