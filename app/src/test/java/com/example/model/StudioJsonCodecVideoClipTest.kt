@@ -107,6 +107,36 @@ class StudioJsonCodecVideoClipTest {
     }
 
     @Test
+    fun rotationIsClampedToSupportedHalfTurn() {
+        val projectJson = """
+            {
+              "title": "اختبار تدوير",
+              "scenes": [
+                {
+                  "title": "المشهد",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "rotated",
+                      "label": "طبقة",
+                      "filePath": "/local/rotated.mp4",
+                      "durationSec": 5,
+                      "sourceDurationSec": 5,
+                      "rotationDeg": 245
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
+        assertEquals(180f, clip.rotationDeg, 0.0001f)
+    }
+
+    @Test
     fun legacyProjectsWithoutVideoClipsRemainReadable() {
         val legacyProject = """
             {
