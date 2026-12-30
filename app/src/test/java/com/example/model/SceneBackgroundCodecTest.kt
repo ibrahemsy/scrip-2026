@@ -20,6 +20,7 @@ class SceneBackgroundCodecTest {
                     id = "scene-background",
                     title = "المشهد الأول",
                     backgroundImageUri = "file:///data/user/0/com.example/files/images/background.png",
+                    visualFilter = SceneVisualFilter.SEPIA,
                     elements = emptyList(),
                 ),
             ),
@@ -31,6 +32,7 @@ class SceneBackgroundCodecTest {
             "file:///data/user/0/com.example/files/images/background.png",
             restored.scenes.first().backgroundImageUri,
         )
+        assertEquals(SceneVisualFilter.SEPIA, restored.scenes.first().visualFilter)
     }
 
     @Test
@@ -40,5 +42,6 @@ class SceneBackgroundCodecTest {
         val restored = StudioJsonCodec.decodeProject(oldProject)
 
         assertEquals("", restored.scenes.first().backgroundImageUri)
+        assertEquals(SceneVisualFilter.ORIGINAL, restored.scenes.first().visualFilter)
     }
 }
