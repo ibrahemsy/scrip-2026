@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -121,6 +122,7 @@ private val moreNavTabs = listOf(
     NavTab(AppDestination.CREATIVE_LIBRARY, "المكتبة الإبداعية", Icons.Rounded.Palette, Icons.Outlined.Palette),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val destination by vm.destination.collectAsStateWithLifecycle()
