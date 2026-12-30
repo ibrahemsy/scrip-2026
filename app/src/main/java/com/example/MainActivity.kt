@@ -144,6 +144,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val mediaAssets by vm.mediaAssets.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
     val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
+    val contentProfile by vm.contentProfile.collectAsStateWithLifecycle()
     val activeLabId by vm.activeLabId.collectAsStateWithLifecycle()
     val explainAnswer by vm.explainAnswer.collectAsStateWithLifecycle()
     val isExplaining by vm.isExplaining.collectAsStateWithLifecycle()
@@ -221,6 +222,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             scriptInput = scriptInput,
                             targetScenes = targetScenes,
                             selectedDomain = selectedDomain,
+                            contentProfile = contentProfile,
                             language = appLanguage,
                             aspectRatio = selectedAspect,
                             selectedTheme = selectedTheme,
@@ -232,6 +234,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onScriptChange = vm::setScriptInput,
                             onTargetScenesChange = vm::setTargetScenes,
                             onDomainChange = vm::setSelectedDomain,
+                            onContentProfileChange = vm::setContentProfile,
                             onOpenDomainLab = vm::openLab,
                             onLanguageChange = vm::setAppLanguage,
                             onAspectChange = vm::setSelectedAspect,
