@@ -310,9 +310,7 @@ fun EditorScreen(
                 }
             }
         }
-        val previousFrame = value
         value = nextFrame
-        if (previousFrame !== nextFrame) previousFrame?.recycle()
     }
     DisposableEffect(videoPreviewBitmap) {
         onDispose { videoPreviewBitmap?.recycle() }
