@@ -8,9 +8,8 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.LibraryBooks
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -149,13 +148,13 @@ fun SketchesScreen(
             },
             modifier = Modifier.fillMaxWidth().testTag("open_specialty_drawing_library"),
         ) {
-            Icon(Icons.Rounded.LibraryBooks, contentDescription = null)
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text("مكتبة الرسومات التخصصية")
                 Text("525 تخصصاً • 52,500 رسمة SVG • تنزيل حسب التخصص", style = MaterialTheme.typography.labelSmall)
             }
-            Icon(Icons.Rounded.CloudDownload, contentDescription = null)
+            Icon(Icons.Rounded.Download, contentDescription = null)
         }
 
         OutlinedTextField(
@@ -379,7 +378,7 @@ private fun SpecialtyDrawingLibrarySheet(
                 }
                 if (!state.loadingCatalog && state.packs.isEmpty()) {
                     IconButton(onClick = onRetry) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "إعادة المحاولة")
+                        Icon(Icons.Rounded.Replay, contentDescription = "إعادة المحاولة")
                     }
                 }
             }
