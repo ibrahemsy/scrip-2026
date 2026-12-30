@@ -557,10 +557,8 @@ private fun VideoClipBar(
     val shownLeft = (shown.startTimeSec * pxPerSec.value).dp
     val shownWidth = (shown.durationSec * pxPerSec.value).dp.coerceAtLeast(42.dp)
 
-    fun snap(value: Float): Float {
-        val safe = value.coerceAtLeast(0f)
-        return if (snapIntervalSec != null) (safe / snapIntervalSec).roundToInt() * snapIntervalSec else safe
-    }
+    fun snap(value: Float): Float =
+        if (snapIntervalSec != null) (value / snapIntervalSec).roundToInt() * snapIntervalSec else value
 
     Box(
         modifier = Modifier
