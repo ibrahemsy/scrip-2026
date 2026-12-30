@@ -23,6 +23,7 @@ import android.os.StatFs
 import android.provider.MediaStore
 import android.util.Log
 import com.example.drawing.StudioRenderer
+import com.example.export.VideoTrackMath
 import com.example.model.ExportResolution
 import com.example.model.StudioProject
 import com.example.model.TransitionType
@@ -247,35 +248,40 @@ class StudioVideoExporter(private val context: Context) {
                     // Render into a reusable frame bitmap so scene transitions can blend
                     // the previous scene without depending on screenshots of the codec surface.
                     sceneFrameBitmap.eraseColor(Color.WHITE)
-                    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
-                        tSec >= clip.startTimeSec && tSec < clip.startTimeSec + clip.durationSec
-                    }
-                    val videoFrameBitmap = activeVideoClip?.let { clip ->
+                    val videoFrameLayers = VideoTrackMath.activeClipsAtTime(
+                        clips = scene.videoClips,
+                        timeSec = tSec,
+                    ).mapNotNull { clip ->
                         activeVideoRetrievers[clip.id]?.let { retriever ->
                             val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
                             val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
                             runCatching {
                                 retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
-                            }.getOrNull()
+                            }.getOrNull()?.let { bitmap -> clip to bitmap }
                         }
                     }
-                    renderer.drawSceneFrame(
-                        canvas = sceneFrameCanvas,
-                        width = width.toFloat(),
-                        height = height.toFloat(),
-                        scene = scene,
-                        sceneIndex = sceneIdx,
-                        totalScenes = project.scenes.size,
-                        timeSec = tSec,
-                        boardTheme = project.boardTheme,
-                        fontStyle = project.fontStyle,
-                        handStyle = project.handStyle,
-                        language = project.language,
-                        selectedElementId = null,
-                        showEditorOverlay = false,
-                        videoFrameBitmap = videoFrameBitmap,
-                    )
-                    videoFrameBitmap?.recycle()
+                    try {
+                        renderer.drawSceneFrame(
+                            canvas = sceneFrameCanvas,
+                            width = width.toFloat(),
+                            height = height.toFloat(),
+                            scene = scene,
+                            sceneIndex = sceneIdx,
+                            totalScenes = project.scenes.size,
+                            timeSec = tSec,
+                            boardTheme = project.boardTheme,
+                            fontStyle = project.fontStyle,
+                            handStyle = project.handStyle,
+                            language = project.language,
+                            selectedElementId = null,
+                            showEditorOverlay = false,
+                            videoFrameLayers = videoFrameLayers,
+                        )
+                    } finally {
+                        videoFrameLayers.forEach { (_, bitmap) ->
+                            if (!bitmap.isRecycled) bitmap.recycle()
+                        }
+                    }
 
                     val transitionState = SceneTransitionMath.calculate(
                         transition = scene.transition,
