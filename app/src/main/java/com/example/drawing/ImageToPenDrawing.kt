@@ -122,18 +122,186 @@ object ImageToPenDrawing {
                 }
             }
 
-            // Start with the three proven contour levels. Only perform a second, image-relative
-            // pass when those levels found nothing; this preserves detail without multiplying
-            // processing cost for ordinary images.
+            // First pass: luminance contours. These preserve clean, closed outlines.
             contourThresholds.forEach(::appendThreshold)
             if (allStrokes.isEmpty()) {
                 thresholdsFor(normalized)
                     .filterNot { it in contourThresholds }
                     .forEach(::appendThreshold)
             }
+
+            // Second pass: gradient edges. Contour tracing can produce no usable polyline for
+            // photographs, colored artwork, thin details, and highly textured inputs. Sobel
+            // detects local intensity changes independently of the selected contour levels.
+            if (allStrokes.size < 4) {
+                appendSobelEdgeStrokes(normalized, width, height, allStrokes)
+            }
+
+            // Final offline fallback: scanline silhouette engraving relative to the border
+            // tone. This turns a visible foreground object into pen hatching even when contours
+            // are broken or the Sobel map contains only isolated pixels.
+            if (allStrokes.isEmpty()) {
+                appendContrastScanlines(normalized, width, height, allStrokes)
+            }
             return allStrokes
         } finally {
             if (bitmap !== source) bitmap.recycle()
+        }
+    }
+
+    /**
+     * Extracts horizontal runs from a Sobel gradient map. Short gaps are joined so JPEG artifacts
+     * and anti-aliased edges do not fragment every outline into single-pixel marks.
+     */
+    private fun appendSobelEdgeStrokes(
+        values: IntArray,
+        width: Int,
+        height: Int,
+        output: MutableList<CustomStroke>,
+    ) {
+        if (width < 3 || height < 3 || output.size >= MAX_STROKES) return
+        val magnitudes = IntArray((width - 2) * (height - 2))
+        var count = 0
+        var maxMagnitude = 0f
+
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                val i = y * width + x
+                val gx = -values[i - width - 1] + values[i - width + 1] -
+                    2 * values[i - 1] + 2 * values[i + 1] -
+                    values[i + width - 1] + values[i + width + 1]
+                val gy = -values[i - width - 1] - 2 * values[i - width] - values[i - width + 1] +
+                    values[i + width - 1] + 2 * values[i + width] + values[i + width + 1]
+                val magnitude = hypot(gx.toFloat(), gy.toFloat())
+                if (magnitude > 0f) {
+                    magnitudes[count++] = magnitude.roundToInt()
+                    if (magnitude > maxMagnitude) maxMagnitude = magnitude
+                }
+            }
+        }
+        if (count == 0 || maxMagnitude < 18f) return
+
+        val nonZero = magnitudes.copyOf(count)
+        nonZero.sort()
+        val adaptive = nonZero[(nonZero.size * 0.35f).toInt().coerceIn(0, nonZero.lastIndex)]
+        val threshold = maxOf(18, (adaptive * 0.72f).roundToInt())
+        val edgeMask = BooleanArray(width * height)
+
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                val i = y * width + x
+                val gx = -values[i - width - 1] + values[i - width + 1] -
+                    2 * values[i - 1] + 2 * values[i + 1] -
+                    values[i + width - 1] + values[i + width + 1]
+                val gy = -values[i - width - 1] - 2 * values[i - width] - values[i - width + 1] +
+                    values[i + width - 1] + 2 * values[i + width] + values[i + width + 1]
+                edgeMask[i] = hypot(gx.toFloat(), gy.toFloat()) >= threshold
+            }
+        }
+
+        var totalPoints = output.sumOf { it.points.size }
+        for (y in 1 until height - 1) {
+            if (output.size >= MAX_STROKES || totalPoints + 2 > MAX_TOTAL_POINTS) break
+            var x = 1
+            while (x < width - 1 && output.size < MAX_STROKES && totalPoints + 2 <= MAX_TOTAL_POINTS) {
+                while (x < width - 1 && !edgeMask[y * width + x]) x++
+                if (x >= width - 1) break
+                val start = x
+                var lastEdge = x
+                var gap = 0
+                x++
+                while (x < width - 1) {
+                    if (edgeMask[y * width + x]) {
+                        lastEdge = x
+                        gap = 0
+                    } else {
+                        gap++
+                        if (gap > 1) break
+                    }
+                    x++
+                }
+                if (lastEdge - start >= 1) {
+                    output += CustomStroke(
+                        points = listOf(
+                            StrokePoint(
+                                x = start / (width - 1f) * 100f,
+                                y = y / (height - 1f) * 100f,
+                            ),
+                            StrokePoint(
+                                x = lastEdge / (width - 1f) * 100f,
+                                y = y / (height - 1f) * 100f,
+                            ),
+                        ),
+                        colorHex = 0xFF14213D,
+                        isUserDrawn = false,
+                    )
+                    totalPoints += 2
+                }
+            }
+        }
+    }
+
+    /**
+     * Last-resort silhouette tracing for foregrounds that have no continuous edge chain.
+     * The median border luminance approximates the background; each row becomes one or more
+     * short horizontal pen strokes wherever pixels differ visibly from that background.
+     */
+    private fun appendContrastScanlines(
+        values: IntArray,
+        width: Int,
+        height: Int,
+        output: MutableList<CustomStroke>,
+    ) {
+        if (width < 3 || height < 3 || output.size >= MAX_STROKES) return
+        val border = ArrayList<Int>((width + height) * 2)
+        for (x in 0 until width) {
+            border += values[x]
+            border += values[(height - 1) * width + x]
+        }
+        for (y in 1 until height - 1) {
+            border += values[y * width]
+            border += values[y * width + width - 1]
+        }
+        border.sort()
+        val background = border[border.size / 2]
+
+        val differences = IntArray(values.size) { abs(values[it] - background) }
+        val sortedDifferences = differences.clone()
+        sortedDifferences.sort()
+        val upperContrast = sortedDifferences[(sortedDifferences.size * 0.90f)
+            .toInt().coerceIn(0, sortedDifferences.lastIndex)]
+        if (upperContrast < 7) return
+        val threshold = maxOf(6, (upperContrast * 0.18f).roundToInt())
+
+        var totalPoints = output.sumOf { it.points.size }
+        val rowStep = if (height > 190) 2 else 1
+        for (y in 1 until height - 1 step rowStep) {
+            if (output.size >= MAX_STROKES || totalPoints + 2 > MAX_TOTAL_POINTS) break
+            var x = 1
+            while (x < width - 1 && output.size < MAX_STROKES && totalPoints + 2 <= MAX_TOTAL_POINTS) {
+                while (x < width - 1 && differences[y * width + x] < threshold) x++
+                if (x >= width - 1) break
+                val start = x
+                while (x < width - 1 && differences[y * width + x] >= threshold) x++
+                val end = x - 1
+                if (end - start >= 1) {
+                    output += CustomStroke(
+                        points = listOf(
+                            StrokePoint(
+                                x = start / (width - 1f) * 100f,
+                                y = y / (height - 1f) * 100f,
+                            ),
+                            StrokePoint(
+                                x = end / (width - 1f) * 100f,
+                                y = y / (height - 1f) * 100f,
+                            ),
+                        ),
+                        colorHex = 0xFF14213D,
+                        isUserDrawn = false,
+                    )
+                    totalPoints += 2
+                }
+            }
         }
     }
 
