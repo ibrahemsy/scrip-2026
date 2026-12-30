@@ -466,10 +466,45 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                 selectedObjectId = item.id
             }, modifier = Modifier.weight(1f)) { Text("دائرة") }
         }
+        FilledTonalButton(
+            onClick = {
+                val table = SlideObject(
+                    kind = SlideObjectKind.TABLE,
+                    x = 700, y = 1800, width = 8600, height = 5200,
+                    tableCells = listOf(
+                        listOf("العنوان", "القيمة", "ملاحظات"),
+                        listOf("الصف الأول", "بيانات", ""),
+                        listOf("الصف الثاني", "بيانات", ""),
+                    ),
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + table))
+                selectedObjectId = table.id
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("إدراج جدول قابل للتحرير")
+        }
 
         if (selectedObject != null) {
             Divider()
             Text("خصائص العنصر المحدد", style = MaterialTheme.typography.titleSmall)
+            if (selectedObject.kind == SlideObjectKind.TABLE) {
+                Text("محتويات الجدول — استخدم Tab للفصل بين الأعمدة وسطر جديد لكل صف.", style = MaterialTheme.typography.bodySmall)
+                val tableText = selectedObject.tableCells.joinToString("\n") { row -> row.joinToString("\t") }
+                OutlinedTextField(
+                    value = tableText,
+                    onValueChange = { raw ->
+                        val cells = raw.lineSequence().take(40)
+                            .map { line -> line.split('\t').take(16) }
+                            .toList()
+                        updateObject(selectedObject.copy(tableCells = cells))
+                    },
+                    label = { Text("خلايا الجدول") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (selectedObject.kind == SlideObjectKind.IMAGE) {
                 Text("قص الصورة", style = MaterialTheme.typography.labelLarge)
                 Text("يمين الصورة: ${selectedObject.cropLeft}%")
@@ -676,6 +711,34 @@ private fun SlidePreview(
                         border = BorderStroke(1.dp, Color(item.lineColor.toInt())),
                         modifier = Modifier.fillMaxSize(),
                     ) { if (item.text.isNotBlank()) Text(item.text, modifier = Modifier.padding(4.dp)) }
+                    SlideObjectKind.TABLE -> {
+                        val rows = item.tableCells.ifEmpty { listOf(listOf("العنوان", "القيمة"), listOf("", "")) }
+                        val columns = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
+                        Column(
+                            Modifier.fillMaxSize().border(1.dp, Color(0xFF64748B)),
+                        ) {
+                            rows.forEach { row ->
+                                Row(Modifier.weight(1f).fillMaxWidth()) {
+                                    repeat(columns) { column ->
+                                        Box(
+                                            Modifier.weight(1f).fillMaxHeight()
+                                                .border(0.5.dp, Color(0xFF94A3B8))
+                                                .padding(2.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                row.getOrNull(column).orEmpty(),
+                                                color = Color(0xFF1F2937),
+                                                fontSize = 9.sp,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 3,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SlideObjectKind.LINE -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         drawLine(Color(item.lineColor.toInt()), androidx.compose.ui.geometry.Offset.Zero,
                             androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = item.lineWidthPt.dp.toPx())
