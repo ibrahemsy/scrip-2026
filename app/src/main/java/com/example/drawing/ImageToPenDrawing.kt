@@ -176,6 +176,13 @@ object ImageToPenDrawing {
                 appendSobelEdgeStrokes(normalized, width, height, allStrokes)
             }
 
+            // Grayscale can erase boundaries between different colors with similar luminance
+            // (for example red and green). A multichannel Sobel pass recovers those details
+            // without requiring an online model or semantic segmentation service.
+            if (allStrokes.size < 12) {
+                appendColorEdgeStrokes(bitmap, width, height, allStrokes)
+            }
+
             // Final offline fallback: scanline silhouette engraving relative to the border
             // tone. This turns a visible foreground object into pen hatching even when contours
             // are broken or the Sobel map contains only isolated pixels.
@@ -277,6 +284,96 @@ object ImageToPenDrawing {
                     totalPoints += 2
                 }
             }
+        }
+    }
+
+    /**
+     * Traces color boundaries using independent RGB Sobel gradients.
+     *
+     * This pass is especially useful when two adjacent colors have almost identical grayscale
+     * luminance. It converts gradient magnitude into contour paths so the pen follows boundaries
+     * rather than revealing the source pixels as a color wipe.
+     */
+    private fun appendColorEdgeStrokes(
+        bitmap: Bitmap,
+        width: Int,
+        height: Int,
+        output: MutableList<CustomStroke>,
+    ) {
+        if (width < 3 || height < 3 || output.size >= MAX_STROKES) return
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val gradients = IntArray(width * height)
+        var nonZeroCount = 0
+
+        fun channel(color: Int, shift: Int): Int {
+            val alpha = (color ushr 24) and 0xFF
+            val component = (color ushr shift) and 0xFF
+            // Match the grayscale pass: transparent pixels are composited over white.
+            return (component * alpha + 255 * (255 - alpha)) / 255
+        }
+
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                val i = y * width + x
+                val nw = pixels[i - width - 1]
+                val n = pixels[i - width]
+                val ne = pixels[i - width + 1]
+                val w = pixels[i - 1]
+                val e = pixels[i + 1]
+                val sw = pixels[i + width - 1]
+                val s = pixels[i + width]
+                val se = pixels[i + width + 1]
+
+                var magnitudeSquared = 0.0
+                for (shift in intArrayOf(16, 8, 0)) {
+                    val nwC = channel(nw, shift)
+                    val nC = channel(n, shift)
+                    val neC = channel(ne, shift)
+                    val wC = channel(w, shift)
+                    val eC = channel(e, shift)
+                    val swC = channel(sw, shift)
+                    val sC = channel(s, shift)
+                    val seC = channel(se, shift)
+                    val gx = -nwC + neC - 2 * wC + 2 * eC - swC + seC
+                    val gy = -nwC - 2 * nC - neC + swC + 2 * sC + seC
+                    magnitudeSquared += gx.toDouble() * gx + gy.toDouble() * gy
+                }
+                val magnitude = kotlin.math.sqrt(magnitudeSquared).roundToInt()
+                gradients[i] = magnitude
+                if (magnitude > 0) nonZeroCount++
+            }
+        }
+        if (nonZeroCount < 4) return
+
+        val nonZero = gradients.filter { it > 0 }.sorted()
+        val percentile = nonZero[(nonZero.size * 0.62f).toInt().coerceIn(0, nonZero.lastIndex)]
+        val threshold = maxOf(42, (percentile * 0.55f).roundToInt())
+        val segments = marchingSquares(gradients, width, height, threshold)
+        if (segments.isEmpty()) return
+
+        val existingPoints = output.sumOf { it.points.size }
+        var totalPoints = existingPoints
+        for (rawPath in stitchSegments(segments)) {
+            if (output.size >= MAX_STROKES || totalPoints >= MAX_TOTAL_POINTS) break
+            if (rawPath.size < 3 || pathLength(rawPath) < 3.0f) continue
+            val simplified = simplify(rawPath, 0.85f)
+            if (simplified.size < 2) continue
+            val remaining = MAX_TOTAL_POINTS - totalPoints
+            val bounded = if (simplified.size > remaining) simplified.take(remaining) else simplified
+            if (bounded.size < 2) continue
+            val points = bounded.map { point ->
+                StrokePoint(
+                    x = (point.x / (width - 1).toFloat() * 100f).coerceIn(0f, 100f),
+                    y = (point.y / (height - 1).toFloat() * 100f).coerceIn(0f, 100f),
+                )
+            }
+            output += CustomStroke(
+                points = points,
+                colorHex = 0xFF14213D,
+                isUserDrawn = false,
+            )
+            totalPoints += points.size
         }
     }
 
