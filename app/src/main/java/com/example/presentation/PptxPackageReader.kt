@@ -158,6 +158,10 @@ object PptxPackageReader {
         var align: String = "left",
         var geometry: String = "rect",
         var imageRelId: String = "",
+        var cropLeft: Int = 0,
+        var cropTop: Int = 0,
+        var cropRight: Int = 0,
+        var cropBottom: Int = 0,
         var zOrder: Int = 0,
     )
 
@@ -202,6 +206,12 @@ object PptxPackageReader {
                             it.imageRelId = (0 until parser.attributeCount).firstNotNullOfOrNull { index ->
                                 if (parser.getAttributeName(index) == "embed") parser.getAttributeValue(index) else null
                             }.orEmpty()
+                        }
+                        "srcRect" -> current?.let {
+                            it.cropLeft = ((attribute(parser, "l").toIntOrNull() ?: 0) / 1000).coerceIn(0, 90)
+                            it.cropTop = ((attribute(parser, "t").toIntOrNull() ?: 0) / 1000).coerceIn(0, 90)
+                            it.cropRight = ((attribute(parser, "r").toIntOrNull() ?: 0) / 1000).coerceIn(0, 90)
+                            it.cropBottom = ((attribute(parser, "b").toIntOrNull() ?: 0) / 1000).coerceIn(0, 90)
                         }
                         "fade" -> transition = SlideTransition.FADE
                         "push" -> transition = SlideTransition.PUSH
@@ -283,6 +293,10 @@ object PptxPackageReader {
                                 underline = builder.underline,
                                 align = builder.align,
                                 imagePath = importedImage,
+                                cropLeft = builder.cropLeft,
+                                cropTop = builder.cropTop,
+                                cropRight = builder.cropRight,
+                                cropBottom = builder.cropBottom,
                                 zOrder = builder.zOrder,
                             )
                         }
