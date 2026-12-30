@@ -77,6 +77,7 @@ import com.example.model.CustomStroke
 import com.example.model.StrokePoint
 import com.example.model.StudioScene
 import com.example.model.TransitionType
+import com.example.model.SceneVisualFilter
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -88,13 +89,14 @@ import androidx.compose.material3.FilterChip
 @Composable
 fun CameraAndSceneSheet(
     scene: StudioScene,
-    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType) -> Unit,
+    onSave: (title: String, narration: String, durationSec: Float, startCam: CameraKeyframe, endCam: CameraKeyframe, transition: TransitionType, visualFilter: SceneVisualFilter) -> Unit,
     onDeleteScene: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var title by remember(scene.id) { mutableStateOf(scene.title) }
     var narration by remember(scene.id) { mutableStateOf(scene.narration) }
     var transition by remember(scene.id) { mutableStateOf(scene.transition) }
+    var visualFilter by remember(scene.id) { mutableStateOf(scene.visualFilter) }
     var duration by remember(scene.id) { mutableFloatStateOf(scene.durationSec) }
     var startZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraStart.zoom) }
     var endZoom by remember(scene.id) { mutableFloatStateOf(scene.cameraEnd.zoom) }
@@ -173,6 +175,22 @@ fun CameraAndSceneSheet(
                 }
             }
 
+            Text("مرشح ألوان المشهد", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "يطبق على كامل المشهد في المعاينة وتصدير MP4.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(SceneVisualFilter.entries) { option ->
+                    FilterChip(
+                        selected = visualFilter == option,
+                        onClick = { visualFilter = option },
+                        label = { Text(option.labelAr) },
+                    )
+                }
+            }
+
             Text("حركة الكاميرا (Zoom & Pan)", style = MaterialTheme.typography.titleSmall)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("تقريب البداية", style = MaterialTheme.typography.labelMedium)
@@ -211,6 +229,7 @@ fun CameraAndSceneSheet(
                             CameraKeyframe(startZoom, startPanX, startPanY),
                             CameraKeyframe(endZoom, endPanX, endPanY),
                             transition,
+                            visualFilter,
                         )
                     },
                     shape = RoundedCornerShape(14.dp),

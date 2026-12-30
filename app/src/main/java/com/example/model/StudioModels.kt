@@ -90,6 +90,21 @@ enum class ElementAnimation(val id: String, val labelAr: String) {
     }
 }
 
+enum class SceneVisualFilter(val id: String, val labelAr: String) {
+    ORIGINAL("original", "طبيعي"),
+    MONOCHROME("monochrome", "أبيض وأسود"),
+    SEPIA("sepia", "سيبيا"),
+    WARM("warm", "دافئ"),
+    COOL("cool", "بارد"),
+    VIVID("vivid", "زاهي"),
+    HIGH_CONTRAST("high_contrast", "تباين مرتفع");
+
+    companion object {
+        fun fromId(id: String): SceneVisualFilter =
+            entries.firstOrNull { it.id == id } ?: ORIGINAL
+    }
+}
+
 enum class TransitionType(val id: String, val labelAr: String) {
     NONE("none", "مباشر"),
     FADE("fade", "تلاشي"),
@@ -168,6 +183,7 @@ data class StudioScene(
     val backgroundImageUri: String = "",
     val durationSec: Float = 8f,
     val transition: TransitionType = TransitionType.FADE,
+    val visualFilter: SceneVisualFilter = SceneVisualFilter.ORIGINAL,
     val cameraStart: CameraKeyframe = CameraKeyframe(1f, 0f, 0f),
     val cameraEnd: CameraKeyframe = CameraKeyframe(1f, 0f, 0f),
     val elements: List<CanvasElement> = emptyList(),
