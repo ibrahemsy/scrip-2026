@@ -38,6 +38,7 @@ import com.example.model.SketchAccent
 import com.example.model.StudioJsonCodec
 import com.example.model.StudioProject
 import com.example.model.StudioScene
+import com.example.model.TransitionType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1191,6 +1192,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         durationSec: Float,
         cameraStart: CameraKeyframe,
         cameraEnd: CameraKeyframe,
+        transition: TransitionType,
     ) {
         mutateActiveScene(pushUndo = true) {
             it.copy(
@@ -1199,6 +1201,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 durationSec = durationSec.coerceIn(3f, 30f),
                 cameraStart = cameraStart,
                 cameraEnd = cameraEnd,
+                transition = transition,
             )
         }
     }
