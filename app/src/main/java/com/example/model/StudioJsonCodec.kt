@@ -116,6 +116,9 @@ object StudioJsonCodec {
                     put("id", scene.id)
                     put("title", scene.title)
                     put("narration", scene.narration)
+                    put("visualPrompt", scene.visualPrompt)
+                    put("videoGenerationPrompt", scene.videoGenerationPrompt)
+                    put("audioDirection", scene.audioDirection)
                     put("subtitleText", scene.subtitleText)
                     put("showSubtitle", scene.showSubtitle)
                     put("backgroundImageUri", scene.backgroundImageUri)
@@ -139,6 +142,9 @@ object StudioJsonCodec {
                 id = obj.optString("id", UUID.randomUUID().toString()),
                 title = obj.optString("title", "مشهد ${i + 1}"),
                 narration = obj.optString("narration", ""),
+                visualPrompt = obj.optString("visualPrompt", ""),
+                videoGenerationPrompt = obj.optString("videoGenerationPrompt", ""),
+                audioDirection = obj.optString("audioDirection", ""),
                 subtitleText = obj.optString("subtitleText", ""),
                 showSubtitle = obj.optBoolean("showSubtitle", false),
                 backgroundImageUri = obj.optString("backgroundImageUri", ""),
