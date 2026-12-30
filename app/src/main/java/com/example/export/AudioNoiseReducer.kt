@@ -36,7 +36,7 @@ object AudioNoiseReducer {
             var energy = 0.0
             for (i in start until end) {
                 val sample = input[i].coerceIn(-1f, 1f)
-                energy += sample * sample
+                energy += (sample * sample).toDouble()
             }
             levels[frame] = sqrt((energy / (end - start).coerceAtLeast(1)).toFloat())
         }
