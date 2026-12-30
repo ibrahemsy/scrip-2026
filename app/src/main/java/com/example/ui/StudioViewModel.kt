@@ -1484,7 +1484,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                             BitmapFactory.decodeFile(path, bounds)
                             require(bounds.outWidth > 0 && bounds.outHeight > 0) { "تعذر قراءة الصورة الحالية." }
-                            val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 2048, 2048)
+                            val sample = calculateAiVisualInSampleSize(bounds.outWidth, bounds.outHeight, 2048, 2048)
                             val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }
                             BitmapFactory.decodeFile(path, opts) ?: throw IllegalStateException("تعذر فتح الصورة الحالية للتعديل.")
                         }
@@ -1558,12 +1558,6 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         if (!discardedPath.isNullOrBlank() && discardedPath != previous.imagePath) {
             viewModelScope.launch(Dispatchers.IO) { File(discardedPath).delete() }
         }
-    }
-
-    private fun calculateInSampleSize(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Int {
-        var sample = 1
-        while (width / (sample * 2) >= maxWidth && height / (sample * 2) >= maxHeight) sample *= 2
-        return sample.coerceAtLeast(1)
     }
 
     private suspend fun saveAiVisualBitmap(bitmap: android.graphics.Bitmap): File = withContext(Dispatchers.IO) {

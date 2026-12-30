@@ -15,6 +15,19 @@ class AiVisualRevisionStateTest {
     }
 
     @Test
+    fun imageSamplingKeepsBothDimensionsWithinRequestedBounds() {
+        assertEquals(2, calculateAiVisualInSampleSize(4096, 2160, 2048, 2048))
+        assertEquals(2, calculateAiVisualInSampleSize(4000, 1000, 2048, 2048))
+        assertEquals(1, calculateAiVisualInSampleSize(1920, 1080, 2048, 2048))
+        assertEquals(4, calculateAiVisualInSampleSize(8000, 8000, 2048, 2048))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun imageSamplingRejectsInvalidDimensions() {
+        calculateAiVisualInSampleSize(0, 1080, 2048, 2048)
+    }
+
+    @Test
     fun multipleImageVersionsKeepTheirFileReferencesUntilAccepted() {
         val first = AiVisualPreview("1", AiVisualKind.IMAGE, "First", "first", imagePath = "/tmp/one.jpg")
         val second = AiVisualPreview("2", AiVisualKind.IMAGE, "Second", "second", imagePath = "/tmp/two.jpg")
