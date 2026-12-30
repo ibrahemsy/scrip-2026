@@ -364,7 +364,24 @@ class StudioRenderer(private val context: Context) {
                         RectF(-half * bAspect, -half, half * bAspect, half)
                     }
 
-                    if (el.animation == ElementAnimation.DRAW_HAND && el.customStrokes.isNotEmpty()) {
+                    if (el.animation == ElementAnimation.REVEAL_IMAGE && bmp != null) {
+                        // Exact-color mode: reveal the original raster a horizontal brush pass
+                        // at a time. This preserves every source pixel at the final frame rather
+                        // than approximating photographs with monochrome contour paths.
+                        val tip = drawImageReveal(
+                            canvas = canvas,
+                            bitmap = bmp,
+                            bounds = dst,
+                            progress = elemProg,
+                        )
+                        if (tip != null && isCurrentlyAnimating) {
+                            activeHandTip = transformLocalPoint(
+                                tip[0], tip[1], cx + animDx, cy + animDy,
+                                el.scale * animScale, el.rotationDeg,
+                            )
+                            activeHandInk = resolvedColor
+                        }
+                    } else if (el.animation == ElementAnimation.DRAW_HAND && el.customStrokes.isNotEmpty()) {
                         // The imported bitmap is converted to editable vector contours. Replay
                         // those contours as pen movements instead of revealing the raster at once.
                         val tip = drawSketchStrokes(
@@ -564,6 +581,53 @@ class StudioRenderer(private val context: Context) {
         val fm = badgeTextPaint.fontMetrics
         val baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f
         canvas.drawText(label, rect.centerX() - tw / 2f, baseline, badgeTextPaint)
+    }
+
+    /**
+     * Reveals an image in alternating horizontal passes while returning the live brush tip.
+     * The bitmap itself is never recolored or vectorized, so the completed image keeps its
+     * original colors, texture, transparency, and fine details exactly as decoded by Android.
+     */
+    private fun drawImageReveal(
+        canvas: Canvas,
+        bitmap: Bitmap,
+        bounds: RectF,
+        progress: Float,
+    ): FloatArray? {
+        val reveal = progress.coerceIn(0f, 1f)
+        val rowCount = min(bitmap.height, 240).coerceAtLeast(1)
+        val rowPosition = reveal * rowCount
+        val completedRows = rowPosition.toInt().coerceIn(0, rowCount)
+        val rowHeight = bounds.height() / rowCount
+
+        if (completedRows > 0) {
+            val completedBottom = bounds.top + completedRows * rowHeight
+            canvas.save()
+            canvas.clipRect(bounds.left, bounds.top, bounds.right, completedBottom)
+            canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+            canvas.restore()
+        }
+
+        if (completedRows >= rowCount) return null
+
+        val rowFraction = (rowPosition - completedRows).coerceIn(0f, 1f)
+        val fromLeft = completedRows % 2 == 0
+        val rowTop = bounds.top + completedRows * rowHeight
+        val rowBottom = if (completedRows == rowCount - 1) bounds.bottom else rowTop + rowHeight
+        val visibleWidth = bounds.width() * rowFraction
+        val currentLeft = if (fromLeft) bounds.left else bounds.right - visibleWidth
+        val currentRight = if (fromLeft) bounds.left + visibleWidth else bounds.right
+
+        if (rowFraction > 0f) {
+            canvas.save()
+            canvas.clipRect(currentLeft, rowTop, currentRight, rowBottom)
+            canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+            canvas.restore()
+        }
+
+        val tipX = if (fromLeft) currentRight else currentLeft
+        val tipY = (rowTop + rowBottom) * 0.5f
+        return floatArrayOf(tipX, tipY)
     }
 
     private fun drawSketchStrokes(
