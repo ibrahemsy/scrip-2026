@@ -229,6 +229,9 @@ data class VideoClip(
     val widthNorm: Float = 1f,
     val heightNorm: Float = 1f,
     val opacity: Float = 1f,
+    /** Visual fade duration at the beginning and end of the clip. */
+    val fadeInSec: Float = 0f,
+    val fadeOutSec: Float = 0f,
 )
 
 data class StudioScene(
