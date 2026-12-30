@@ -199,6 +199,7 @@ class StudioRenderer(private val context: Context) {
         language: AppLanguage,
         selectedElementId: String? = null,
         showEditorOverlay: Boolean = false,
+        videoFrameBitmap: Bitmap? = null,
     ) {
         val visualFilterLayer = if (scene.visualFilter == SceneVisualFilter.ORIGINAL) {
             -1
@@ -214,7 +215,7 @@ class StudioRenderer(private val context: Context) {
         val normT = (timeSec / sceneDur).coerceIn(0f, 1f)
 
         // 1. Scene background image replaces the board texture when configured.
-        val backgroundBitmap = loadBitmapSafely(scene.backgroundImageUri)
+        val backgroundBitmap = videoFrameBitmap ?: loadBitmapSafely(scene.backgroundImageUri)
         if (backgroundBitmap != null) {
             drawBackgroundImageCover(canvas, backgroundBitmap, width, height)
         } else {
