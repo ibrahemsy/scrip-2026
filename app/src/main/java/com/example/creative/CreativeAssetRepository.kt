@@ -133,7 +133,7 @@ class CreativeAssetRepository(context:Context) {
         } finally {connection.disconnect()}
     }
     private fun gitBlobSha1(bytes:ByteArray):String {
-        val header="blob ${bytes.size}\\u0000".toByteArray(Charsets.US_ASCII)
+        val header="blob ${bytes.size}\u0000".toByteArray(Charsets.US_ASCII)
         val digest=MessageDigest.getInstance("SHA-1")
         digest.update(header)
         digest.update(bytes)

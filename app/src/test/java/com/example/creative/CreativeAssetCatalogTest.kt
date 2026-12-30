@@ -3,7 +3,12 @@ package com.example.creative
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class CreativeAssetCatalogTest {
     @Test fun parsesIndividualAssetPath(){
         val json="""{"schemaVersion":1,"assets":[{"id":"triangle","titleAr":"مثلث","type":"shape","categoryAr":"هندسة","descriptionAr":"شكل متجهي","path":"assets/creative-library/shapes/triangle.json","blobSha1":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sizeBytes":120}]}"""
