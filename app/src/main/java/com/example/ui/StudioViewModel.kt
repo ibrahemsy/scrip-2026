@@ -32,6 +32,7 @@ import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
 import com.example.model.VideoClip
+import com.example.model.MAX_VIDEO_TRACKS
 import com.example.model.AudioKind
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
@@ -1962,6 +1963,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             sourceDurationSec = sourceDuration,
             audioVolume = updated.audioVolume.coerceIn(0f, 1f),
             isAudioMuted = updated.isAudioMuted,
+            trackIndex = updated.trackIndex.coerceIn(0, MAX_VIDEO_TRACKS - 1),
+            opacity = updated.opacity.coerceIn(0f, 1f),
         )
         mutateActiveScene(pushUndo = pushUndo) { active ->
             active.copy(
