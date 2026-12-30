@@ -23,9 +23,11 @@ import android.os.StatFs
 import android.provider.MediaStore
 import android.util.Log
 import com.example.drawing.StudioRenderer
+import com.example.drawing.VideoFrameLayer
 import com.example.model.ExportResolution
 import com.example.model.StudioProject
 import com.example.model.TransitionType
+import com.example.model.VideoClipTimeline
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -247,35 +249,43 @@ class StudioVideoExporter(private val context: Context) {
                     // Render into a reusable frame bitmap so scene transitions can blend
                     // the previous scene without depending on screenshots of the codec surface.
                     sceneFrameBitmap.eraseColor(Color.WHITE)
-                    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
-                        tSec >= clip.startTimeSec && tSec < clip.startTimeSec + clip.durationSec
-                    }
-                    val videoFrameBitmap = activeVideoClip?.let { clip ->
-                        activeVideoRetrievers[clip.id]?.let { retriever ->
-                            val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
-                            val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
-                            runCatching {
-                                retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
-                            }.getOrNull()
+                    val activeVideoLayers = VideoClipTimeline.activeAt(scene.videoClips, tSec)
+                        .mapNotNull { clip ->
+                            activeVideoRetrievers[clip.id]?.let { retriever ->
+                                val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
+                                val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
+                                runCatching {
+                                    VideoFrameDecoder.decodeFrame(
+                                        retriever = retriever,
+                                        sourceTimeUs = sourceTimeUs,
+                                        maxWidth = width,
+                                        maxHeight = height,
+                                    )?.let { bitmap -> VideoFrameLayer(clip, bitmap) }
+                                }.getOrNull()
+                            }
+                        }
+                    try {
+                        renderer.drawSceneFrame(
+                            canvas = sceneFrameCanvas,
+                            width = width.toFloat(),
+                            height = height.toFloat(),
+                            scene = scene,
+                            sceneIndex = sceneIdx,
+                            totalScenes = project.scenes.size,
+                            timeSec = tSec,
+                            boardTheme = project.boardTheme,
+                            fontStyle = project.fontStyle,
+                            handStyle = project.handStyle,
+                            language = project.language,
+                            selectedElementId = null,
+                            showEditorOverlay = false,
+                            videoFrameLayers = activeVideoLayers,
+                        )
+                    } finally {
+                        activeVideoLayers.forEach { layer ->
+                            if (!layer.bitmap.isRecycled) layer.bitmap.recycle()
                         }
                     }
-                    renderer.drawSceneFrame(
-                        canvas = sceneFrameCanvas,
-                        width = width.toFloat(),
-                        height = height.toFloat(),
-                        scene = scene,
-                        sceneIndex = sceneIdx,
-                        totalScenes = project.scenes.size,
-                        timeSec = tSec,
-                        boardTheme = project.boardTheme,
-                        fontStyle = project.fontStyle,
-                        handStyle = project.handStyle,
-                        language = project.language,
-                        selectedElementId = null,
-                        showEditorOverlay = false,
-                        videoFrameBitmap = videoFrameBitmap,
-                    )
-                    videoFrameBitmap?.recycle()
 
                     val transitionState = SceneTransitionMath.calculate(
                         transition = scene.transition,

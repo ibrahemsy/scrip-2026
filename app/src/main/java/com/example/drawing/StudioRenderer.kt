@@ -35,10 +35,16 @@ import com.example.model.HandStyle
 import com.example.model.SceneVisualFilter
 import com.example.model.ShapeKind
 import com.example.model.StudioScene
+import com.example.model.VideoClip
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+
+data class VideoFrameLayer(
+    val clip: VideoClip,
+    val bitmap: Bitmap,
+)
 
 class StudioRenderer(private val context: Context) {
 
@@ -70,6 +76,7 @@ class StudioRenderer(private val context: Context) {
         style = Paint.Style.FILL
     }
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val videoLayerPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private var subtitleLayoutCache: StaticLayout? = null
     private var subtitleCacheText: String = ""
@@ -200,6 +207,7 @@ class StudioRenderer(private val context: Context) {
         selectedElementId: String? = null,
         showEditorOverlay: Boolean = false,
         videoFrameBitmap: Bitmap? = null,
+        videoFrameLayers: List<VideoFrameLayer> = emptyList(),
     ) {
         val visualFilterLayer = if (scene.visualFilter == SceneVisualFilter.ORIGINAL) {
             -1
@@ -232,6 +240,19 @@ class StudioRenderer(private val context: Context) {
         canvas.translate(width / 2f + camPanX * width, height / 2f + camPanY * height)
         canvas.scale(camZoom, camZoom)
         canvas.translate(-width / 2f, -height / 2f)
+
+        // Composite every active video clip in visual lane order. Higher lane indices are drawn
+        // later and therefore appear above lower lanes, while source audio remains independently mixed.
+        videoFrameLayers
+            .sortedBy { it.clip.trackIndex }
+            .forEach { layer ->
+                drawVideoLayer(
+                    canvas = canvas,
+                    layer = layer,
+                    frameWidth = width,
+                    frameHeight = height,
+                )
+            }
 
         // Track active drawing hand point from whichever element is currently animating
         var activeHandTip: FloatArray? = null
@@ -644,6 +665,46 @@ class StudioRenderer(private val context: Context) {
         val sx = lx * scale
         val sy = ly * scale
         return floatArrayOf(cx + sx * c - sy * s, cy + sx * s + sy * c)
+    }
+
+    private fun drawVideoLayer(
+        canvas: Canvas,
+        layer: VideoFrameLayer,
+        frameWidth: Float,
+        frameHeight: Float,
+    ) {
+        val clip = layer.clip
+        val bitmap = layer.bitmap
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return
+
+        val destinationWidth = (clip.widthNorm * frameWidth).coerceAtLeast(1f)
+        val destinationHeight = (clip.heightNorm * frameHeight).coerceAtLeast(1f)
+        val centerX = clip.centerX * frameWidth
+        val centerY = clip.centerY * frameHeight
+        val destination = RectF(
+            centerX - destinationWidth / 2f,
+            centerY - destinationHeight / 2f,
+            centerX + destinationWidth / 2f,
+            centerY + destinationHeight / 2f,
+        )
+
+        // Centre-crop the source to the layer box so portrait, landscape and square clips
+        // retain their aspect ratio instead of stretching to fit the selected rectangle.
+        val sourceAspect = bitmap.width.toFloat() / bitmap.height.toFloat()
+        val destinationAspect = destinationWidth / destinationHeight
+        val source = if (sourceAspect > destinationAspect) {
+            val cropWidth = (bitmap.height * destinationAspect).toInt().coerceIn(1, bitmap.width)
+            val left = (bitmap.width - cropWidth) / 2
+            Rect(left, 0, left + cropWidth, bitmap.height)
+        } else {
+            val cropHeight = (bitmap.width / destinationAspect).toInt().coerceIn(1, bitmap.height)
+            val top = (bitmap.height - cropHeight) / 2
+            Rect(0, top, bitmap.width, top + cropHeight)
+        }
+
+        videoLayerPaint.alpha = (clip.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        canvas.drawBitmap(bitmap, source, destination, videoLayerPaint)
+        videoLayerPaint.alpha = 255
     }
 
     private fun drawBackgroundImageCover(

@@ -1962,6 +1962,12 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             sourceDurationSec = sourceDuration,
             audioVolume = updated.audioVolume.coerceIn(0f, 1f),
             isAudioMuted = updated.isAudioMuted,
+            trackIndex = updated.trackIndex.coerceIn(0, 3),
+            centerX = updated.centerX.coerceIn(0f, 1f),
+            centerY = updated.centerY.coerceIn(0f, 1f),
+            widthNorm = updated.widthNorm.coerceIn(0.1f, 1f),
+            heightNorm = updated.heightNorm.coerceIn(0.1f, 1f),
+            opacity = updated.opacity.coerceIn(0f, 1f),
         )
         mutateActiveScene(pushUndo = pushUndo) { active ->
             active.copy(

@@ -124,6 +124,22 @@ fun TimelineStrip(
         mutableFloatStateOf(selectedVideoClip?.audioVolume ?: 1f)
     }
 
+    var selectedVideoCenterX by remember(selectedVideoClip?.id, selectedVideoClip?.centerX) {
+        mutableFloatStateOf(selectedVideoClip?.centerX ?: 0.5f)
+    }
+    var selectedVideoCenterY by remember(selectedVideoClip?.id, selectedVideoClip?.centerY) {
+        mutableFloatStateOf(selectedVideoClip?.centerY ?: 0.5f)
+    }
+    var selectedVideoWidth by remember(selectedVideoClip?.id, selectedVideoClip?.widthNorm) {
+        mutableFloatStateOf(selectedVideoClip?.widthNorm ?: 1f)
+    }
+    var selectedVideoHeight by remember(selectedVideoClip?.id, selectedVideoClip?.heightNorm) {
+        mutableFloatStateOf(selectedVideoClip?.heightNorm ?: 1f)
+    }
+    var selectedVideoOpacity by remember(selectedVideoClip?.id, selectedVideoClip?.opacity) {
+        mutableFloatStateOf(selectedVideoClip?.opacity ?: 1f)
+    }
+
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
         return if (snapToGrid) (clamped * 2f).roundToInt() / 2f else clamped
@@ -341,6 +357,97 @@ fun TimelineStrip(
                                 valueRange = 0f..1f,
                                 modifier = Modifier.fillMaxWidth().testTag("timeline_video_audio_volume"),
                             )
+                            Text("طبقة الفيديو والمسار المرئي", style = MaterialTheme.typography.labelMedium)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                (0..3).forEach { track ->
+                                    FilterChip(
+                                        selected = selectedVideoClip.trackIndex == track,
+                                        onClick = {
+                                            val updated = when {
+                                                track == 0 -> selectedVideoClip.copy(
+                                                    trackIndex = 0,
+                                                    centerX = 0.5f,
+                                                    centerY = 0.5f,
+                                                    widthNorm = 1f,
+                                                    heightNorm = 1f,
+                                                )
+                                                selectedVideoClip.trackIndex == 0 -> {
+                                                    val position = when (track) {
+                                                        1 -> 0.76f to 0.24f
+                                                        2 -> 0.24f to 0.24f
+                                                        else -> 0.76f to 0.76f
+                                                    }
+                                                    selectedVideoClip.copy(
+                                                        trackIndex = track,
+                                                        centerX = position.first,
+                                                        centerY = position.second,
+                                                        widthNorm = 0.36f,
+                                                        heightNorm = 0.36f,
+                                                    )
+                                                }
+                                                else -> selectedVideoClip.copy(trackIndex = track)
+                                            }
+                                            onUpdateVideoClip(updated)
+                                        },
+                                        label = { Text("مسار ${track + 1}") },
+                                        modifier = Modifier.testTag("video_track_select_$track"),
+                                    )
+                                }
+                            }
+                            Text("الموضع الأفقي ${(selectedVideoCenterX * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoCenterX,
+                                onValueChange = { selectedVideoCenterX = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(centerX = selectedVideoCenterX))
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_center_x"),
+                            )
+                            Text("الموضع العمودي ${(selectedVideoCenterY * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoCenterY,
+                                onValueChange = { selectedVideoCenterY = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(centerY = selectedVideoCenterY))
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_center_y"),
+                            )
+                            Text("العرض ${(selectedVideoWidth * 100).toInt()}% • الارتفاع ${(selectedVideoHeight * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Slider(
+                                    value = selectedVideoWidth,
+                                    onValueChange = { selectedVideoWidth = it },
+                                    onValueChangeFinished = {
+                                        onUpdateVideoClip(selectedVideoClip.copy(widthNorm = selectedVideoWidth))
+                                    },
+                                    valueRange = 0.1f..1f,
+                                    modifier = Modifier.weight(1f).testTag("video_layer_width"),
+                                )
+                                Slider(
+                                    value = selectedVideoHeight,
+                                    onValueChange = { selectedVideoHeight = it },
+                                    onValueChangeFinished = {
+                                        onUpdateVideoClip(selectedVideoClip.copy(heightNorm = selectedVideoHeight))
+                                    },
+                                    valueRange = 0.1f..1f,
+                                    modifier = Modifier.weight(1f).testTag("video_layer_height"),
+                                )
+                            }
+                            Text("الشفافية ${(selectedVideoOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                            Slider(
+                                value = selectedVideoOpacity,
+                                onValueChange = { selectedVideoOpacity = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(opacity = selectedVideoOpacity))
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.fillMaxWidth().testTag("video_layer_opacity"),
+                            )
                         }
                         IconButton(
                             onClick = {
@@ -362,7 +469,7 @@ fun TimelineStrip(
                     TrackHeader(Icons.Rounded.Brush, "الرسوم")
                     TrackHeader(Icons.Rounded.TextFields, "النصوص")
                     TrackHeader(Icons.Rounded.Image, "وسائط")
-                    TrackHeader(Icons.Rounded.Videocam, "فيديو")
+                    repeat(4) { track -> TrackHeader(Icons.Rounded.Videocam, "فيديو ${track + 1}") }
                     TrackHeader(Icons.Rounded.Videocam, "كاميرا")
                     TrackHeader(Icons.Rounded.Mic, "الصوت")
                 }
@@ -446,9 +553,43 @@ fun TimelineStrip(
                             onUpdateElement = onUpdateElement,
                         )
 
-                        // Main video lane: source clips can be moved and trimmed independently.
+                        // Four independent visual lanes. Higher lane numbers composite above lower lanes.
                         VideoTrackRow(
-                            clips = scene.videoClips,
+                            trackIndex = 0,
+                            clips = scene.videoClips.filter { it.trackIndex == 0 },
+                            pxPerSec = pxPerSec,
+                            pxPerSecReal = pxPerSecReal,
+                            totalDurationSec = totalDuration,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            selectedClipId = selectedVideoClipId,
+                            onSelectClip = { selectedVideoClipId = it },
+                            onUpdateClip = onUpdateVideoClip,
+                        )
+                        VideoTrackRow(
+                            trackIndex = 1,
+                            clips = scene.videoClips.filter { it.trackIndex == 1 },
+                            pxPerSec = pxPerSec,
+                            pxPerSecReal = pxPerSecReal,
+                            totalDurationSec = totalDuration,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            selectedClipId = selectedVideoClipId,
+                            onSelectClip = { selectedVideoClipId = it },
+                            onUpdateClip = onUpdateVideoClip,
+                        )
+                        VideoTrackRow(
+                            trackIndex = 2,
+                            clips = scene.videoClips.filter { it.trackIndex == 2 },
+                            pxPerSec = pxPerSec,
+                            pxPerSecReal = pxPerSecReal,
+                            totalDurationSec = totalDuration,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            selectedClipId = selectedVideoClipId,
+                            onSelectClip = { selectedVideoClipId = it },
+                            onUpdateClip = onUpdateVideoClip,
+                        )
+                        VideoTrackRow(
+                            trackIndex = 3,
+                            clips = scene.videoClips.filter { it.trackIndex == 3 },
                             pxPerSec = pxPerSec,
                             pxPerSecReal = pxPerSecReal,
                             totalDurationSec = totalDuration,
@@ -529,7 +670,7 @@ fun TimelineStrip(
                         modifier = Modifier
                             .offset(x = playheadOffset)
                             .width(2.5.dp)
-                            .height(242.dp)
+                            .height(356.dp)
                             .background(Color(0xFFDC4C3E))
                     )
                 }
@@ -540,6 +681,7 @@ fun TimelineStrip(
 
 @Composable
 private fun VideoTrackRow(
+    trackIndex: Int,
     clips: List<VideoClip>,
     pxPerSec: Dp,
     pxPerSecReal: Float,
@@ -558,7 +700,7 @@ private fun VideoTrackRow(
     ) {
         if (clips.isEmpty()) {
             Text(
-                "أضف مقطعاً من مكتبة الوسائط لبدء مسار الفيديو",
+                "المسار ${trackIndex + 1} — أضف مقطعاً أو انقله إلى هنا",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF2563EB),
                 modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp),

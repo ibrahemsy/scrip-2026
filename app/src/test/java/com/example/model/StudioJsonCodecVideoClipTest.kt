@@ -21,6 +21,12 @@ class StudioJsonCodecVideoClipTest {
             sourceDurationSec = 12.0f,
             audioVolume = 0.35f,
             isAudioMuted = true,
+            trackIndex = 2,
+            centerX = 0.72f,
+            centerY = 0.28f,
+            widthNorm = 0.42f,
+            heightNorm = 0.38f,
+            opacity = 0.64f,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -45,6 +51,50 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.sourceDurationSec, restoredClip.sourceDurationSec, 0.0001f)
         assertEquals(originalClip.audioVolume, restoredClip.audioVolume, 0.0001f)
         assertEquals(originalClip.isAudioMuted, restoredClip.isAudioMuted)
+        assertEquals(originalClip.trackIndex, restoredClip.trackIndex)
+        assertEquals(originalClip.centerX, restoredClip.centerX, 0.0001f)
+        assertEquals(originalClip.centerY, restoredClip.centerY, 0.0001f)
+        assertEquals(originalClip.widthNorm, restoredClip.widthNorm, 0.0001f)
+        assertEquals(originalClip.heightNorm, restoredClip.heightNorm, 0.0001f)
+        assertEquals(originalClip.opacity, restoredClip.opacity, 0.0001f)
+    }
+
+    @Test
+    fun legacyVideoClipsDefaultToFullFrameTrackZero() {
+        val legacyProject = """
+            {
+              "title": "مشروع فيديو قديم",
+              "scenes": [
+                {
+                  "title": "مشهد الفيديو",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "legacy-video",
+                      "label": "خلفية",
+                      "filePath": "/local/legacy.mp4",
+                      "startTimeSec": 0,
+                      "durationSec": 5,
+                      "sourceStartSec": 0,
+                      "sourceDurationSec": 5
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val restored = StudioJsonCodec.decodeProject(legacyProject)
+        val clip = restored.scenes.single().videoClips.single()
+
+        assertEquals(0, clip.trackIndex)
+        assertEquals(0.5f, clip.centerX, 0.0001f)
+        assertEquals(0.5f, clip.centerY, 0.0001f)
+        assertEquals(1f, clip.widthNorm, 0.0001f)
+        assertEquals(1f, clip.heightNorm, 0.0001f)
+        assertEquals(1f, clip.opacity, 0.0001f)
     }
 
     @Test
