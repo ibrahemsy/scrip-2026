@@ -5,6 +5,8 @@ import com.example.engine3d.ObjImporter
 import com.example.simulation.AlgorithmKind
 import com.example.simulation.AlgorithmVisualizerEngine
 import com.example.simulation.ChemistrySimulationEngine
+import com.example.simulation.CircularMotionParams
+import com.example.simulation.FreeFallParams
 import com.example.simulation.CircuitParams
 import com.example.simulation.CircuitSimulationEngine
 import com.example.simulation.CircuitTopology
@@ -30,6 +32,48 @@ class SimulationEnginesTest {
         assertEquals(40f, summary.rangeM, 0.2f)
         assertEquals(10f, summary.maxHeightM, 0.1f)
         assertEquals(2.828f, summary.flightTimeSec, 0.05f)
+    }
+
+    @Test
+    fun freeFall_matchesAnalyticalHeightVelocityAndImpactTime() {
+        val params = FreeFallParams(initialHeightM = 20f, initialVelocityMs = 0f, gravityMs2 = 10f)
+        val summary = PhysicsSimulationEngine.computeFreeFall(params)
+        assertEquals(2f, summary.flightTimeSec, 0.01f)
+        assertEquals(20f, summary.maxHeightM, 0.01f)
+        assertEquals(20f, summary.impactSpeedMs, 0.01f)
+        val halfway = PhysicsSimulationEngine.sampleFreeFallAt(params, 1f)
+        assertEquals(15f, halfway.heightM, 0.01f)
+        assertEquals(-10f, halfway.velocityMs, 0.01f)
+    }
+
+    @Test
+    fun freeFall_accountsForUpwardInitialVelocity() {
+        val summary = PhysicsSimulationEngine.computeFreeFall(
+            FreeFallParams(initialHeightM = 20f, initialVelocityMs = 10f, gravityMs2 = 10f)
+        )
+        assertEquals(25f, summary.maxHeightM, 0.01f)
+        assertEquals(3.236f, summary.flightTimeSec, 0.01f)
+        assertTrue(summary.samples.all { it.heightM >= 0f })
+        assertEquals(0f, summary.samples.last().heightM, 0.01f)
+    }
+
+    @Test
+    fun circularMotion_hasCorrectQuarterTurnVelocityAndCentripetalForce() {
+        val params = CircularMotionParams(radiusM = 2f, periodSec = 4f, massKg = 3f)
+        val start = PhysicsSimulationEngine.sampleCircularMotionAt(params, 0f)
+        assertEquals(2f, start.xM, 0.001f)
+        assertEquals(0f, start.yM, 0.001f)
+        assertEquals(0f, start.vxMs, 0.001f)
+        assertEquals(kotlin.math.PI.toFloat(), start.vyMs, 0.001f)
+        assertEquals(kotlin.math.PI.toFloat(), start.speedMs, 0.001f)
+        assertEquals((kotlin.math.PI * kotlin.math.PI / 2.0).toFloat(), start.centripetalAccelerationMs2, 0.002f)
+        assertEquals((3.0 * kotlin.math.PI * kotlin.math.PI / 2.0).toFloat(), start.centripetalForceN, 0.003f)
+
+        val quarterTurn = PhysicsSimulationEngine.sampleCircularMotionAt(params, 1f)
+        assertEquals(0f, quarterTurn.xM, 0.001f)
+        assertEquals(2f, quarterTurn.yM, 0.001f)
+        assertEquals(-kotlin.math.PI.toFloat(), quarterTurn.vxMs, 0.001f)
+        assertEquals(0f, quarterTurn.vyMs, 0.001f)
     }
 
     @Test

@@ -30,6 +30,45 @@ data class ProjectileSummary(
     val samples: List<ProjectileSample>,
 )
 
+data class FreeFallParams(
+    val initialHeightM: Float = 20f,
+    /** Positive values mean an upward initial velocity; negative values mean downward. */
+    val initialVelocityMs: Float = 0f,
+    val gravityMs2: Float = 9.81f,
+)
+
+data class FreeFallSample(
+    val tSec: Float,
+    val heightM: Float,
+    val velocityMs: Float,
+    val speedMs: Float,
+)
+
+data class FreeFallSummary(
+    val flightTimeSec: Float,
+    val maxHeightM: Float,
+    val impactSpeedMs: Float,
+    val samples: List<FreeFallSample>,
+)
+
+data class CircularMotionParams(
+    val radiusM: Float = 2f,
+    val periodSec: Float = 4f,
+    val massKg: Float = 1f,
+)
+
+data class CircularMotionSample(
+    val tSec: Float,
+    val angleRad: Float,
+    val xM: Float,
+    val yM: Float,
+    val vxMs: Float,
+    val vyMs: Float,
+    val speedMs: Float,
+    val centripetalAccelerationMs2: Float,
+    val centripetalForceN: Float,
+)
+
 data class PendulumParams(
     val lengthM: Float = 1.5f,
     val gravityMs2: Float = 9.81f,
@@ -114,6 +153,74 @@ object PhysicsSimulationEngine {
             vxMs = vx.toFloat(),
             vyMs = vy.toFloat(),
             speedMs = hypot(vx, vy).toFloat(),
+        )
+    }
+
+    /**
+     * Analytical vertical motion with constant gravity and a ground at y = 0.
+     * Positive initial velocity is upward; negative is downward.
+     */
+    fun computeFreeFall(params: FreeFallParams, numSamples: Int = 80): FreeFallSummary {
+        val height = params.initialHeightM.coerceIn(0.1f, 500f).toDouble()
+        val initialVelocity = params.initialVelocityMs.coerceIn(-80f, 80f).toDouble()
+        val gravity = params.gravityMs2.coerceIn(1f, 30f).toDouble()
+        val flightTime = (initialVelocity + sqrt(initialVelocity * initialVelocity + 2.0 * gravity * height)) / gravity
+        val maxHeight = height + if (initialVelocity > 0.0) initialVelocity * initialVelocity / (2.0 * gravity) else 0.0
+        val impactVelocity = initialVelocity - gravity * flightTime
+        val steps = numSamples.coerceIn(16, 400)
+        val samples = (0..steps).map { index ->
+            sampleFreeFallAt(params, (flightTime * index / steps).toFloat())
+        }
+        return FreeFallSummary(
+            flightTimeSec = flightTime.toFloat(),
+            maxHeightM = maxHeight.toFloat(),
+            impactSpeedMs = kotlin.math.abs(impactVelocity).toFloat(),
+            samples = samples,
+        )
+    }
+
+    fun sampleFreeFallAt(params: FreeFallParams, timeSec: Float): FreeFallSample {
+        val height = params.initialHeightM.coerceIn(0.1f, 500f).toDouble()
+        val initialVelocity = params.initialVelocityMs.coerceIn(-80f, 80f).toDouble()
+        val gravity = params.gravityMs2.coerceIn(1f, 30f).toDouble()
+        val t = timeSec.coerceAtLeast(0f).toDouble()
+        val rawHeight = height + initialVelocity * t - 0.5 * gravity * t * t
+        val velocity = initialVelocity - gravity * t
+        return FreeFallSample(
+            tSec = t.toFloat(),
+            heightM = rawHeight.coerceAtLeast(0.0).toFloat(),
+            velocityMs = velocity.toFloat(),
+            speedMs = kotlin.math.abs(velocity).toFloat(),
+        )
+    }
+
+    /**
+     * Uniform circular motion with constant angular speed.
+     * Angle is measured counter-clockwise from the positive x axis.
+     */
+    fun sampleCircularMotionAt(params: CircularMotionParams, timeSec: Float): CircularMotionSample {
+        val radius = params.radiusM.coerceIn(0.1f, 100f).toDouble()
+        val period = params.periodSec.coerceIn(0.2f, 120f).toDouble()
+        val mass = params.massKg.coerceIn(0.01f, 500f).toDouble()
+        val angularSpeed = 2.0 * PI / period
+        val t = timeSec.coerceAtLeast(0f).toDouble()
+        val angle = angularSpeed * t
+        val x = radius * cos(angle)
+        val y = radius * sin(angle)
+        val vx = -radius * angularSpeed * sin(angle)
+        val vy = radius * angularSpeed * cos(angle)
+        val speed = radius * angularSpeed
+        val centripetalAcceleration = radius * angularSpeed * angularSpeed
+        return CircularMotionSample(
+            tSec = t.toFloat(),
+            angleRad = angle.toFloat(),
+            xM = x.toFloat(),
+            yM = y.toFloat(),
+            vxMs = vx.toFloat(),
+            vyMs = vy.toFloat(),
+            speedMs = speed.toFloat(),
+            centripetalAccelerationMs2 = centripetalAcceleration.toFloat(),
+            centripetalForceN = (mass * centripetalAcceleration).toFloat(),
         )
     }
 
