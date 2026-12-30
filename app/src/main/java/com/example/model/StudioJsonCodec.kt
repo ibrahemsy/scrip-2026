@@ -82,6 +82,7 @@ object StudioJsonCodec {
                     put("backgroundImageUri", scene.backgroundImageUri)
                     put("durationSec", scene.durationSec.toDouble())
                     put("transition", scene.transition.id)
+                    put("visualFilter", scene.visualFilter.id)
                     put("cameraStart", encodeCamera(scene.cameraStart))
                     put("cameraEnd", encodeCamera(scene.cameraEnd))
                     put("elements", encodeElements(scene.elements))
@@ -102,6 +103,7 @@ object StudioJsonCodec {
                 backgroundImageUri = obj.optString("backgroundImageUri", ""),
                 durationSec = obj.optDouble("durationSec", 8.0).toFloat().coerceIn(2f, 60f),
                 transition = TransitionType.fromId(obj.optString("transition", "fade")),
+                visualFilter = SceneVisualFilter.fromId(obj.optString("visualFilter", "original")),
                 cameraStart = decodeCamera(obj.optJSONObject("cameraStart")),
                 cameraEnd = decodeCamera(obj.optJSONObject("cameraEnd")),
                 elements = decodeElements(obj.optJSONArray("elements") ?: JSONArray()),
