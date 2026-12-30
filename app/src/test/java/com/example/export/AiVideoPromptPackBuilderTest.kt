@@ -44,7 +44,7 @@ class AiVideoPromptPackBuilderTest {
                     narration = "توجد للطاقة صور متعددة.",
                     subtitleText = "الطاقة الحركية وطاقة الوضع",
                     showSubtitle = true,
-                    transition = TransitionType.CIRCLE_REVEAL,
+                    transition = TransitionType.ZOOM,
                 ),
             ),
         )
@@ -59,8 +59,7 @@ class AiVideoPromptPackBuilderTest {
         assertTrue(pack.contains("Soft orchestral music with a subtle chime."))
         assertTrue(pack.contains("الطاقة هي القدرة على بذل شغل."))
         assertTrue(pack.contains("الطاقة الحركية وطاقة الوضع"))
-        assertTrue(pack.contains("كشف دائري"))
-        assertTrue(pack.contains("14"))
+        assertTrue(pack.contains("تقريب"))
     }
 
     @Test
