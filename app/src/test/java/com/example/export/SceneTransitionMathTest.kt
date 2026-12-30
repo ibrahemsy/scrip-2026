@@ -68,6 +68,51 @@ class SceneTransitionMathTest {
     }
 
     @Test
+    fun slidesCoverAllFourDirections() {
+        val fromRight = SceneTransitionMath.calculate(TransitionType.SLIDE_RTL, 1, 0f, 5f)
+        val fromLeft = SceneTransitionMath.calculate(TransitionType.SLIDE_LTR, 1, 0f, 5f)
+        val fromBottom = SceneTransitionMath.calculate(TransitionType.SLIDE_UP, 1, 0f, 5f)
+        val fromTop = SceneTransitionMath.calculate(TransitionType.SLIDE_DOWN, 1, 0f, 5f)
+
+        assertEquals(1f, fromRight.incomingTranslationFractionX, 0.0001f)
+        assertEquals(-1f, fromLeft.incomingTranslationFractionX, 0.0001f)
+        assertEquals(1f, fromBottom.incomingTranslationFractionY, 0.0001f)
+        assertEquals(-1f, fromTop.incomingTranslationFractionY, 0.0001f)
+    }
+
+    @Test
+    fun wipeAndRevealTransitionsUseNormalizedProgressAndFinishCleanly() {
+        val revealTransitions = listOf(
+            TransitionType.WIPE_LTR,
+            TransitionType.WIPE_RTL,
+            TransitionType.WIPE_TTB,
+            TransitionType.WIPE_BTT,
+            TransitionType.DIAGONAL_WIPE,
+            TransitionType.CIRCLE_REVEAL,
+            TransitionType.FLASH_WHITE,
+        )
+        revealTransitions.forEach { transition ->
+            val start = SceneTransitionMath.calculate(transition, 1, 0f, 5f)
+            val middle = SceneTransitionMath.calculate(transition, 1, 0.275f, 5f)
+            val end = SceneTransitionMath.calculate(transition, 1, 0.55f, 5f)
+
+            assertTrue("${transition.id} should be active at the beginning", start.isActive)
+            assertEquals(0f, start.progress, 0.0001f)
+            assertEquals(0.5f, middle.progress, 0.0001f)
+            assertEquals(1f, end.progress, 0.0001f)
+            assertFalse("${transition.id} should finish at the incoming frame", end.isActive)
+        }
+    }
+
+    @Test
+    fun allTransitionIdsRemainRoundTrippableForSavedProjects() {
+        TransitionType.entries.forEach { transition ->
+            assertEquals(transition, TransitionType.fromId(transition.id))
+        }
+        assertEquals(TransitionType.FADE, TransitionType.fromId("unknown_transition"))
+    }
+
+    @Test
     fun shortSceneUsesTransitionDurationNoLongerThanScene() {
         val state = SceneTransitionMath.calculate(
             transition = TransitionType.FADE,
