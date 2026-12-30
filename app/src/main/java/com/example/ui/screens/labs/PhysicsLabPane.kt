@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -66,8 +68,8 @@ fun PhysicsLabPane(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LabSectionHeading("اختيار التجربة", "أربع تجارب حركية تفاعلية بنماذج رياضية واضحة قابلة لتغيير المعاملات.")
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.foundation.lazy.items(PhysicsExp.entries.toList()) { exp ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(PhysicsExp.entries.toList()) { exp ->
                 FilterChip(selected = experiment == exp, onClick = { experiment = exp }, label = { Text(exp.labelAr) })
             }
         }
