@@ -231,7 +231,15 @@ object PptxPackageWriter {
                 append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
             }
         }
-        append("</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
+        append("</p:spTree></p:cSld>")
+        when (slide.transition) {
+            SlideTransition.NONE -> Unit
+            SlideTransition.FADE -> append("""<p:transition spd="med"><p:fade/></p:transition>""")
+            SlideTransition.PUSH -> append("""<p:transition spd="med"><p:push dir="l"/></p:transition>""")
+            SlideTransition.WIPE -> append("""<p:transition spd="med"><p:wipe dir="l"/></p:transition>""")
+            SlideTransition.ZOOM -> append("""<p:transition spd="med"><p:zoom dir="in"/></p:transition>""")
+        }
+        append("<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
     }
 
     private fun shapeXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
@@ -315,7 +323,7 @@ object PptxPackageWriter {
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
           <dc:title>${xml(deck.title)}</dc:title><dc:creator>${xml(deck.author)}</dc:creator><cp:lastModifiedBy>Academiyat Studio</cp:lastModifiedBy>
-          <dcterms:created xsi:type="dcterms:W3CDTF">${java.time.Instant.now()}</dcterms:created>
+          <dcterms:created xsi:type="dcterms:W3CDTF">2026-12-30T00:00:00Z</dcterms:created>
         </cp:coreProperties>
     """.trimIndent()
 }
