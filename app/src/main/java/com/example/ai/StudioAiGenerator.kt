@@ -105,6 +105,9 @@ class StudioAiGenerator {
                         "title" to Schema.string(description = "Short punchy headline (2-5 words)"),
                         "explanation" to Schema.string(description = "Clear whiteboard explanation"),
                         "narration" to Schema.string(description = "Teacher voiceover narration"),
+                        "visualPrompt" to Schema.string(description = "Detailed visual direction for a still image or b-roll shot"),
+                        "videoGenerationPrompt" to Schema.string(description = "Provider-ready text-to-video prompt with subject, action, camera, lighting and composition"),
+                        "audioDirection" to Schema.string(description = "Music, ambience and sound-effect direction for the scene"),
                         "sketchId" to Schema.enumeration(values = availableSketchIds),
                         "accent" to Schema.enumeration(values = accentIds),
                         "keyPoints" to Schema.array(items = Schema.string()),
@@ -353,6 +356,10 @@ class StudioAiGenerator {
                 customStrokes = customStrokes,
                 zoomEffect = obj.optBoolean("zoomEffect", idx % 2 == 0),
                 aspectRatio = aspectRatio,
+            ).copy(
+                visualPrompt = obj.optString("visualPrompt", "").trim(),
+                videoGenerationPrompt = obj.optString("videoGenerationPrompt", "").trim(),
+                audioDirection = obj.optString("audioDirection", "").trim(),
             )
         }
 
@@ -410,6 +417,7 @@ class StudioAiGenerator {
             scenes = scenes,
             references = references,
             quizQuestions = quizQuestions,
+            contentProfile = contentProfile,
         )
     }
 
