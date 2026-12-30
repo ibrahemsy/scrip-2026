@@ -386,20 +386,34 @@ class StudioRenderer(private val context: Context) {
                     val half = boxSize / 2f
                     elementBounds = RectF(-half, -half, half, half)
                     val bmp = loadBitmapSafely(el.imageUri)
-                    val bAspect = bmp?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
+                    val sourceRect = bmp?.let { bitmap ->
+                        val left = (bitmap.width * el.imageCropLeft.coerceIn(0f, 0.4f))
+                            .toInt().coerceIn(0, bitmap.width - 1)
+                        val top = (bitmap.height * el.imageCropTop.coerceIn(0f, 0.4f))
+                            .toInt().coerceIn(0, bitmap.height - 1)
+                        val rightInset = (bitmap.width * el.imageCropRight.coerceIn(0f, 0.4f))
+                            .toInt().coerceIn(0, bitmap.width - left - 1)
+                        val bottomInset = (bitmap.height * el.imageCropBottom.coerceIn(0f, 0.4f))
+                            .toInt().coerceIn(0, bitmap.height - top - 1)
+                        Rect(left, top, bitmap.width - rightInset, bitmap.height - bottomInset)
+                    }
+                    val bAspect = if (bmp != null && sourceRect != null) {
+                        sourceRect.width().toFloat() / sourceRect.height().coerceAtLeast(1)
+                    } else 1f
                     val dst = if (bAspect >= 1f) {
                         RectF(-half, -half / bAspect, half, half / bAspect)
                     } else {
                         RectF(-half * bAspect, -half, half * bAspect, half)
                     }
 
-                    if (el.animation == ElementAnimation.REVEAL_IMAGE && bmp != null) {
+                    if (el.animation == ElementAnimation.REVEAL_IMAGE && bmp != null && sourceRect != null) {
                         // Exact-color mode: reveal the original raster a horizontal brush pass
                         // at a time. This preserves every source pixel at the final frame rather
                         // than approximating photographs with monochrome contour paths.
                         val tip = drawImageReveal(
                             canvas = canvas,
                             bitmap = bmp,
+                            sourceRect = sourceRect,
                             bounds = dst,
                             progress = elemProg,
                         )
@@ -432,8 +446,8 @@ class StudioRenderer(private val context: Context) {
                             )
                             activeHandInk = resolvedColor
                         }
-                    } else if (bmp != null) {
-                        canvas.drawBitmap(bmp, null, dst, bitmapPaint)
+                    } else if (bmp != null && sourceRect != null) {
+                        canvas.drawBitmap(bmp, sourceRect, dst, bitmapPaint)
                         framePaint.color = Color.argb(65, Color.red(palette.primaryInk), Color.green(palette.primaryInk), Color.blue(palette.primaryInk))
                         framePaint.strokeWidth = 2.5f * scale
                         canvas.drawRect(dst, framePaint)
@@ -752,11 +766,12 @@ class StudioRenderer(private val context: Context) {
     private fun drawImageReveal(
         canvas: Canvas,
         bitmap: Bitmap,
+        sourceRect: Rect,
         bounds: RectF,
         progress: Float,
     ): FloatArray? {
         val reveal = progress.coerceIn(0f, 1f)
-        val rowCount = min(bitmap.height, 240).coerceAtLeast(1)
+        val rowCount = min(sourceRect.height(), 240).coerceAtLeast(1)
         val rowPosition = reveal * rowCount
         val completedRows = rowPosition.toInt().coerceIn(0, rowCount)
         val rowHeight = bounds.height() / rowCount
@@ -765,7 +780,7 @@ class StudioRenderer(private val context: Context) {
             val completedBottom = bounds.top + completedRows * rowHeight
             canvas.save()
             canvas.clipRect(bounds.left, bounds.top, bounds.right, completedBottom)
-            canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+            canvas.drawBitmap(bitmap, sourceRect, bounds, bitmapPaint)
             canvas.restore()
         }
 
