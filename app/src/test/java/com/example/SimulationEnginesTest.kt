@@ -33,6 +33,55 @@ class SimulationEnginesTest {
     }
 
     @Test
+    fun chemistryReactionBalancing_checksEveryElementWithEnteredCoefficients() {
+        val balanced = ChemistrySimulationEngine.validateReactionCoefficients(
+            "methane_combustion",
+            listOf(1, 2, 1, 2),
+        )
+        assertTrue(balanced.isBalanced)
+        assertEquals(1 to 1, balanced.atomCounts["C"])
+        assertEquals(4 to 4, balanced.atomCounts["H"])
+        assertEquals(4 to 4, balanced.atomCounts["O"])
+
+        val unbalanced = ChemistrySimulationEngine.validateReactionCoefficients(
+            "methane_combustion",
+            listOf(1, 1, 1, 1),
+        )
+        assertTrue(!unbalanced.isBalanced)
+        assertEquals(4 to 2, unbalanced.atomCounts["H"])
+        assertEquals(2 to 3, unbalanced.atomCounts["O"])
+    }
+
+    @Test
+    fun chemistryFormulaParser_countsMultiDigitSubscriptsAndTwoLetterElements() {
+        assertEquals(
+            mapOf("C" to 6, "H" to 12, "O" to 6),
+            ChemistrySimulationEngine.countAtomsInFormula("C6H12O6"),
+        )
+        assertEquals(
+            mapOf("Cl" to 1, "H" to 1, "Na" to 1, "O" to 1),
+            ChemistrySimulationEngine.countAtomsInFormula("NaOHCl"),
+        )
+    }
+
+    @Test
+    fun chemistryReactionBalancing_rejectsInvalidCoefficientCountAndValue() {
+        val wrongCount = ChemistrySimulationEngine.validateReactionCoefficients(
+            "methane_combustion",
+            listOf(1, 2, 1),
+        )
+        assertTrue(!wrongCount.isBalanced)
+        assertNotNull(wrongCount.errorMessage)
+
+        val zeroCoefficient = ChemistrySimulationEngine.validateReactionCoefficients(
+            "methane_combustion",
+            listOf(1, 0, 1, 2),
+        )
+        assertTrue(!zeroCoefficient.isBalanced)
+        assertNotNull(zeroCoefficient.errorMessage)
+    }
+
+    @Test
     fun pendulum_smallAnglePeriod_andEnergyConservation_noDamping() {
         val t = PhysicsSimulationEngine.pendulumSmallAnglePeriod(lengthM = 1.0f, gravityMs2 = 9.81f)
         assertEquals(2.006f, t, 0.02f)
