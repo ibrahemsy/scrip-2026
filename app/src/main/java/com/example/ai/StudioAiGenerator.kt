@@ -243,12 +243,38 @@ class StudioAiGenerator {
     ): StudioProject {
         val count = targetScenes.coerceIn(2, 8)
         val prompt = buildString {
-            appendLine("Language: ${language.label} (${language.code})")
-            appendLine("Domain Specialty: ${domain.labelEn} (${domain.labelAr})")
-            if (domain.safetyDisclaimerAr.isNotBlank()) {
-                appendLine("Include appropriate scientific/safety accuracy wording.")
+            appendLine("Output language: " + language.label + " (" + language.code + ")")
+            appendLine("Domain / specialty: " + domain.labelEn + " (" + domain.labelAr + ")")
+            appendLine("Content purpose: " + contentProfile.purpose.labelEn)
+            appendLine("Publishing platform: " + contentProfile.platform.labelAr)
+            appendLine("Creative tone: " + contentProfile.tone.labelAr)
+            appendLine("Target audience: " + contentProfile.audience.ifBlank { "Choose the most relevant audience from the brief" })
+            appendLine("Brand name: " + contentProfile.brandName.ifBlank { "not specified" })
+            appendLine("Brand guidelines: " + contentProfile.brandGuidelines.ifBlank { "use a clean consistent visual identity" })
+            appendLine("Call to action: " + contentProfile.callToAction.ifBlank { "suggest a suitable next step" })
+            when (contentProfile.purpose) {
+                ContentPurpose.EDUCATION -> appendLine("Create an accurate educational explainer: hook, learning objectives, clear explanation, examples or demonstration, recap, and optional knowledge check. Do not invent scientific facts or citations.")
+                ContentPurpose.MARKETING -> appendLine("Create a truthful marketing video: strong opening hook, audience problem, product or service value, differentiators, proof only when supplied, and a clear call to action. Never invent testimonials, statistics, guarantees, prices, or product capabilities.")
+                ContentPurpose.BRAND_STORY -> appendLine("Create a brand story: audience insight, origin or mission, human moment, brand values, visual identity, and a natural next step. Do not invent company history.")
+                ContentPurpose.PRODUCT_DEMO -> appendLine("Create a product demonstration: show the real user problem, setup, step-by-step workflow, key benefits, limitations where relevant, and CTA. Do not claim features not provided in the brief.")
+                ContentPurpose.SOCIAL_MEDIA -> appendLine("Create a concise social-first sequence with an immediate hook, one clear idea per scene, readable subtitles, fast visual variation, and a platform-appropriate CTA.")
+                ContentPurpose.GENERAL -> appendLine("Create a coherent multi-scene video with a strong opening, clear sequence, memorable close, and visual variety.")
             }
-            appendLine("Generate exactly $count educational whiteboard scenes, plus 2-3 quiz questions and 1-2 scientific references, for this topic/script:")
+            when (contentProfile.platform) {
+                com.example.model.PublishingPlatform.YOUTUBE -> appendLine("Design for a 16:9 YouTube video with a clear intro and strong retention across scenes.")
+                com.example.model.PublishingPlatform.YOUTUBE_SHORTS,
+                com.example.model.PublishingPlatform.INSTAGRAM_REELS,
+                com.example.model.PublishingPlatform.TIKTOK -> appendLine("Design for vertical 9:16 short-form video, a strong hook in the first seconds, safe subtitle margins, and mobile-first typography.")
+                com.example.model.PublishingPlatform.LINKEDIN -> appendLine("Use a credible professional tone and business-relevant framing.")
+                com.example.model.PublishingPlatform.FACEBOOK -> appendLine("Make the opening understandable without relying on audio and keep captions prominent.")
+                com.example.model.PublishingPlatform.WEBSITE -> appendLine("Design for an embedded course or landing-page video with a concise opening and structured chapters.")
+                com.example.model.PublishingPlatform.UNIVERSAL -> appendLine("Keep the composition adaptable to more than one aspect ratio.")
+            }
+            if (domain.safetyDisclaimerAr.isNotBlank()) {
+                appendLine("Include domain safety wording where necessary: " + domain.safetyDisclaimerAr)
+            }
+            appendLine("Generate exactly " + count + " editable scenes. Each scene must include visualPrompt, videoGenerationPrompt, and audioDirection. Add quiz and citations only when educational and reliable references are known.")
+            appendLine("User brief / source script:")
             appendLine(sourceText.trim())
         }
 
