@@ -142,6 +142,7 @@ data class CanvasElement(
     val opacity: Float = 1f,
     val startTimeSec: Float = 0f,
     val durationSec: Float = 2.5f,
+    val animationSpeed: Float = 1f,
     val animation: ElementAnimation = ElementAnimation.DRAW_HAND,
     val colorHex: Long = 0xFF14213D,
     val text: String = "",
