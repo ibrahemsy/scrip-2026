@@ -59,6 +59,7 @@ import com.example.audio.GeminiVoiceSynthesizer
 import com.example.model.StudioLayoutReflow
 import com.example.drawing.EducationDrawingRasterizer
 import com.example.drawing.ImageToPenDrawing
+import com.example.drawing.ImageBackgroundRemover
 
 private const val TAG = "StudioViewModel"
 
