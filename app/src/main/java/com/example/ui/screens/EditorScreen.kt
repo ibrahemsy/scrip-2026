@@ -516,7 +516,7 @@ fun EditorScreen(
                             language = project.language,
                             selectedElementId = if (isPlaying) null else selectedElementId,
                             showEditorOverlay = !isPlaying,
-                            videoFrameBitmap = videoPreviewBitmap,
+                            videoFrameLayers = videoPreviewLayers,
                         )
                     }
                 }
