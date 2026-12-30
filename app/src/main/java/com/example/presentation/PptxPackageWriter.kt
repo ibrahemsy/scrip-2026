@@ -28,6 +28,8 @@ object PptxPackageWriter {
             put(zip, "ppt/slideLayouts/slideLayout1.xml", slideLayout())
             put(zip, "ppt/slideLayouts/_rels/slideLayout1.xml.rels", layoutRelationships())
             put(zip, "ppt/theme/theme1.xml", theme(deck))
+            put(zip, "ppt/notesMasters/notesMaster1.xml", notesMaster())
+            put(zip, "ppt/notesMasters/_rels/notesMaster1.xml.rels", notesMasterRelationships())
 
             deck.slides.forEachIndexed { index, slide ->
                 val slideNumber = index + 1
@@ -98,11 +100,13 @@ object PptxPackageWriter {
         append("""<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>""")
         append("""<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>""")
         append("""<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>""")
+        append("""<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>""")
         append("""<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>""")
         append("""<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>""")
         append("""<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>""")
         repeat(slideCount) { index ->
             append("""<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>""")
+            append("""<Override PartName="/ppt/notesSlides/notesSlide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>""")
         }
         append("</Types>")
     }
@@ -125,6 +129,7 @@ object PptxPackageWriter {
             append("""<p:sldId id="${256 + index}" r:id="rId${index + 2}"/>""")
         }
         append("</p:sldIdLst>")
+        append("""<p:notesMasterIdLst><p:notesMasterId r:id="rId${deck.slides.size + 2}"/></p:notesMasterIdLst>""")
         append("""<p:sldSz cx="${deck.widthEmu}" cy="${deck.heightEmu}" type="screen16x9"/>""")
         append("""<p:notesSz cx="6858000" cy="9144000"/>""")
         append("""<p:defaultTextStyle><a:defPPr><a:defRPr lang="ar-SA"/></a:defPPr></p:defaultTextStyle>""")
@@ -138,6 +143,7 @@ object PptxPackageWriter {
         repeat(slideCount) { index ->
             append("""<Relationship Id="rId${index + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${index + 1}.xml"/>""")
         }
+        append("""<Relationship Id="rId${slideCount + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>""")
         append("</Relationships>")
     }
 
@@ -232,6 +238,7 @@ object PptxPackageWriter {
             }
         }
         append("</p:spTree></p:cSld>")
+        append("<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>")
         when (slide.transition) {
             SlideTransition.NONE -> Unit
             SlideTransition.FADE -> append("""<p:transition spd="med"><p:fade/></p:transition>""")
@@ -239,7 +246,7 @@ object PptxPackageWriter {
             SlideTransition.WIPE -> append("""<p:transition spd="med"><p:wipe dir="l"/></p:transition>""")
             SlideTransition.ZOOM -> append("""<p:transition spd="med"><p:zoom dir="in"/></p:transition>""")
         }
-        append("<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
+        append("</p:sld>")
     }
 
     private fun shapeXml(id: Int, item: SlideObject, widthEmu: Long, heightEmu: Long): String {
@@ -287,6 +294,44 @@ object PptxPackageWriter {
         return """<p:pic><p:nvPicPr><p:cNvPr id="$id" name="${xml(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="$relationshipId"/>$crop<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
     }
 
+
+    private fun notesMaster() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+          <p:cSld><p:spTree>
+            <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+            <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+          </p:spTree></p:cSld>
+          <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+          <p:notesStyle/>
+        </p:notesMaster>
+    """.trimIndent()
+
+    private fun notesMasterRelationships() = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+        </Relationships>
+    """.trimIndent()
+
+    private fun notesSlide(slide: PresentationSlide) = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append("""<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>""")
+        append("""<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>""")
+        append("""<p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes Placeholder"/><p:cNvSpPr txBox="1"/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="6858000" cy="4572000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>""")
+        append("""<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ar-SA" sz="1800"/><a:t xml:space="preserve">""")
+        append(xml(slide.notes))
+        append("""</a:t></a:r><a:endParaRPr lang="ar-SA"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>""")
+    }
+
+    private fun notesSlideRelationships(slideNumber: Int) = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide$slideNumber.xml"/>
+          <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="../notesMasters/notesMaster1.xml"/>
+        </Relationships>
+    """.trimIndent()
+
     private fun slideRelationships(
         slideNumber: Int,
         ids: Map<String, String>,
@@ -299,6 +344,7 @@ object PptxPackageWriter {
             val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.${safeImageExtension(image)}"
             append("""<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>""")
         }
+        append("""<Relationship Id="rId${images.size + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide$slideNumber.xml"/>""")
         append("</Relationships>")
     }
 
