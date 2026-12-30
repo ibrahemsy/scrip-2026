@@ -13,6 +13,9 @@ import com.example.audio.AudioStudioController
 import com.example.audio.AudioPlaybackTiming
 import com.example.data.StudioRepository
 import com.example.export.StudioVideoExporter
+import com.example.export.AudioNoiseReducer
+import com.example.export.EXPORT_AUDIO_SAMPLE_RATE
+import com.example.export.StudioAudioMixer
 import com.example.model.AppDestination
 import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
@@ -1219,6 +1222,53 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+
+    /**
+     * Creates a cleaned copy of an audio clip, leaving the source recording untouched.
+     * Decoding and noise reduction run off the main thread; the scene then points to the new WAV.
+     */
+    fun cleanAudioClip(clip: AudioClip, strength: Float = 0.72f) {
+        val sourceScene = activeSceneOrNull() ?: return
+        if (sourceScene.audioClips.none { it.id == clip.id }) return
+        viewModelScope.launch {
+            try {
+                val cleaned = withContext(Dispatchers.IO) {
+                    val sourceFile = File(clip.filePath)
+                    require(sourceFile.exists() && sourceFile.length() > 0L) {
+                        "ملف الصوت الأصلي غير موجود."
+                    }
+                    val samples = StudioAudioMixer.decodeFileToMonoFloat(sourceFile)
+                        ?: throw IllegalStateException("صيغة الصوت غير مدعومة أو تعذر فك ترميزها.")
+                    require(samples.isNotEmpty()) { "ملف الصوت لا يحتوي على عينات قابلة للمعالجة." }
+                    val processed = AudioNoiseReducer.reduceNoise(
+                        input = samples,
+                        sampleRateHz = EXPORT_AUDIO_SAMPLE_RATE,
+                        strength = strength,
+                    )
+                    val directory = File(getApplication<Application>().filesDir, "audio").apply { mkdirs() }
+                    val target = File(directory, "clean_" + clip.id + "_" + System.currentTimeMillis() + ".wav")
+                    AudioNoiseReducer.writeMonoWav(target, processed, EXPORT_AUDIO_SAMPLE_RATE)
+                    target
+                }
+                val cleanedDuration = (cleaned.length() - 44L).coerceAtLeast(0L) / (EXPORT_AUDIO_SAMPLE_RATE * 2f)
+                val safeDuration = cleanedDuration.coerceAtLeast(0.5f)
+                val cleanedClip = clip.copy(
+                    label = if (clip.label.contains("منقّى")) clip.label else clip.label + " • منقّى",
+                    filePath = cleaned.absolutePath,
+                    sourceStartSec = 0f,
+                    sourceDurationSec = safeDuration,
+                    durationSec = minOf(clip.durationSec, safeDuration).coerceAtLeast(0.5f),
+                )
+                updateAudioClip(cleanedClip, pushUndo = true)
+                _toastMessage.value = "تم إنشاء نسخة صوتية منقّاة. احتفظنا بالتسجيل الأصلي دون تغيير."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Audio noise reduction failed for clip " + clip.id, failure)
+                _toastMessage.value = "تعذرت تنقية الصوت: " + (failure.localizedMessage ?: "تحقق من الملف")
+            }
+        }
+    }
 
     fun updateAudioClip(updated: AudioClip, pushUndo: Boolean = true) {
         val scene = activeSceneOrNull() ?: return
