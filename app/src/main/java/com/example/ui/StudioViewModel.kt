@@ -13,6 +13,9 @@ import com.example.ai.StudioAiGenerator
 import com.example.audio.AudioStudioController
 import com.example.audio.AudioPlaybackTiming
 import com.example.data.StudioRepository
+import com.example.data.MediaAsset
+import com.example.data.MediaAssetType
+import com.example.data.MediaLibraryRepository
 import com.example.export.StudioVideoExporter
 import com.example.export.AudioNoiseReducer
 import com.example.export.EXPORT_AUDIO_SAMPLE_RATE
@@ -68,12 +71,16 @@ private const val TAG = "StudioViewModel"
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = StudioRepository(application)
+    private val mediaLibrary = MediaLibraryRepository(application)
     private val aiGenerator = StudioAiGenerator()
     private val exporter = StudioVideoExporter(application)
     private val audio = AudioStudioController(application)
     private val geminiVoice = GeminiVoiceSynthesizer(application)
 
     val savedProjects: StateFlow<List<StudioProject>> = repository.projects
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val mediaAssets: StateFlow<List<MediaAsset>> = mediaLibrary.assets
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _destination = MutableStateFlow(AppDestination.CREATE)
@@ -1260,6 +1267,71 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             scene.copy(audioClips = scene.audioClips.filterNot { it.id == clipId })
         }
     }
+    fun importMediaAssets(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            var imported = 0
+            val failures = mutableListOf<String>()
+            uris.distinct().forEach { uri ->
+                try {
+                    mediaLibrary.import(uri)
+                    imported++
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.e(TAG, "Media library import failed for $uri", failure)
+                    failures += failure.localizedMessage ?: "تعذر استيراد ملف"
+                }
+            }
+            _toastMessage.value = when {
+                imported > 0 && failures.isEmpty() -> "تم استيراد $imported ملف إلى مكتبة الوسائط"
+                imported > 0 -> "تم استيراد $imported ملف، وتعذر استيراد ${failures.size} ملف"
+                else -> failures.firstOrNull()?.let { "تعذر الاستيراد: $it" } ?: "لم يتم استيراد أي ملف"
+            }
+        }
+    }
+
+    fun updateMediaAssetMetadata(
+        id: String,
+        displayName: String,
+        tags: String,
+        collectionName: String,
+        licenseNote: String,
+    ) {
+        viewModelScope.launch {
+            try {
+                mediaLibrary.updateMetadata(id, displayName, tags, collectionName, licenseNote)
+                _toastMessage.value = "تم حفظ بيانات الوسيط"
+            } catch (failure: Exception) {
+                Log.e(TAG, "Media metadata update failed", failure)
+                _toastMessage.value = "تعذر حفظ بيانات الوسيط: ${failure.localizedMessage ?: "خطأ غير معروف"}"
+            }
+        }
+    }
+
+    fun deleteMediaAsset(id: String) {
+        viewModelScope.launch {
+            try {
+                mediaLibrary.delete(id)
+                _toastMessage.value = "تم حذف الوسيط من المكتبة والتخزين المحلي"
+            } catch (failure: Exception) {
+                Log.e(TAG, "Media delete failed", failure)
+                _toastMessage.value = "تعذر حذف الوسيط: ${failure.localizedMessage ?: "خطأ غير معروف"}"
+            }
+        }
+    }
+
+    fun addMediaAssetToActiveProject(asset: MediaAsset) {
+        when (asset.type) {
+            MediaAssetType.IMAGE -> addImageElementFromUri(asset.localUri)
+            MediaAssetType.AUDIO -> importAudioClip(asset.localUri, AudioKind.MUSIC)
+            MediaAssetType.VIDEO -> _toastMessage.value =
+                "الفيديو محفوظ في المكتبة؛ إضافة مقاطع فيديو مستقلة إلى الخط الزمني ما زالت ضمن تطوير محرر المسارات المتعددة."
+            MediaAssetType.OTHER -> _toastMessage.value =
+                "تم حفظ الملف في مكتبة المحتوى، لكن نوعه لا يمكن إدراجه مباشرة في مشهد الفيديو."
+        }
+    }
+
     fun importAudioClip(uri: Uri, kind: AudioKind) {
         val targetSceneId = activeSceneOrNull()?.id ?: return
         viewModelScope.launch {
