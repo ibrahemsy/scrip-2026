@@ -257,8 +257,14 @@ object StudioAudioMixer {
         val hasClip = project.scenes.any { scene ->
             scene.audioClips.any { !it.isMuted && it.filePath.isNotBlank() && File(it.filePath).exists() }
         }
+        val hasVideoSourceAudio = project.scenes.any { scene ->
+            scene.videoClips.any {
+                !it.isAudioMuted && it.audioVolume > 0.01f &&
+                    it.filePath.isNotBlank() && File(it.filePath).exists()
+            }
+        }
         val hasMusic = project.musicPath.isNotBlank() && project.musicVolume > 0.01f && File(project.musicPath).exists()
-        return hasClip || hasMusic
+        return hasClip || hasVideoSourceAudio || hasMusic
     }
 
     fun mixProjectAudioToPcm(project: StudioProject): ShortArray? {
@@ -284,6 +290,23 @@ object StudioAudioMixer {
                         fadeOutSec = clip.fadeOutSec.coerceAtLeast(0f),
                         volumeAutomation = AudioPlaybackTiming.normalizeVolumeAutomation(clip.volumeAutomation),
                         triggersDucking = clip.kind == com.example.model.AudioKind.VOICEOVER,
+                    )
+                )
+            }
+            // Decode the video's embedded soundtrack and position it on the same scene timeline.
+            for (clip in scene.videoClips) {
+                if (clip.isAudioMuted || clip.audioVolume <= 0.01f || clip.filePath.isBlank()) continue
+                val file = File(clip.filePath)
+                if (!file.isFile) continue
+                val decoded = decodeFileToMonoFloat(file) ?: continue
+                tracks.add(
+                    PcmAudioProcessor.PositionedTrack(
+                        startTimeSec = sceneOffsetSec + clip.startTimeSec.coerceAtLeast(0f),
+                        samples = decoded,
+                        volume = clip.audioVolume.coerceIn(0f, 1f),
+                        maxDurationSec = clip.durationSec.coerceAtLeast(0.5f),
+                        sourceStartSec = clip.sourceStartSec.coerceAtLeast(0f),
+                        triggersDucking = false,
                     )
                 )
             }
