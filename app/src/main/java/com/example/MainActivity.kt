@@ -375,6 +375,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onExportJson = vm::exportProjectJsonToUri,
                             onSetExportResolution = vm::setExportResolution,
                             onExportMp4 = vm::exportActiveProject,
+                            onCopyAiVideoPromptPack = vm::copyAiVideoPromptPack,
                             onCancelExport = vm::cancelExport,
                             onDismissExport = vm::dismissExportBanner,
                             onPermissionDenied = { vm.showToast("يرجى السماح بصلاحية الميكروفون لتسجيل التعليق الصوتي") },
