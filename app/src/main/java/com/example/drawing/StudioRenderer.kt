@@ -705,9 +705,17 @@ class StudioRenderer(private val context: Context) {
             Rect(0, top, bitmap.width, top + cropHeight)
         }
 
+        val saveCount = canvas.save()
+        if (clip.rotationDeg != 0f) {
+            canvas.rotate(clip.rotationDeg.coerceIn(-180f, 180f), centerX, centerY)
+        }
         videoLayerPaint.alpha = (VideoClipTimeline.opacityAt(clip, timeSec) * 255f).toInt()
-        canvas.drawBitmap(bitmap, source, destination, videoLayerPaint)
-        videoLayerPaint.alpha = 255
+        try {
+            canvas.drawBitmap(bitmap, source, destination, videoLayerPaint)
+        } finally {
+            videoLayerPaint.alpha = 255
+            canvas.restoreToCount(saveCount)
+        }
     }
 
     private fun drawBackgroundImageCover(

@@ -29,6 +29,7 @@ class StudioJsonCodecVideoClipTest {
             opacity = 0.64f,
             fadeInSec = 1.1f,
             fadeOutSec = 1.4f,
+            rotationDeg = -37.5f,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -61,6 +62,7 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.opacity, restoredClip.opacity, 0.0001f)
         assertEquals(originalClip.fadeInSec, restoredClip.fadeInSec, 0.0001f)
         assertEquals(originalClip.fadeOutSec, restoredClip.fadeOutSec, 0.0001f)
+        assertEquals(originalClip.rotationDeg, restoredClip.rotationDeg, 0.0001f)
     }
 
     @Test
@@ -101,6 +103,37 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(1f, clip.opacity, 0.0001f)
         assertEquals(0f, clip.fadeInSec, 0.0001f)
         assertEquals(0f, clip.fadeOutSec, 0.0001f)
+        assertEquals(0f, clip.rotationDeg, 0.0001f)
+    }
+
+    @Test
+    fun rotationIsClampedToSupportedHalfTurn() {
+        val projectJson = """
+            {
+              "title": "اختبار تدوير",
+              "scenes": [
+                {
+                  "title": "المشهد",
+                  "durationSec": 8,
+                  "elements": [],
+                  "audioClips": [],
+                  "videoClips": [
+                    {
+                      "id": "rotated",
+                      "label": "طبقة",
+                      "filePath": "/local/rotated.mp4",
+                      "durationSec": 5,
+                      "sourceDurationSec": 5,
+                      "rotationDeg": 245
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val clip = StudioJsonCodec.decodeProject(projectJson).scenes.single().videoClips.single()
+        assertEquals(180f, clip.rotationDeg, 0.0001f)
     }
 
     @Test
