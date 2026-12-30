@@ -20,10 +20,12 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.VideoSettings
+import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VideoSettings
+import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.firebase.configureAppCheck
 import com.example.model.AppDestination
 import com.example.ui.StudioViewModel
+import com.example.presentation.PresentationStudioScreen
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +102,7 @@ private val navTabs = listOf(
     NavTab(AppDestination.STUDIO, "المحرر", Icons.Rounded.VideoSettings, Icons.Outlined.VideoSettings),
     NavTab(AppDestination.LABS, "المختبرات", Icons.Rounded.Science, Icons.Outlined.Science),
     NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
+    NavTab(AppDestination.PRESENTATIONS, "العروض", Icons.Rounded.Slideshow, Icons.Outlined.Slideshow),
     NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
 )
 
@@ -324,6 +328,9 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onSplitElement = vm::splitElementAtTime,
                             onToggleElementVisibility = vm::toggleElementVisibility,
                             onToggleElementLock = vm::toggleElementLock,
+                        )
+                        AppDestination.PRESENTATIONS -> PresentationStudioScreen(
+                            modifier = Modifier.fillMaxSize(),
                         )
                         AppDestination.LABS -> LabsHubScreen(
                             initialLabId = activeLabId,
