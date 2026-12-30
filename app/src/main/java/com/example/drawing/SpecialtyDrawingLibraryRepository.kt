@@ -447,8 +447,8 @@ class SpecialtyDrawingLibraryRepository(context: Context) {
         private const val PACK_MANIFEST_ENTRY = "specialty-manifest.json"
         private const val INSTALLED_MARKER = "installed.json"
         private val SPECIALTY_ID_REGEX = Regex("^[A-Za-z0-9_-]{2,64}$")
-        private val DRAWING_PATH_REGEX = Regex("^drawings/[A-Za-z0-9_-]+\.svg$")
-        private val DRAWING_FILE_REGEX = Regex("^[A-Za-z0-9_-]+\.svg$")
+        private val DRAWING_PATH_REGEX = Regex("""^drawings/[A-Za-z0-9_-]+\.svg$""")
+        private val DRAWING_FILE_REGEX = Regex("""^[A-Za-z0-9_-]+\.svg$""")
         private val DRAWING_TYPE_LABELS = mapOf(
             "specialty-diagram" to "مخطط تخصصي",
             "process-flow" to "تسلسل عملية",
