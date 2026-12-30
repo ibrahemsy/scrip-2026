@@ -2,7 +2,9 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -93,6 +95,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,6 +139,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.example.model.HandStyle
 import com.example.model.ShapeKind
 import com.example.model.StudioProject
+import com.example.model.VideoClip
 import com.example.ui.theme.StudioTeal
 
 @Composable
@@ -187,6 +192,8 @@ fun EditorScreen(
     onPreviewClip: (AudioClip) -> Unit,
     onDeleteClip: (String) -> Unit,
     onUpdateAudioClip: (AudioClip) -> Unit,
+    onUpdateVideoClip: (VideoClip) -> Unit,
+    onDeleteVideoClip: (String) -> Unit,
     onImportMusic: (Uri) -> Unit,
     onImportAudioClip: (Uri, AudioKind) -> Unit,
     onMusicVolumeChange: (Float) -> Unit,
@@ -273,6 +280,41 @@ fun EditorScreen(
     val safeIndex = activeSceneIndex.coerceIn(0, project.scenes.lastIndex)
     val scene = project.scenes[safeIndex]
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
+    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
+        currentTimeSec >= clip.startTimeSec && currentTimeSec < clip.startTimeSec + clip.durationSec
+    }
+    val videoFrameBucket = (currentTimeSec.coerceAtLeast(0f) * 5f).toInt()
+    val videoPreviewBitmap by produceState<Bitmap?>(
+        initialValue = null,
+        key1 = scene.id,
+        key2 = activeVideoClip?.id,
+        key3 = videoFrameBucket,
+    ) {
+        val nextFrame = withContext(Dispatchers.IO) {
+            val clip = activeVideoClip
+            if (clip == null) {
+                null
+            } else {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(clip.filePath)
+                    val clipElapsed = (currentTimeSec - clip.startTimeSec).coerceAtLeast(0f)
+                    val sourceTimeUs = ((clip.sourceStartSec + clipElapsed) * 1_000_000f).toLong()
+                    retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    runCatching { retriever.release() }
+                }
+            }
+        }
+        val previousFrame = value
+        value = nextFrame
+        if (previousFrame !== nextFrame) previousFrame?.recycle()
+    }
+    DisposableEffect(videoPreviewBitmap) {
+        onDispose { videoPreviewBitmap?.recycle() }
+    }
     val orderedLayers = remember(scene.id, scene.elements) {
         scene.elements.sortedByDescending { it.zIndex }
     }
@@ -330,6 +372,7 @@ fun EditorScreen(
                         language = project.language,
                         selectedElementId = null,
                         showEditorOverlay = false,
+                        videoFrameBitmap = videoPreviewBitmap,
                     )
                 }
                 IconButton(
@@ -456,6 +499,7 @@ fun EditorScreen(
                             language = project.language,
                             selectedElementId = if (isPlaying) null else selectedElementId,
                             showEditorOverlay = !isPlaying,
+                            videoFrameBitmap = videoPreviewBitmap,
                         )
                     }
                 }
@@ -753,6 +797,8 @@ fun EditorScreen(
                 onToggleElementLock = onToggleElementLock,
                 onUpdateElement = onUpdateElement,
                 onUpdateAudioClip = onUpdateAudioClip,
+                onUpdateVideoClip = onUpdateVideoClip,
+                onDeleteVideoClip = onDeleteVideoClip,
                 onEditCamera = { showCameraSheet = true },
                 onOpenAudio = { showAudioSheet = true },
             )
