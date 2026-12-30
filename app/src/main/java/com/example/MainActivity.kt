@@ -354,6 +354,8 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onPreviewClip = vm::previewAudioClip,
                             onDeleteClip = vm::deleteAudioClip,
                             onUpdateAudioClip = { clip -> vm.updateAudioClip(clip) },
+                            onUpdateVideoClip = vm::updateVideoClip,
+                            onDeleteVideoClip = vm::deleteVideoClip,
                             onCleanAudioClip = vm::cleanAudioClip,
                             aiVisualGenerationState = aiVisualGenerationState,
                             onGenerateAiVisual = vm::generateAiVisual,
