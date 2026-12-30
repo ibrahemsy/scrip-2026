@@ -142,6 +142,39 @@ class ImageToPenDrawingTest {
     }
 
     @Test
+    fun detectsBoundaryBetweenColorsThatCollapseToSimilarGrayscaleLuminance() {
+        val bitmap = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.WHITE)
+            // Red (luminance ~76) and green (~76) become almost identical after grayscale
+            // conversion, but their RGB channel boundaries are visually strong.
+            for (y in 20 until 100) {
+                for (x in 20 until 160) {
+                    bitmap.setPixel(
+                        x,
+                        y,
+                        if (x < 90) Color.rgb(255, 0, 0) else Color.rgb(0, 130, 0),
+                    )
+                }
+            }
+
+            val strokes = ImageToPenDrawing.traceBitmap(bitmap)
+            val containsInternalColorBoundary = strokes.any { stroke ->
+                stroke.points.any { point -> point.x in 48f..52f }
+            }
+
+            assertTrue(
+                "The RGB tracing pass should recover the red/green boundary lost by grayscale.",
+                containsInternalColorBoundary,
+            )
+            assertTrue(strokes.size <= ImageToPenDrawing.MAX_STROKES)
+            assertTrue(strokes.sumOf { it.points.size } <= ImageToPenDrawing.MAX_TOTAL_POINTS)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun returnsNoPenPathsForAnEmptyWhiteImage() {
         val bitmap = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888)
         try {
