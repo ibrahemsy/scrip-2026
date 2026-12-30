@@ -14,6 +14,7 @@ import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -174,6 +175,7 @@ class StudioVideoExporter(private val context: Context) {
         var trackIndex = -1
         var transitionFrameBitmap: Bitmap? = null
         var previousSceneBitmap: Bitmap? = null
+        val activeVideoRetrievers = mutableMapOf<String, MediaMetadataRetriever>()
 
         try {
             val format = MediaFormat.createVideoFormat(mimeType, width, height).apply {
@@ -228,6 +230,14 @@ class StudioVideoExporter(private val context: Context) {
             }
 
             for ((sceneIdx, scene) in project.scenes.withIndex()) {
+                activeVideoRetrievers.values.forEach { retriever -> runCatching { retriever.release() } }
+                activeVideoRetrievers.clear()
+                scene.videoClips.forEach { clip ->
+                    val retriever = runCatching {
+                        MediaMetadataRetriever().apply { setDataSource(clip.filePath) }
+                    }.getOrNull()
+                    if (retriever != null) activeVideoRetrievers[clip.id] = retriever
+                }
                 val sceneFrames = (scene.durationSec.coerceIn(2f, 60f) * safeFps).toInt().coerceAtLeast(1)
                 for (f in 0 until sceneFrames) {
                     coroutineContext.ensureActive()
@@ -236,6 +246,18 @@ class StudioVideoExporter(private val context: Context) {
                     // Render into a reusable frame bitmap so scene transitions can blend
                     // the previous scene without depending on screenshots of the codec surface.
                     sceneFrameBitmap.eraseColor(Color.WHITE)
+                    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
+                        tSec >= clip.startTimeSec && tSec < clip.startTimeSec + clip.durationSec
+                    }
+                    val videoFrameBitmap = activeVideoClip?.let { clip ->
+                        activeVideoRetrievers[clip.id]?.let { retriever ->
+                            val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
+                            val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
+                            runCatching {
+                                retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                            }.getOrNull()
+                        }
+                    }
                     renderer.drawSceneFrame(
                         canvas = sceneFrameCanvas,
                         width = width.toFloat(),
@@ -250,7 +272,9 @@ class StudioVideoExporter(private val context: Context) {
                         language = project.language,
                         selectedElementId = null,
                         showEditorOverlay = false,
+                        videoFrameBitmap = videoFrameBitmap,
                     )
+                    videoFrameBitmap?.recycle()
 
                     val transitionState = SceneTransitionMath.calculate(
                         transition = scene.transition,
@@ -282,6 +306,8 @@ class StudioVideoExporter(private val context: Context) {
                 }
                 previousSceneBitmap?.recycle()
                 previousSceneBitmap = Bitmap.createBitmap(sceneFrameBitmap)
+                activeVideoRetrievers.values.forEach { retriever -> runCatching { retriever.release() } }
+                activeVideoRetrievers.clear()
             }
 
             drain(true)
@@ -338,6 +364,8 @@ class StudioVideoExporter(private val context: Context) {
             finalMuxedFile.delete()
             throw e
         } finally {
+            activeVideoRetrievers.values.forEach { retriever -> runCatching { retriever.release() } }
+            activeVideoRetrievers.clear()
             try { transitionFrameBitmap?.recycle() } catch (_: Exception) {}
             try { previousSceneBitmap?.recycle() } catch (_: Exception) {}
             try { encoderRef?.stop() } catch (_: Exception) {}
