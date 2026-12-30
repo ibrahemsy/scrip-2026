@@ -185,6 +185,11 @@ data class StudioScene(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val narration: String = "",
+    /** Human-readable visual direction for image/video generation providers. */
+    val visualPrompt: String = "",
+    /** Provider-ready text-to-video prompt; generation itself is an optional external step. */
+    val videoGenerationPrompt: String = "",
+    val audioDirection: String = "",
     val subtitleText: String = "",
     val showSubtitle: Boolean = false,
     val backgroundImageUri: String = "",
