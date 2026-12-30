@@ -247,6 +247,9 @@ data class VideoClip(
     val rotationDeg: Float = 0f,
     /** How the source frame is mapped into the normalized layer bounds. */
     val fitMode: VideoLayerFitMode = VideoLayerFitMode.COVER,
+    /** Normalized 0..1 focal point for source cropping in COVER mode. */
+    val cropFocusX: Float = 0.5f,
+    val cropFocusY: Float = 0.5f,
 )
 
 data class StudioScene(
