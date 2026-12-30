@@ -104,9 +104,10 @@ interface StudioProjectDao {
     suspend fun deleteById(id: String)
 }
 
-@Database(entities = [StudioProjectEntity::class], version = 3, exportSchema = false)
+@Database(entities = [StudioProjectEntity::class, MediaAssetEntity::class], version = 4, exportSchema = false)
 abstract class StudioDatabase : RoomDatabase() {
     abstract fun studioProjectDao(): StudioProjectDao
+    abstract fun mediaAssetDao(): MediaAssetDao
 
     companion object {
         @Volatile
@@ -133,7 +134,35 @@ abstract class StudioDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        /** Adds the offline-first media library without changing existing project rows. */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `media_assets` (
+                        `id` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `storedFileName` TEXT NOT NULL,
+                        `localPath` TEXT NOT NULL,
+                        `mimeType` TEXT NOT NULL,
+                        `typeId` TEXT NOT NULL,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `durationMs` INTEGER,
+                        `width` INTEGER,
+                        `height` INTEGER,
+                        `tags` TEXT NOT NULL,
+                        `collectionName` TEXT NOT NULL,
+                        `licenseNote` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         private fun addColumnIfMissing(
             db: SupportSQLiteDatabase,
