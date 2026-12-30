@@ -64,7 +64,19 @@ class StudioRenderer(private val context: Context) {
     }
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val badgeTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val subtitleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val subtitleBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(190, 12, 18, 30)
+        style = Paint.Style.FILL
+    }
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    private var subtitleLayoutCache: StaticLayout? = null
+    private var subtitleCacheText: String = ""
+    private var subtitleCacheWidth: Int = 0
+    private var subtitleCacheTextSize: Float = 0f
+    private var subtitleCacheFontStyle: BoardFontStyle? = null
+    private var subtitleCacheRtl: Boolean = false
 
     private val workPath = Path()
     private val segmentPath = Path()
@@ -480,7 +492,75 @@ class StudioRenderer(private val context: Context) {
         } else {
             canvas.drawLine(pad, barY, pad + (width - pad * 2) * totalProgress, barY, strokePaint)
         }
+        drawSceneSubtitle(canvas, scene, width, height, fontStyle, language)
         if (visualFilterLayer >= 0) canvas.restoreToCount(visualFilterLayer)
+    }
+
+    private fun drawSceneSubtitle(
+        canvas: Canvas,
+        scene: StudioScene,
+        width: Float,
+        height: Float,
+        fontStyle: BoardFontStyle,
+        language: AppLanguage,
+    ) {
+        val subtitle = scene.subtitleText.trim()
+        if (!scene.showSubtitle || subtitle.isEmpty() || width <= 0f || height <= 0f) return
+
+        val maxTextWidth = (width * 0.88f).toInt().coerceAtLeast(1)
+        val fontSize = (height * 0.035f).coerceIn(12f, 42f)
+        val isRtl = language.isRtl
+        val cached = subtitleLayoutCache
+        val layout = if (
+            cached != null &&
+            subtitleCacheText == subtitle &&
+            subtitleCacheWidth == maxTextWidth &&
+            subtitleCacheTextSize == fontSize &&
+            subtitleCacheFontStyle == fontStyle &&
+            subtitleCacheRtl == isRtl
+        ) cached else {
+            subtitleTextPaint.apply {
+                typeface = typefaceFor(fontStyle, bold = true)
+                textSize = fontSize
+                color = Color.WHITE
+                textAlign = Paint.Align.LEFT
+            }
+            StaticLayout.Builder
+                .obtain(subtitle, 0, subtitle.length, subtitleTextPaint, maxTextWidth)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setTextDirection(
+                    if (isRtl) TextDirectionHeuristics.FIRSTSTRONG_RTL
+                    else TextDirectionHeuristics.FIRSTSTRONG_LTR,
+                )
+                .setIncludePad(false)
+                .setLineSpacing(fontSize * 0.08f, 1.04f)
+                .setMaxLines(3)
+                .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .build()
+                .also {
+                    subtitleLayoutCache = it
+                    subtitleCacheText = subtitle
+                    subtitleCacheWidth = maxTextWidth
+                    subtitleCacheTextSize = fontSize
+                    subtitleCacheFontStyle = fontStyle
+                    subtitleCacheRtl = isRtl
+                }
+        }
+
+        val horizontalPadding = fontSize * 0.72f
+        val verticalPadding = fontSize * 0.34f
+        val boxWidth = layout.width.toFloat() + horizontalPadding * 2f
+        val boxHeight = layout.height.toFloat() + verticalPadding * 2f
+        val left = (width - boxWidth) / 2f
+        val top = (height - boxHeight - height * 0.065f).coerceAtLeast(height * 0.12f)
+        val background = RectF(left, top, left + boxWidth, top + boxHeight)
+        val radius = fontSize * 0.48f
+
+        canvas.drawRoundRect(background, radius, radius, subtitleBackgroundPaint)
+        canvas.save()
+        canvas.translate(left + horizontalPadding, top + verticalPadding)
+        layout.draw(canvas)
+        canvas.restore()
     }
 
     private fun sceneVisualColorFilter(filter: SceneVisualFilter): ColorMatrixColorFilter {

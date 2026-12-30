@@ -180,6 +180,8 @@ data class StudioScene(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val narration: String = "",
+    val subtitleText: String = "",
+    val showSubtitle: Boolean = false,
     val backgroundImageUri: String = "",
     val durationSec: Float = 8f,
     val transition: TransitionType = TransitionType.FADE,

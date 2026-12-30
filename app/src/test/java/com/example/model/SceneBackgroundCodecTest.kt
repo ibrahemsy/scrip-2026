@@ -21,6 +21,8 @@ class SceneBackgroundCodecTest {
                     title = "المشهد الأول",
                     backgroundImageUri = "file:///data/user/0/com.example/files/images/background.png",
                     visualFilter = SceneVisualFilter.SEPIA,
+                    subtitleText = "عنوان الدرس\\nالفقرة الأولى",
+                    showSubtitle = true,
                     elements = emptyList(),
                 ),
             ),
@@ -33,6 +35,8 @@ class SceneBackgroundCodecTest {
             restored.scenes.first().backgroundImageUri,
         )
         assertEquals(SceneVisualFilter.SEPIA, restored.scenes.first().visualFilter)
+        assertEquals("عنوان الدرس\\nالفقرة الأولى", restored.scenes.first().subtitleText)
+        assertEquals(true, restored.scenes.first().showSubtitle)
     }
 
     @Test
@@ -43,5 +47,7 @@ class SceneBackgroundCodecTest {
 
         assertEquals("", restored.scenes.first().backgroundImageUri)
         assertEquals(SceneVisualFilter.ORIGINAL, restored.scenes.first().visualFilter)
+        assertEquals("", restored.scenes.first().subtitleText)
+        assertEquals(false, restored.scenes.first().showSubtitle)
     }
 }
