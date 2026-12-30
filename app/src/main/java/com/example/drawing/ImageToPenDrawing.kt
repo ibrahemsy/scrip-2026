@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import com.example.model.CustomStroke
 import com.example.model.StrokePoint
 import kotlin.math.abs
@@ -33,11 +35,48 @@ object ImageToPenDrawing {
      */
     fun extract(context: Context, uri: Uri): List<CustomStroke> {
         val resolver = context.applicationContext.contentResolver
+
+        // ImageDecoder handles modern gallery formats (including HEIF/AVIF where supported)
+        // and applies the image orientation metadata on API 28+. Use a software bitmap because
+        // the tracing algorithm reads pixels on the CPU.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                val source = ImageDecoder.createSource(resolver, uri)
+                val decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val sourceWidth = info.size.width
+                    val sourceHeight = info.size.height
+                    require(sourceWidth > 1 && sourceHeight > 1) {
+                        "أبعاد الصورة غير صالحة."
+                    }
+                    val scale = minOf(
+                        1f,
+                        MAX_TRACE_EDGE.toFloat() / sourceWidth,
+                        MAX_TRACE_EDGE.toFloat() / sourceHeight,
+                    )
+                    if (scale < 1f) {
+                        decoder.setTargetSize(
+                            (sourceWidth * scale).roundToInt().coerceAtLeast(2),
+                            (sourceHeight * scale).roundToInt().coerceAtLeast(2),
+                        )
+                    }
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.isMutableRequired = false
+                }
+                return try {
+                    traceBitmap(decoded)
+                } finally {
+                    decoded.recycle()
+                }
+            } catch (_: Exception) {
+                // Fall through to BitmapFactory for providers/codecs that ImageDecoder cannot open.
+            }
+        }
+
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             ?: throw IllegalArgumentException("تعذر فتح الصورة لتحليلها.")
 
-        require(bounds.outWidth > 0 && bounds.outHeight > 0) {
+        require(bounds.outWidth > 1 && bounds.outHeight > 1) {
             "صيغة الصورة غير مدعومة أو أن الملف تالف."
         }
 
