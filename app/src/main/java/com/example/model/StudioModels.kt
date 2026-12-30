@@ -181,6 +181,23 @@ data class AudioClip(
     val volumeAutomation: List<Float> = emptyList(),
 )
 
+/**
+ * A video-source clip placed on the scene's visual track.
+ * The visible trim is expressed by start/duration; sourceStart/sourceDuration
+ * retain the relationship to the original local media file.
+ */
+data class VideoClip(
+    val id: String = UUID.randomUUID().toString(),
+    val label: String,
+    val filePath: String,
+    val startTimeSec: Float = 0f,
+    val durationSec: Float = 5f,
+    val sourceStartSec: Float = 0f,
+    val sourceDurationSec: Float = durationSec,
+    val audioVolume: Float = 1f,
+    val isAudioMuted: Boolean = false,
+)
+
 data class StudioScene(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -200,6 +217,7 @@ data class StudioScene(
     val cameraEnd: CameraKeyframe = CameraKeyframe(1f, 0f, 0f),
     val elements: List<CanvasElement> = emptyList(),
     val audioClips: List<AudioClip> = emptyList(),
+    val videoClips: List<VideoClip> = emptyList(),
 )
 
 enum class ContentPurpose(val id: String, val labelAr: String, val labelEn: String) {

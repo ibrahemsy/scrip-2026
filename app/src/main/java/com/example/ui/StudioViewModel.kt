@@ -28,6 +28,7 @@ import com.example.model.AppDestination
 import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
+import com.example.model.VideoClip
 import com.example.model.AudioKind
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
@@ -1714,10 +1715,136 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         when (asset.type) {
             MediaAssetType.IMAGE -> addImageElementFromUri(asset.localUri)
             MediaAssetType.AUDIO -> importAudioClip(asset.localUri, AudioKind.MUSIC)
-            MediaAssetType.VIDEO -> _toastMessage.value =
-                "الفيديو محفوظ في المكتبة؛ إضافة مقاطع فيديو مستقلة إلى الخط الزمني ما زالت ضمن تطوير محرر المسارات المتعددة."
+            MediaAssetType.VIDEO -> addVideoAssetToActiveScene(asset)
             MediaAssetType.OTHER -> _toastMessage.value =
                 "تم حفظ الملف في مكتبة المحتوى، لكن نوعه لا يمكن إدراجه مباشرة في مشهد الفيديو."
+        }
+    }
+
+    private fun addVideoAssetToActiveScene(asset: MediaAsset) {
+        val scene = activeSceneOrNull() ?: return
+        val targetProjectId = _activeProject.value?.id ?: return
+        val sourceFile = File(asset.localPath)
+        if (!sourceFile.isFile || sourceFile.length() <= 0L) {
+            _toastMessage.value = "ملف الفيديو غير متاح في التخزين المحلي. أعد استيراده إلى المكتبة."
+            return
+        }
+        val targetSceneId = scene.id
+        val startTime = _currentTimeSec.value.coerceIn(0f, 59.5f)
+        val sourceDuration = (asset.durationMs?.toFloat()?.div(1000f) ?: scene.durationSec)
+            .coerceIn(0.5f, 3600f)
+        val duration = sourceDuration.coerceAtMost((60f - startTime).coerceAtLeast(0.5f))
+        val displayLabel = asset.displayName.substringBeforeLast('.').ifBlank { "مقطع فيديو" }
+
+        viewModelScope.launch {
+            var projectVideoFile: File? = null
+            try {
+                projectVideoFile = withContext(Dispatchers.IO) {
+                    val extension = sourceFile.extension
+                        .filter(Char::isLetterOrDigit)
+                        .take(8)
+                        .ifBlank { "mp4" }
+                    val directory = File(getApplication<Application>().filesDir, "project_videos")
+                        .apply { if (!exists() && !mkdirs()) error("تعذر إنشاء مجلد فيديوهات المشروع.") }
+                    val destination = File(directory, "video_${UUID.randomUUID()}.$extension")
+                    try {
+                        sourceFile.inputStream().use { input ->
+                            destination.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        require(destination.length() == sourceFile.length() && destination.length() > 0L) {
+                            "لم يكتمل نسخ ملف الفيديو إلى مساحة المشروع."
+                        }
+                        destination
+                    } catch (failure: Exception) {
+                        destination.delete()
+                        throw failure
+                    }
+                }
+
+                val clip = VideoClip(
+                    label = displayLabel,
+                    filePath = projectVideoFile.absolutePath,
+                    startTimeSec = startTime,
+                    durationSec = duration,
+                    sourceStartSec = 0f,
+                    sourceDurationSec = sourceDuration,
+                )
+                var inserted = false
+                mutateProject(pushUndo = true) { project ->
+                    if (project.id != targetProjectId) {
+                        project
+                    } else {
+                        var targetFound = false
+                        val updatedScenes = project.scenes.map { active ->
+                            if (active.id == targetSceneId) {
+                                targetFound = true
+                                active.copy(
+                                    videoClips = active.videoClips + clip,
+                                    durationSec = maxOf(active.durationSec, startTime + duration).coerceAtMost(60f),
+                                )
+                            } else {
+                                active
+                            }
+                        }
+                        if (targetFound) {
+                            inserted = true
+                            project.copy(scenes = updatedScenes)
+                        } else {
+                            project
+                        }
+                    }
+                }
+                if (inserted) {
+                    projectVideoFile = null
+                    _toastMessage.value = "تم نسخ «$displayLabel» إلى ملفات المشروع وإضافته إلى مسار الفيديو."
+                } else {
+                    _toastMessage.value = "تغير المشروع أو المشهد قبل اكتمال الاستيراد؛ لم تتم إضافة المقطع."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Failed to copy video into project storage", failure)
+                _toastMessage.value = "تعذر إضافة الفيديو: ${failure.localizedMessage ?: "تحقق من مساحة التخزين والملف"}"
+            } finally {
+                projectVideoFile?.delete()
+            }
+        }
+    }
+
+    fun updateVideoClip(updated: VideoClip, pushUndo: Boolean = true) {
+        val scene = activeSceneOrNull() ?: return
+        if (scene.videoClips.none { it.id == updated.id }) return
+        val minimumDuration = 0.5f
+        val sourceDuration = updated.sourceDurationSec.coerceIn(minimumDuration, 3600f)
+        val sourceStart = updated.sourceStartSec.coerceIn(
+            0f,
+            (sourceDuration - minimumDuration).coerceAtLeast(0f),
+        )
+        val safeStart = updated.startTimeSec.coerceIn(0f, 60f - minimumDuration)
+        val maxDuration = minOf(
+            (sourceDuration - sourceStart).coerceAtLeast(minimumDuration),
+            (60f - safeStart).coerceAtLeast(minimumDuration),
+        )
+        val safeDuration = updated.durationSec.coerceIn(minimumDuration, maxDuration)
+        val safeClip = updated.copy(
+            startTimeSec = safeStart,
+            durationSec = safeDuration,
+            sourceStartSec = sourceStart,
+            sourceDurationSec = sourceDuration,
+            audioVolume = updated.audioVolume.coerceIn(0f, 1f),
+            isAudioMuted = updated.isAudioMuted,
+        )
+        mutateActiveScene(pushUndo = pushUndo) { active ->
+            active.copy(
+                videoClips = active.videoClips.map { if (it.id == safeClip.id) safeClip else it },
+                durationSec = maxOf(active.durationSec, safeStart + safeDuration).coerceAtMost(60f),
+            )
+        }
+    }
+
+    fun deleteVideoClip(clipId: String) {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(videoClips = scene.videoClips.filterNot { it.id == clipId })
         }
     }
 

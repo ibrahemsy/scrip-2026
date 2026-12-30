@@ -76,6 +76,7 @@ import com.example.model.AudioClip
 import com.example.model.CanvasElement
 import com.example.model.ElementType
 import com.example.model.StudioScene
+import com.example.model.VideoClip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -96,6 +97,8 @@ fun TimelineStrip(
     onOpenAudio: () -> Unit,
     onUpdateElement: (CanvasElement) -> Unit = {},
     onUpdateAudioClip: (AudioClip) -> Unit = {},
+    onUpdateVideoClip: (VideoClip) -> Unit = {},
+    onDeleteVideoClip: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var zoomPxPerSec by remember { mutableFloatStateOf(56f) }
@@ -113,6 +116,8 @@ fun TimelineStrip(
     val selectedElement = scene.elements.firstOrNull { it.id == selectedElementId }
     var selectedAudioClipId by remember(scene.id) { mutableStateOf<String?>(null) }
     val selectedAudioClip = scene.audioClips.firstOrNull { it.id == selectedAudioClipId }
+    var selectedVideoClipId by remember(scene.id) { mutableStateOf<String?>(null) }
+    val selectedVideoClip = scene.videoClips.firstOrNull { it.id == selectedVideoClipId }
 
     fun applySnap(rawSec: Float): Float {
         val clamped = rawSec.coerceIn(0f, totalDuration)
@@ -278,6 +283,39 @@ fun TimelineStrip(
                 }
             }
 
+            if (selectedVideoClip != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("timeline_selected_video_clip"),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("فيديو: ${selectedVideoClip.label}", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${String.format("%.1f", selectedVideoClip.startTimeSec)}→${String.format("%.1f", selectedVideoClip.startTimeSec + selectedVideoClip.durationSec)}ث • قص المصدر من ${String.format("%.1f", selectedVideoClip.sourceStartSec)}ث",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text("اسحب جسم المقطع لنقله، أو المقبضين لتعديل القص.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(
+                            onClick = {
+                                onDeleteVideoClip(selectedVideoClip.id)
+                                selectedVideoClipId = null
+                            },
+                            modifier = Modifier.testTag("timeline_video_delete"),
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف مقطع الفيديو", tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+
             Row(modifier = Modifier.fillMaxWidth()) {
                 // Fixed track headers column
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(68.dp)) {
@@ -285,6 +323,7 @@ fun TimelineStrip(
                     TrackHeader(Icons.Rounded.Brush, "الرسوم")
                     TrackHeader(Icons.Rounded.TextFields, "النصوص")
                     TrackHeader(Icons.Rounded.Image, "وسائط")
+                    TrackHeader(Icons.Rounded.Videocam, "فيديو")
                     TrackHeader(Icons.Rounded.Videocam, "كاميرا")
                     TrackHeader(Icons.Rounded.Mic, "الصوت")
                 }
@@ -368,6 +407,18 @@ fun TimelineStrip(
                             onUpdateElement = onUpdateElement,
                         )
 
+                        // Main video lane: source clips can be moved and trimmed independently.
+                        VideoTrackRow(
+                            clips = scene.videoClips,
+                            pxPerSec = pxPerSec,
+                            pxPerSecReal = pxPerSecReal,
+                            totalDurationSec = totalDuration,
+                            snapIntervalSec = if (snapToGrid) 0.5f else null,
+                            selectedClipId = selectedVideoClipId,
+                            onSelectClip = { selectedVideoClipId = it },
+                            onUpdateClip = onUpdateVideoClip,
+                        )
+
                         // Camera track bar
                         Box(
                             modifier = Modifier
@@ -439,9 +490,192 @@ fun TimelineStrip(
                         modifier = Modifier
                             .offset(x = playheadOffset)
                             .width(2.5.dp)
-                            .height(206.dp)
+                            .height(242.dp)
                             .background(Color(0xFFDC4C3E))
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoTrackRow(
+    clips: List<VideoClip>,
+    pxPerSec: Dp,
+    pxPerSecReal: Float,
+    totalDurationSec: Float,
+    snapIntervalSec: Float?,
+    selectedClipId: String?,
+    onSelectClip: (String) -> Unit,
+    onUpdateClip: (VideoClip) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2563EB).copy(alpha = 0.12f)),
+    ) {
+        if (clips.isEmpty()) {
+            Text(
+                "أضف مقطعاً من مكتبة الوسائط لبدء مسار الفيديو",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF2563EB),
+                modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp),
+            )
+        } else {
+            clips.forEach { clip ->
+                VideoClipBar(
+                    clip = clip,
+                    pxPerSec = pxPerSec,
+                    pxPerSecReal = pxPerSecReal,
+                    totalDurationSec = totalDurationSec,
+                    snapIntervalSec = snapIntervalSec,
+                    selected = selectedClipId == clip.id,
+                    onSelect = { onSelectClip(clip.id) },
+                    onUpdateClip = onUpdateClip,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoClipBar(
+    clip: VideoClip,
+    pxPerSec: Dp,
+    pxPerSecReal: Float,
+    totalDurationSec: Float,
+    snapIntervalSec: Float?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onUpdateClip: (VideoClip) -> Unit,
+) {
+    var previewClip by remember(clip.id) { mutableStateOf<VideoClip?>(null) }
+    val shown = previewClip ?: clip
+    val shownLeft = (shown.startTimeSec * pxPerSec.value).dp
+    val shownWidth = (shown.durationSec * pxPerSec.value).dp.coerceAtLeast(42.dp)
+
+    fun snap(value: Float): Float =
+        if (snapIntervalSec != null) (value / snapIntervalSec).roundToInt() * snapIntervalSec else value
+
+    Box(
+        modifier = Modifier
+            .offset(x = shownLeft)
+            .width(shownWidth)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2563EB))
+            .then(if (selected) Modifier.border(2.dp, Color(0xFFFDE047), RoundedCornerShape(8.dp)) else Modifier)
+            .clickable(onClick = onSelect)
+            .testTag("timeline_video_clip_${clip.id}"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            clip.label,
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (selected) 18.dp else 6.dp)
+                .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
+                    var draggedPx = 0f
+                    var latest = clip
+                    detectHorizontalDragGestures(
+                        onDragStart = { draggedPx = 0f; latest = clip; onSelect(); previewClip = clip },
+                        onDragEnd = { if (latest.startTimeSec != clip.startTimeSec) onUpdateClip(latest); previewClip = null },
+                        onDragCancel = { previewClip = null },
+                    ) { change, dragAmount ->
+                        change.consume()
+                        draggedPx += dragAmount
+                        val delta = snap(draggedPx / pxPerSecReal.coerceAtLeast(1f))
+                        val maxStart = (totalDurationSec - clip.durationSec).coerceAtLeast(0f)
+                        latest = clip.copy(startTimeSec = (clip.startTimeSec + delta).coerceIn(0f, maxStart))
+                        previewClip = latest
+                    }
+                },
+        )
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(14.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(topStart = 7.dp, bottomStart = 7.dp))
+                    .testTag("timeline_video_trim_start")
+                    .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, clip.sourceStartSec, pxPerSecReal, snapIntervalSec) {
+                        var draggedPx = 0f
+                        var latest = clip
+                        detectHorizontalDragGestures(
+                            onDragStart = { draggedPx = 0f; latest = clip; onSelect(); previewClip = clip },
+                            onDragEnd = {
+                                if (latest.startTimeSec != clip.startTimeSec || latest.sourceStartSec != clip.sourceStartSec) onUpdateClip(latest)
+                                previewClip = null
+                            },
+                            onDragCancel = { previewClip = null },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            draggedPx += dragAmount
+                            val raw = draggedPx / pxPerSecReal.coerceAtLeast(1f)
+                            val delta = if (snapIntervalSec != null) {
+                                (raw / snapIntervalSec).roundToInt() * snapIntervalSec
+                            } else raw
+                            val safeDelta = delta.coerceIn(
+                                -minOf(clip.startTimeSec, clip.sourceStartSec),
+                                minOf(clip.durationSec - 0.5f, clip.sourceDurationSec - clip.sourceStartSec - 0.5f).coerceAtLeast(0f),
+                            )
+                            latest = clip.copy(
+                                startTimeSec = clip.startTimeSec + safeDelta,
+                                durationSec = clip.durationSec - safeDelta,
+                                sourceStartSec = clip.sourceStartSec + safeDelta,
+                            )
+                            previewClip = latest
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.width(7.dp).fillMaxHeight().padding(vertical = 7.dp)) {
+                    drawLine(Color.White, Offset(size.width * 0.35f, 0f), Offset(size.width * 0.35f, size.height), strokeWidth = 1.5f)
+                    drawLine(Color.White, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.7f, size.height), strokeWidth = 1.5f)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(14.dp)
+                    .fillMaxHeight()
+                    .background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(topEnd = 7.dp, bottomEnd = 7.dp))
+                    .testTag("timeline_video_trim_end")
+                    .pointerInput(clip.id, clip.startTimeSec, clip.durationSec, clip.sourceStartSec, clip.sourceDurationSec, pxPerSecReal, totalDurationSec, snapIntervalSec) {
+                        var draggedPx = 0f
+                        var latest = clip
+                        detectHorizontalDragGestures(
+                            onDragStart = { draggedPx = 0f; latest = clip; onSelect(); previewClip = clip },
+                            onDragEnd = { if (latest.durationSec != clip.durationSec) onUpdateClip(latest); previewClip = null },
+                            onDragCancel = { previewClip = null },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            draggedPx += dragAmount
+                            val raw = draggedPx / pxPerSecReal.coerceAtLeast(1f)
+                            val delta = if (snapIntervalSec != null) {
+                                (raw / snapIntervalSec).roundToInt() * snapIntervalSec
+                            } else raw
+                            val maxDuration = minOf(
+                                totalDurationSec - clip.startTimeSec,
+                                clip.sourceDurationSec - clip.sourceStartSec,
+                            ).coerceAtLeast(0.5f)
+                            latest = clip.copy(durationSec = (clip.durationSec + delta).coerceIn(0.5f, maxDuration))
+                            previewClip = latest
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.width(7.dp).fillMaxHeight().padding(vertical = 7.dp)) {
+                    drawLine(Color.White, Offset(size.width * 0.35f, 0f), Offset(size.width * 0.35f, size.height), strokeWidth = 1.5f)
+                    drawLine(Color.White, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.7f, size.height), strokeWidth = 1.5f)
                 }
             }
         }

@@ -87,7 +87,7 @@ fun MediaLibraryScreen(
             Column(Modifier.weight(1f)) {
                 Text("مكتبة المحتوى والوسائط", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "نظّم وسائطك محلياً. يمكن إدراج الصور والصوت في المشروع؛ أما الفيديو فيُحفظ في المكتبة إلى حين اكتمال مسار تحرير الفيديو.",
+                    "نظّم وسائطك محلياً. أدرج الصور والصوت، أو أضف الفيديو كطبقة مرئية متحركة داخل المشهد.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -112,7 +112,7 @@ fun MediaLibraryScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            "الإدراج المباشر متاح حالياً للصور والصوت. ملفات الفيديو محفوظة وقابلة للبحث وإدارة البيانات، لكنها لا تُضاف بعد كطبقات قابلة للتحرير على الخط الزمني.",
+            "يمكن إدراج الفيديو كطبقة مرئية على مسار الفيديو وتحريكها وقصّها. الصوت الأصلي المصاحب للفيديو لا يُدمج بعد تلقائياً مع المزيج الصوتي.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -280,21 +280,21 @@ private fun MediaAssetCard(
                     Text("حفظ بيانات التنظيم")
                 }
             }
-            if (asset.type == MediaAssetType.IMAGE || asset.type == MediaAssetType.AUDIO) {
+            if (asset.type == MediaAssetType.IMAGE || asset.type == MediaAssetType.AUDIO || asset.type == MediaAssetType.VIDEO) {
                 Button(
                     onClick = onInsert,
                     enabled = hasActiveProject,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (asset.type == MediaAssetType.IMAGE) "إدراج في المشهد" else "إضافة إلى الصوت")
+                    Text(
+                        when (asset.type) {
+                            MediaAssetType.IMAGE -> "إدراج في المشهد"
+                            MediaAssetType.AUDIO -> "إضافة إلى الصوت"
+                            MediaAssetType.VIDEO -> "إضافة إلى مسار الفيديو"
+                            MediaAssetType.OTHER -> "إدراج"
+                        }
+                    )
                 }
-            }
-            if (asset.type == MediaAssetType.VIDEO) {
-                Text(
-                    "الفيديو محفوظ وقابل للبحث والتنظيم. إدراجه كطبقة مستقلة على الخط الزمني يحتاج محرر مسارات فيديو متعدد الطبقات.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
