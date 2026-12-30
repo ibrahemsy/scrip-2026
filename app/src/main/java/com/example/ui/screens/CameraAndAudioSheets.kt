@@ -216,32 +216,23 @@ fun CameraAndSceneSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
+            LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                listOf(
-                    TransitionType.NONE,
-                    TransitionType.FADE,
-                    TransitionType.SLIDE_RTL,
-                    TransitionType.ZOOM,
-                ).forEach { option ->
+                items(TransitionType.entries.toList(), key = { it.id }) { option ->
                     FilterChip(
                         selected = transition == option,
                         onClick = { transition = option },
-                        label = {
-                            Text(
-                                when (option) {
-                                    TransitionType.NONE -> "مباشر"
-                                    TransitionType.FADE -> "تلاشي"
-                                    TransitionType.SLIDE_RTL -> "انزلاق"
-                                    TransitionType.ZOOM -> "تقريب"
-                                },
-                            )
-                        },
+                        label = { Text(option.labelAr) },
                     )
                 }
             }
+            Text(
+                "عدد الانتقالات المتاحة: ${TransitionType.entries.size}. جميعها تُنفّذ عند تصدير MP4.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Text("مرشح ألوان المشهد", style = MaterialTheme.typography.titleSmall)
             Text(
