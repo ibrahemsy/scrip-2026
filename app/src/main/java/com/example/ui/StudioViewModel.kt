@@ -28,6 +28,7 @@ import com.example.model.AppDestination
 import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
+import com.example.model.VideoClip
 import com.example.model.AudioKind
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
@@ -1714,10 +1715,72 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         when (asset.type) {
             MediaAssetType.IMAGE -> addImageElementFromUri(asset.localUri)
             MediaAssetType.AUDIO -> importAudioClip(asset.localUri, AudioKind.MUSIC)
-            MediaAssetType.VIDEO -> _toastMessage.value =
-                "الفيديو محفوظ في المكتبة؛ إضافة مقاطع فيديو مستقلة إلى الخط الزمني ما زالت ضمن تطوير محرر المسارات المتعددة."
+            MediaAssetType.VIDEO -> addVideoAssetToActiveScene(asset)
             MediaAssetType.OTHER -> _toastMessage.value =
                 "تم حفظ الملف في مكتبة المحتوى، لكن نوعه لا يمكن إدراجه مباشرة في مشهد الفيديو."
+        }
+    }
+
+    private fun addVideoAssetToActiveScene(asset: MediaAsset) {
+        val scene = activeSceneOrNull() ?: return
+        val file = File(asset.localPath)
+        if (!file.isFile || file.length() <= 0L) {
+            _toastMessage.value = "ملف الفيديو غير متاح في التخزين المحلي. أعد استيراده إلى المكتبة."
+            return
+        }
+        val startTime = _currentTimeSec.value.coerceIn(0f, 59.5f)
+        val sourceDuration = (asset.durationMs?.toFloat()?.div(1000f) ?: scene.durationSec)
+            .coerceIn(0.5f, 3600f)
+        val duration = sourceDuration.coerceAtMost((60f - startTime).coerceAtLeast(0.5f))
+        val clip = VideoClip(
+            label = asset.displayName.substringBeforeLast('.').ifBlank { "مقطع فيديو" },
+            filePath = file.absolutePath,
+            startTimeSec = startTime,
+            durationSec = duration,
+            sourceStartSec = 0f,
+            sourceDurationSec = sourceDuration,
+        )
+        mutateActiveScene(pushUndo = true) { active ->
+            if (active.id != scene.id) active else active.copy(
+                videoClips = active.videoClips + clip,
+                durationSec = maxOf(active.durationSec, startTime + duration).coerceAtMost(60f),
+            )
+        }
+        _toastMessage.value = "أُضيف «${clip.label}» إلى مسار الفيديو المرئي. صوت ملف الفيديو لا يُدمج بعد في المزيج النهائي."
+    }
+
+    fun updateVideoClip(updated: VideoClip, pushUndo: Boolean = true) {
+        val scene = activeSceneOrNull() ?: return
+        if (scene.videoClips.none { it.id == updated.id }) return
+        val minimumDuration = 0.5f
+        val sourceDuration = updated.sourceDurationSec.coerceIn(minimumDuration, 3600f)
+        val sourceStart = updated.sourceStartSec.coerceIn(
+            0f,
+            (sourceDuration - minimumDuration).coerceAtLeast(0f),
+        )
+        val safeStart = updated.startTimeSec.coerceIn(0f, 60f - minimumDuration)
+        val maxDuration = minOf(
+            (sourceDuration - sourceStart).coerceAtLeast(minimumDuration),
+            (60f - safeStart).coerceAtLeast(minimumDuration),
+        )
+        val safeDuration = updated.durationSec.coerceIn(minimumDuration, maxDuration)
+        val safeClip = updated.copy(
+            startTimeSec = safeStart,
+            durationSec = safeDuration,
+            sourceStartSec = sourceStart,
+            sourceDurationSec = sourceDuration,
+        )
+        mutateActiveScene(pushUndo = pushUndo) { active ->
+            active.copy(
+                videoClips = active.videoClips.map { if (it.id == safeClip.id) safeClip else it },
+                durationSec = maxOf(active.durationSec, safeStart + safeDuration).coerceAtMost(60f),
+            )
+        }
+    }
+
+    fun deleteVideoClip(clipId: String) {
+        mutateActiveScene(pushUndo = true) { scene ->
+            scene.copy(videoClips = scene.videoClips.filterNot { it.id == clipId })
         }
     }
 
