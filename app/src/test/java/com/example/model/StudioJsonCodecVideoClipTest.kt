@@ -19,6 +19,8 @@ class StudioJsonCodecVideoClipTest {
             durationSec = 4.5f,
             sourceStartSec = 2.0f,
             sourceDurationSec = 12.0f,
+            audioVolume = 0.35f,
+            isAudioMuted = true,
         )
         val project = StudioProject(
             title = "مشروع اختبار",
@@ -41,6 +43,8 @@ class StudioJsonCodecVideoClipTest {
         assertEquals(originalClip.durationSec, restoredClip.durationSec, 0.0001f)
         assertEquals(originalClip.sourceStartSec, restoredClip.sourceStartSec, 0.0001f)
         assertEquals(originalClip.sourceDurationSec, restoredClip.sourceDurationSec, 0.0001f)
+        assertEquals(originalClip.audioVolume, restoredClip.audioVolume, 0.0001f)
+        assertEquals(originalClip.isAudioMuted, restoredClip.isAudioMuted)
     }
 
     @Test
