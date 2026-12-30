@@ -2279,11 +2279,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         timelineNowSec >= clip.startTimeSec &&
                         timelineNowSec < clip.startTimeSec + clip.durationSec
                 }
+                val activeVideoAudioClips = scene.videoClips.filter { clip ->
+                    !clip.isAudioMuted &&
+                        clip.audioVolume > 0.01f &&
+                        clip.filePath.isNotBlank() &&
+                        timelineNowSec >= clip.startTimeSec &&
+                        timelineNowSec < clip.startTimeSec + clip.durationSec
+                }
                 val hasVoiceoverClip = activeClips.any { it.kind == AudioKind.VOICEOVER }
                 val hasFallbackNarration = proj.enableVoice &&
                     scene.narration.isNotBlank() &&
                     scene.audioClips.none { it.kind == AudioKind.VOICEOVER && !it.isMuted && it.filePath.isNotBlank() }
-                val speechActive = hasVoiceoverClip || hasFallbackNarration
+                val speechActive = hasVoiceoverClip || hasFallbackNarration || activeVideoAudioClips.isNotEmpty()
                 musicDuckGain = if (proj.musicDuckingEnabled) {
                     AudioPlaybackTiming.nextDuckingGain(
                         currentGain = musicDuckGain,
@@ -2296,7 +2303,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 } else 1f
                 audio.setMusicVolume(proj.musicVolume * musicDuckGain)
 
-                val timelineActiveIds = activeClips.mapTo(mutableSetOf()) { it.id }
+                val videoAudioClipIds = activeVideoAudioClips.map { "video:${it.id}" }
+                val timelineActiveIds = activeClips.mapTo(mutableSetOf()) { it.id }.apply {
+                    addAll(videoAudioClipIds)
+                }
                 (activeClipIds - timelineActiveIds).forEach(audio::stopScheduledVoiceClip)
                 activeClipIds.retainAll(timelineActiveIds)
                 activeClips.forEach { clip ->
@@ -2324,6 +2334,26 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     } else {
                         audio.setScheduledVoiceClipVolume(clip.id, envelopeVolume)
+                    }
+                }
+                activeVideoAudioClips.forEach { clip ->
+                    val audioClipId = "video:${clip.id}"
+                    val elapsedInClip = (timelineNowSec - clip.startTimeSec).coerceAtLeast(0f)
+                    if (activeClipIds.add(audioClipId)) {
+                        audio.playScheduledVoiceClip(
+                            clipId = audioClipId,
+                            path = clip.filePath,
+                            volume = clip.audioVolume.coerceIn(0f, 1f),
+                            sourceStartSec = AudioPlaybackTiming.sourcePosition(
+                                sourceStartSec = clip.sourceStartSec,
+                                elapsedTimelineSec = elapsedInClip,
+                                sourceDurationSec = clip.sourceDurationSec,
+                                playbackSpeed = currentPlaybackSpeed,
+                            ),
+                            playbackSpeed = currentPlaybackSpeed,
+                        )
+                    } else {
+                        audio.setScheduledVoiceClipVolume(audioClipId, clip.audioVolume)
                     }
                 }
 
