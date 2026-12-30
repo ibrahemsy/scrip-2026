@@ -65,6 +65,8 @@ object PptxPackageWriter {
                     "ppt/slides/_rels/slide$slideNumber.xml.rels",
                     slideRelationships(slideNumber, relationshipIds, imageFiles),
                 )
+                put(zip, "ppt/notesSlides/notesSlide$slideNumber.xml", notesSlide(slide))
+                put(zip, "ppt/notesSlides/_rels/notesSlide$slideNumber.xml.rels", notesSlideRelationships(slideNumber))
                 imageFiles.forEach { (relId, image) ->
                     val extension = safeImageExtension(image)
                     val mediaName = "image_${slideNumber}_${relId}_${image.nameWithoutExtension}.$extension"
