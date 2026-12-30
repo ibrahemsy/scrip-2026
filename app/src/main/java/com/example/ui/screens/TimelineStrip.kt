@@ -78,6 +78,7 @@ import com.example.model.CanvasElement
 import com.example.model.ElementType
 import com.example.model.StudioScene
 import com.example.model.VideoClip
+import com.example.model.MAX_VIDEO_TRACKS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -122,6 +123,9 @@ fun TimelineStrip(
 
     var selectedVideoAudioVolume by remember(selectedVideoClip?.id, selectedVideoClip?.audioVolume) {
         mutableFloatStateOf(selectedVideoClip?.audioVolume ?: 1f)
+    }
+    var selectedVideoOpacity by remember(selectedVideoClip?.id, selectedVideoClip?.opacity) {
+        mutableFloatStateOf(selectedVideoClip?.opacity ?: 1f)
     }
 
     fun applySnap(rawSec: Float): Float {
@@ -311,6 +315,36 @@ fun TimelineStrip(
                             )
                             Text("اسحب جسم المقطع لنقله، أو المقبضين لتعديل القص.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("المسار المرئي:", style = MaterialTheme.typography.labelSmall)
+                                (0 until MAX_VIDEO_TRACKS).forEach { trackIndex ->
+                                    FilterChip(
+                                        selected = selectedVideoClip.trackIndex == trackIndex,
+                                        onClick = {
+                                            onUpdateVideoClip(selectedVideoClip.copy(trackIndex = trackIndex))
+                                        },
+                                        label = { Text("V${trackIndex + 1}") },
+                                        modifier = Modifier.testTag("timeline_video_track_${trackIndex + 1}"),
+                                    )
+                                }
+                            }
+                            Text(
+                                "شفافية الطبقة ${(selectedVideoOpacity * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Slider(
+                                value = selectedVideoOpacity,
+                                onValueChange = { selectedVideoOpacity = it },
+                                onValueChangeFinished = {
+                                    onUpdateVideoClip(selectedVideoClip.copy(opacity = selectedVideoOpacity))
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.fillMaxWidth().testTag("timeline_video_opacity"),
+                            )
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -446,17 +480,20 @@ fun TimelineStrip(
                             onUpdateElement = onUpdateElement,
                         )
 
-                        // Main video lane: source clips can be moved and trimmed independently.
-                        VideoTrackRow(
-                            clips = scene.videoClips,
-                            pxPerSec = pxPerSec,
-                            pxPerSecReal = pxPerSecReal,
-                            totalDurationSec = totalDuration,
-                            snapIntervalSec = if (snapToGrid) 0.5f else null,
-                            selectedClipId = selectedVideoClipId,
-                            onSelectClip = { selectedVideoClipId = it },
-                            onUpdateClip = onUpdateVideoClip,
-                        )
+                        // Four independent visual lanes. Track index also determines composite order.
+                        (0 until MAX_VIDEO_TRACKS).forEach { trackIndex ->
+                            VideoTrackRow(
+                                trackIndex = trackIndex,
+                                clips = scene.videoClips.filter { it.trackIndex == trackIndex },
+                                pxPerSec = pxPerSec,
+                                pxPerSecReal = pxPerSecReal,
+                                totalDurationSec = totalDuration,
+                                snapIntervalSec = if (snapToGrid) 0.5f else null,
+                                selectedClipId = selectedVideoClipId,
+                                onSelectClip = { selectedVideoClipId = it },
+                                onUpdateClip = onUpdateVideoClip,
+                            )
+                        }
 
                         // Camera track bar
                         Box(
@@ -529,7 +566,7 @@ fun TimelineStrip(
                         modifier = Modifier
                             .offset(x = playheadOffset)
                             .width(2.5.dp)
-                            .height(242.dp)
+                            .height((242 + 32 * (MAX_VIDEO_TRACKS - 1)).dp)
                             .background(Color(0xFFDC4C3E))
                     )
                 }
@@ -540,6 +577,7 @@ fun TimelineStrip(
 
 @Composable
 private fun VideoTrackRow(
+    trackIndex: Int,
     clips: List<VideoClip>,
     pxPerSec: Dp,
     pxPerSecReal: Float,
@@ -549,24 +587,31 @@ private fun VideoTrackRow(
     onSelectClip: (String) -> Unit,
     onUpdateClip: (VideoClip) -> Unit,
 ) {
+    val trackColor = when (trackIndex) {
+        0 -> Color(0xFF2563EB)
+        1 -> Color(0xFF7C3AED)
+        2 -> Color(0xFF0F766E)
+        else -> Color(0xFFD97706)
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(32.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF2563EB).copy(alpha = 0.12f)),
+            .background(trackColor.copy(alpha = 0.12f)),
     ) {
         if (clips.isEmpty()) {
             Text(
-                "أضف مقطعاً من مكتبة الوسائط لبدء مسار الفيديو",
+                "مسار الفيديو ${trackIndex + 1} — أضف مقطعاً من مكتبة الوسائط",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF2563EB),
+                color = trackColor,
                 modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp),
             )
         } else {
             clips.forEach { clip ->
                 VideoClipBar(
                     clip = clip,
+                    trackColor = trackColor,
                     pxPerSec = pxPerSec,
                     pxPerSecReal = pxPerSecReal,
                     totalDurationSec = totalDurationSec,
@@ -583,6 +628,7 @@ private fun VideoTrackRow(
 @Composable
 private fun VideoClipBar(
     clip: VideoClip,
+    trackColor: Color,
     pxPerSec: Dp,
     pxPerSecReal: Float,
     totalDurationSec: Float,
@@ -605,7 +651,7 @@ private fun VideoClipBar(
             .width(shownWidth)
             .fillMaxHeight()
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF2563EB))
+            .background(trackColor)
             .then(if (selected) Modifier.border(2.dp, Color(0xFFFDE047), RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onSelect)
             .testTag("timeline_video_clip_${clip.id}"),
