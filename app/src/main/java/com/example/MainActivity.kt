@@ -20,11 +20,13 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.VideoSettings
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VideoSettings
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
@@ -64,6 +66,7 @@ import com.example.ui.screens.EducationDomainsDialog
 import com.example.ui.screens.ProjectKnowledgeSheet
 import com.example.ui.screens.SketchesScreen
 import com.example.ui.screens.StudioProjectsScreen
+import com.example.ui.screens.MediaLibraryScreen
 import com.example.ui.screens.labs.LabsHubScreen
 import com.example.ui.theme.QalamScribeTheme
 
@@ -103,6 +106,7 @@ private val navTabs = listOf(
     NavTab(AppDestination.LABS, "المختبرات", Icons.Rounded.Science, Icons.Outlined.Science),
     NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
     NavTab(AppDestination.PRESENTATIONS, "العروض", Icons.Rounded.Slideshow, Icons.Outlined.Slideshow),
+    NavTab(AppDestination.MEDIA_LIBRARY, "مكتبة الوسائط", Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
     NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
 )
 
@@ -137,6 +141,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val preferHevc by vm.preferHevc.collectAsStateWithLifecycle()
     val canPaste by vm.canPaste.collectAsStateWithLifecycle()
     val savedProjects by vm.savedProjects.collectAsStateWithLifecycle()
+    val mediaAssets by vm.mediaAssets.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
     val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
     val activeLabId by vm.activeLabId.collectAsStateWithLifecycle()
@@ -343,6 +348,14 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                         AppDestination.SKETCHES -> SketchesScreen(
                             hasActiveProject = activeProject != null,
                             onUseSketch = vm::addSketchElement,
+                        )
+                        AppDestination.MEDIA_LIBRARY -> MediaLibraryScreen(
+                            assets = mediaAssets,
+                            hasActiveProject = activeProject != null,
+                            onImport = vm::importMediaAssets,
+                            onInsert = vm::addMediaAssetToActiveProject,
+                            onUpdateMetadata = vm::updateMediaAssetMetadata,
+                            onDelete = vm::deleteMediaAsset,
                         )
                         AppDestination.PROJECTS -> StudioProjectsScreen(
                             projects = savedProjects,
