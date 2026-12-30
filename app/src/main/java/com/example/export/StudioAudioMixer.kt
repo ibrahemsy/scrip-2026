@@ -306,7 +306,7 @@ object StudioAudioMixer {
                         volume = clip.audioVolume.coerceIn(0f, 1f),
                         maxDurationSec = clip.durationSec.coerceAtLeast(0.5f),
                         sourceStartSec = clip.sourceStartSec.coerceAtLeast(0f),
-                        triggersDucking = false,
+                        triggersDucking = true,
                     )
                 )
             }
