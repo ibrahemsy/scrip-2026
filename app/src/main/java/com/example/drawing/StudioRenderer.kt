@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -30,6 +32,7 @@ import com.example.model.CustomStroke
 import com.example.model.ElementAnimation
 import com.example.model.ElementType
 import com.example.model.HandStyle
+import com.example.model.SceneVisualFilter
 import com.example.model.ShapeKind
 import com.example.model.StudioScene
 import kotlin.math.abs
@@ -185,6 +188,14 @@ class StudioRenderer(private val context: Context) {
         selectedElementId: String? = null,
         showEditorOverlay: Boolean = false,
     ) {
+        val visualFilterLayer = if (scene.visualFilter == SceneVisualFilter.ORIGINAL) {
+            -1
+        } else {
+            val layerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = sceneVisualColorFilter(scene.visualFilter)
+            }
+            canvas.saveLayer(RectF(0f, 0f, width, height), layerPaint)
+        }
         val palette = paletteFor(boardTheme)
         val scale = min(width / 1280f, height / 720f).coerceAtLeast(0.24f)
         val sceneDur = scene.durationSec.coerceAtLeast(1f)
@@ -469,6 +480,48 @@ class StudioRenderer(private val context: Context) {
         } else {
             canvas.drawLine(pad, barY, pad + (width - pad * 2) * totalProgress, barY, strokePaint)
         }
+        if (visualFilterLayer >= 0) canvas.restoreToCount(visualFilterLayer)
+    }
+
+    private fun sceneVisualColorFilter(filter: SceneVisualFilter): ColorMatrixColorFilter {
+        val matrix = when (filter) {
+            SceneVisualFilter.ORIGINAL -> ColorMatrix()
+            SceneVisualFilter.MONOCHROME -> ColorMatrix().apply { setSaturation(0f) }
+            SceneVisualFilter.SEPIA -> ColorMatrix(
+                floatArrayOf(
+                    0.393f, 0.769f, 0.189f, 0f, 0f,
+                    0.349f, 0.686f, 0.168f, 0f, 0f,
+                    0.272f, 0.534f, 0.131f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+            SceneVisualFilter.WARM -> ColorMatrix(
+                floatArrayOf(
+                    1.08f, 0f, 0f, 0f, 0f,
+                    0f, 1.02f, 0f, 0f, 0f,
+                    0f, 0f, 0.90f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+            SceneVisualFilter.COOL -> ColorMatrix(
+                floatArrayOf(
+                    0.92f, 0f, 0f, 0f, 0f,
+                    0f, 1.0f, 0f, 0f, 0f,
+                    0f, 0f, 1.10f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+            SceneVisualFilter.VIVID -> ColorMatrix().apply { setSaturation(1.35f) }
+            SceneVisualFilter.HIGH_CONTRAST -> ColorMatrix(
+                floatArrayOf(
+                    1.22f, 0f, 0f, 0f, -28f,
+                    0f, 1.22f, 0f, 0f, -28f,
+                    0f, 0f, 1.22f, 0f, -28f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+        }
+        return ColorMatrixColorFilter(matrix)
     }
 
     /** Returns the top-most visible unlocked element id at normalized (nx, ny), or null. */
