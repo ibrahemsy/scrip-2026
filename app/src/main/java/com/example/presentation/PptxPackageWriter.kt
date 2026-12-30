@@ -225,7 +225,7 @@ object PptxPackageWriter {
             if (item.kind == SlideObjectKind.IMAGE) {
                 val rel = relationshipIds[item.id]
                 if (rel != null) {
-                    append(pictureXml(id, item.text.ifBlank { "صورة" }, rel, item.x, item.y, item.width, item.height, deck.widthEmu, deck.heightEmu))
+                    append(pictureXml(id, item.text.ifBlank { "صورة" }, rel, item.x, item.y, item.width, item.height, deck.widthEmu, deck.heightEmu, item.cropLeft, item.cropTop, item.cropRight, item.cropBottom))
                 }
             } else {
                 append(shapeXml(id, item, deck.widthEmu, deck.heightEmu))
@@ -275,12 +275,16 @@ object PptxPackageWriter {
         id: Int, name: String, relationshipId: String,
         nx: Int, ny: Int, nw: Int, nh: Int,
         widthEmu: Long, heightEmu: Long,
+        cropLeft: Int = 0, cropTop: Int = 0, cropRight: Int = 0, cropBottom: Int = 0,
     ): String {
         val x = nx * widthEmu / 10_000L
         val y = ny * heightEmu / 10_000L
         val w = nw * widthEmu / 10_000L
         val h = nh * heightEmu / 10_000L
-        return """<p:pic><p:nvPicPr><p:cNvPr id="$id" name="${xml(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="$relationshipId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
+        val crop = if (cropLeft + cropRight + cropTop + cropBottom > 0) {
+            """<a:srcRect l="${cropLeft.coerceIn(0, 90) * 1000}" t="${cropTop.coerceIn(0, 90) * 1000}" r="${cropRight.coerceIn(0, 90) * 1000}" b="${cropBottom.coerceIn(0, 90) * 1000}"/>"""
+        } else ""
+        return """<p:pic><p:nvPicPr><p:cNvPr id="$id" name="${xml(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="$relationshipId"/>$crop<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
     }
 
     private fun slideRelationships(
