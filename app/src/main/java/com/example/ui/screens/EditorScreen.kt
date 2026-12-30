@@ -165,7 +165,7 @@ fun EditorScreen(
     onAddScene: () -> Unit,
     onDeleteScene: () -> Unit,
     onMoveScene: (Int, Int) -> Unit,
-    onUpdateSceneMeta: (String, String, String, Boolean, Float, CameraKeyframe, CameraKeyframe, com.example.model.TransitionType, com.example.model.SceneVisualFilter) -> Unit,
+    onUpdateSceneMeta: (String, String, String, Boolean, String, String, String, Float, CameraKeyframe, CameraKeyframe, com.example.model.TransitionType, com.example.model.SceneVisualFilter) -> Unit,
     onChangeAspect: (AspectRatioPreset) -> Unit,
     onChangeTheme: (BoardTheme) -> Unit,
     onChangeHand: (HandStyle) -> Unit,
@@ -939,8 +939,8 @@ fun EditorScreen(
     if (showCameraSheet) {
         CameraAndSceneSheet(
             scene = scene,
-            onSave = { title, narration, subtitleText, showSubtitle, dur, startCam, endCam, transition, visualFilter ->
-                onUpdateSceneMeta(title, narration, subtitleText, showSubtitle, dur, startCam, endCam, transition, visualFilter)
+            onSave = { title, narration, subtitleText, showSubtitle, visualPrompt, videoPrompt, audioDirection, dur, startCam, endCam, transition, visualFilter ->
+                onUpdateSceneMeta(title, narration, subtitleText, showSubtitle, visualPrompt, videoPrompt, audioDirection, dur, startCam, endCam, transition, visualFilter)
                 showCameraSheet = false
             },
             onDeleteScene = {
