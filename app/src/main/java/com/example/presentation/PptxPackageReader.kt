@@ -24,7 +24,7 @@ object PptxPackageReader {
         val parts = readPackage(input)
         val presentationXml = parts["ppt/presentation.xml"]
             ?: throw IllegalArgumentException("الملف لا يحتوي على بنية PowerPoint صالحة.")
-        val presentationRels = parseRelationships(parts["ppt/_rels/presentation.xml.rels"].orEmpty())
+        val presentationRels = parseRelationships(parts["ppt/_rels/presentation.xml.rels"] ?: byteArrayOf())
         val slideOrder = parseSlideOrder(presentationXml)
         val orderedSlideParts = slideOrder.mapNotNull { relId ->
             presentationRels[relId]?.let { resolvePart("ppt/presentation.xml", it) }
@@ -40,7 +40,7 @@ object PptxPackageReader {
         val slides = orderedSlideParts.mapIndexed { index, part ->
             val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
             val relsPart = part.substringBeforeLast('/') + "/_rels/" + part.substringAfterLast('/') + ".rels"
-            val rels = parseRelationships(parts[relsPart].orEmpty())
+            val rels = parseRelationships(parts[relsPart] ?: byteArrayOf())
             parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
         }
 
