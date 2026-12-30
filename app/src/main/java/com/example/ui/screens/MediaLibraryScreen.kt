@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.LibraryAdd
@@ -105,6 +106,11 @@ fun MediaLibraryScreen(
             singleLine = true,
             label = { Text("البحث بالاسم أو الوسوم أو المجموعة") },
         )
+        Text(
+            "النتائج: " + filteredAssets.size + " من " + assets.size + " ملف",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(
@@ -177,6 +183,7 @@ private fun MediaAssetCard(
     var tags by remember(asset.id) { mutableStateOf(asset.tags) }
     var collection by remember(asset.id) { mutableStateOf(asset.collectionName) }
     var licenseNote by remember(asset.id) { mutableStateOf(asset.licenseNote) }
+    var isEditingMetadata by remember(asset.id) { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -217,54 +224,62 @@ private fun MediaAssetCard(
                     Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف الوسيط")
                 }
             }
-            OutlinedTextField(
-                value = displayName,
-                onValueChange = { displayName = it },
+            OutlinedButton(
+                onClick = { isEditingMetadata = !isEditingMetadata },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("اسم العرض") },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = collection,
-                    onValueChange = { collection = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text("المجموعة / الحملة") },
-                )
-                OutlinedTextField(
-                    value = tags,
-                    onValueChange = { tags = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text("وسوم مفصولة بفواصل") },
-                )
-            }
-            OutlinedTextField(
-                value = licenseNote,
-                onValueChange = { licenseNote = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("المصدر أو الترخيص / الملاحظات") },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
-                    onClick = { onUpdateMetadata(asset.id, displayName, tags, collection, licenseNote) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("حفظ البيانات")
-                }
-                if (asset.type == MediaAssetType.IMAGE || asset.type == MediaAssetType.AUDIO) {
-                    Button(
-                        onClick = onInsert,
-                        enabled = hasActiveProject,
+                Icon(Icons.Rounded.Edit, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (isEditingMetadata) "إخفاء بيانات التنظيم" else "تعديل بيانات التنظيم")
+            }
+            if (isEditingMetadata) {
+                OutlinedTextField(
+                    value = displayName,
+                    onValueChange = { displayName = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("اسم العرض") },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = collection,
+                        onValueChange = { collection = it },
                         modifier = Modifier.weight(1f),
-                    ) {
-                        Text(if (asset.type == MediaAssetType.IMAGE) "إدراج في المشهد" else "إضافة إلى الصوت")
-                    }
+                        singleLine = true,
+                        label = { Text("المجموعة / الحملة") },
+                    )
+                    OutlinedTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text("وسوم مفصولة بفواصل") },
+                    )
+                }
+                OutlinedTextField(
+                    value = licenseNote,
+                    onValueChange = { licenseNote = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("المصدر أو الترخيص / الملاحظات") },
+                )
+                Button(
+                    onClick = {
+                        onUpdateMetadata(asset.id, displayName, tags, collection, licenseNote)
+                        isEditingMetadata = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("حفظ بيانات التنظيم")
+                }
+            }
+            if (asset.type == MediaAssetType.IMAGE || asset.type == MediaAssetType.AUDIO) {
+                Button(
+                    onClick = onInsert,
+                    enabled = hasActiveProject,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (asset.type == MediaAssetType.IMAGE) "إدراج في المشهد" else "إضافة إلى الصوت")
                 }
             }
             if (asset.type == MediaAssetType.VIDEO) {
