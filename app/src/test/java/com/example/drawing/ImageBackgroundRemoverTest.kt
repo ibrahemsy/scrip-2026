@@ -1,9 +1,7 @@
 package com.example.drawing
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,11 +16,15 @@ class ImageBackgroundRemoverTest {
     @Test
     fun removesBorderConnectedUniformBackdropAndPreservesSubject() {
         val source = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
-        source.eraseColor(Color.rgb(24, 150, 48))
-        Canvas(source).drawRect(
-            20f, 20f, 44f, 44f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(220, 40, 35) },
-        )
+        val backdrop = Color.rgb(24, 150, 48)
+        val subject = Color.rgb(220, 40, 35)
+        val sourcePixels = IntArray(64 * 64) { backdrop }
+        for (y in 20 until 44) {
+            for (x in 20 until 44) {
+                sourcePixels[y * 64 + x] = subject
+            }
+        }
+        source.setPixels(sourcePixels, 0, 64, 0, 0, 64, 64)
 
         val result = ImageBackgroundRemover.removeSolidBackground(source, tolerance = 45f)
 
