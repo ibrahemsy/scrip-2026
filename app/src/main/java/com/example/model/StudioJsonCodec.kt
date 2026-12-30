@@ -175,6 +175,12 @@ object StudioJsonCodec {
                     put("sourceDurationSec", clip.sourceDurationSec.toDouble())
                     put("audioVolume", clip.audioVolume.toDouble())
                     put("isAudioMuted", clip.isAudioMuted)
+                    put("trackIndex", clip.trackIndex)
+                    put("centerX", clip.centerX.toDouble())
+                    put("centerY", clip.centerY.toDouble())
+                    put("widthNorm", clip.widthNorm.toDouble())
+                    put("heightNorm", clip.heightNorm.toDouble())
+                    put("opacity", clip.opacity.toDouble())
                 }
             )
         }
@@ -202,6 +208,12 @@ object StudioJsonCodec {
                 sourceDurationSec = sourceDuration,
                 audioVolume = obj.optDouble("audioVolume", 1.0).toFloat().coerceIn(0f, 1f),
                 isAudioMuted = obj.optBoolean("isAudioMuted", false),
+                trackIndex = obj.optInt("trackIndex", 0).coerceIn(0, 3),
+                centerX = obj.optDouble("centerX", 0.5).toFloat().coerceIn(0f, 1f),
+                centerY = obj.optDouble("centerY", 0.5).toFloat().coerceIn(0f, 1f),
+                widthNorm = obj.optDouble("widthNorm", 1.0).toFloat().coerceIn(0.1f, 1f),
+                heightNorm = obj.optDouble("heightNorm", 1.0).toFloat().coerceIn(0.1f, 1f),
+                opacity = obj.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
             )
         }
 
