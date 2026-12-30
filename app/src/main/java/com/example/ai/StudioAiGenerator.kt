@@ -1,6 +1,7 @@
 package com.example.ai
 
 import android.util.Log
+import android.graphics.Bitmap
 import com.example.drawing.SketchLibrary
 import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
@@ -19,6 +20,8 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ImagePart
+import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
@@ -53,6 +56,49 @@ class StudioAiGenerator {
 
     private val availableSketchIds: List<String> = SketchLibrary.allSketchIds()
     private val accentIds: List<String> = SketchAccent.entries.map { it.id }
+
+    private val vectorArtworkSchema = Schema.obj(
+        properties = mapOf(
+            "title" to Schema.string(description = "Short Arabic or requested-language asset title"),
+            "strokes" to Schema.array(
+                description = "Editable vector strokes on a normalized 0..100 canvas",
+                items = Schema.obj(
+                    properties = mapOf(
+                        "colorHex" to Schema.integer(description = "ARGB color as a signed 32-bit integer"),
+                        "points" to Schema.array(
+                            items = Schema.obj(
+                                properties = mapOf(
+                                    "x" to Schema.double(),
+                                    "y" to Schema.double(),
+                                )
+                            )
+                        ),
+                    )
+                )
+            ),
+        )
+    )
+
+    private val vectorArtworkModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = vectorArtworkSchema
+                maxOutputTokens = 4096
+            },
+        )
+    }
+
+    private val imageArtworkModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-nano-banana-3",
+            generationConfig = generationConfig {
+                responseModalities = listOf(ResponseModality.IMAGE)
+            },
+        )
+    }
+
 
     private val systemPrompt = content {
         text(
@@ -182,6 +228,49 @@ class StudioAiGenerator {
                 text("You are an expert multidisciplinary educator for Academiyat Studio. Explain clearly in the requested language with concrete steps, formulas if relevant, and safety caveats for medical/repair topics.")
             },
         )
+    }
+
+
+    suspend fun generateVectorArtwork(
+        userPrompt: String,
+        kind: AiVisualKind,
+    ): AiVectorArtwork {
+        val prompt = buildString {
+            appendLine("Create an original editable vector asset for a video editor.")
+            appendLine("Output language for the title: Arabic unless the user asks otherwise.")
+            appendLine("Asset type: ${kind.labelAr}.")
+            appendLine("Use a normalized 100 by 100 coordinate space. Keep all x/y values between 0 and 100.")
+            appendLine("Return JSON only, matching the response schema. Use 1 to 24 strokes, 2 to 80 points per stroke, and no more than 800 points overall.")
+            appendLine("Use clear, balanced paths that remain recognizable when displayed small. Use a limited harmonious palette.")
+            if (kind == AiVisualKind.SHAPE) {
+                appendLine("Design a crisp geometric or decorative shape. Close the main outline by repeating its first point at the end.")
+            } else {
+                appendLine("Design a coherent illustration or diagram with separate meaningful strokes, suitable for educational or marketing video.")
+            }
+            appendLine("Do not include text as vector paths. Put a short name in the title field.")
+            appendLine("User design brief: ${userPrompt.trim()}")
+        }
+        val response = withTimeout(75_000L) { vectorArtworkModel.generateContent(prompt) }
+        return parseAiVectorArtwork(response.text.orEmpty(), kind)
+    }
+
+    suspend fun generateRasterImage(userPrompt: String): Bitmap {
+        val prompt = """
+            Generate one original, high-quality image asset for direct use inside a video timeline.
+            Follow the user's brief precisely. Compose the subject clearly, with clean edges and a professional visual hierarchy.
+            Do not create a poster mockup, app screenshot, frame, watermark, signature, or unrelated typography.
+            Leave useful visual breathing room around the subject. Prefer a 16:9 composition suitable for video.
+            User design brief:
+            ${userPrompt.trim()}
+        """.trimIndent()
+        val response = withTimeout(150_000L) { imageArtworkModel.generateContent(prompt) }
+        return response.candidates.firstOrNull()
+            ?.content
+            ?.parts
+            ?.filterIsInstance<ImagePart>()
+            ?.firstOrNull()
+            ?.image
+            ?: throw IllegalStateException("لم يرجع نموذج الصور ملف صورة. أعد المحاولة أو عدّل الوصف.")
     }
 
     private fun isTransientFailure(e: Exception): Boolean {

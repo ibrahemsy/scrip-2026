@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Brush
@@ -73,6 +76,9 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -109,6 +115,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
+import com.example.ai.AiVisualGenerationState
+import com.example.ai.AiVisualKind
 import com.example.drawing.StudioRenderer
 import com.example.model.AspectRatioPreset
 import com.example.model.AudioClip
@@ -120,6 +128,10 @@ import com.example.model.CustomStroke
 import com.example.model.ElementType
 import com.example.model.ExportResolution
 import com.example.model.ExportState
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
 import com.example.model.HandStyle
 import com.example.model.ShapeKind
 import com.example.model.StudioProject
@@ -214,6 +226,10 @@ fun EditorScreen(
     onSetMusicDuckingAttack: (Int) -> Unit = {},
     onSetMusicDuckingRelease: (Int) -> Unit = {},
     onCleanAudioClip: (AudioClip, Float) -> Unit = { _, _ -> },
+    aiVisualGenerationState: AiVisualGenerationState = AiVisualGenerationState(),
+    onGenerateAiVisual: (String, AiVisualKind) -> Unit = { _, _ -> },
+    onAddAiVisualPreview: () -> Unit = {},
+    onClearAiVisualPreview: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (project == null || project.scenes.isEmpty()) {
@@ -265,6 +281,9 @@ fun EditorScreen(
     var showAudioSheet by remember { mutableStateOf(false) }
     var pendingSceneAudioKind by remember(scene.id) { mutableStateOf(AudioKind.SFX) }
     var showFreehandSheet by remember { mutableStateOf(false) }
+    var showAiVisualDialog by remember { mutableStateOf(false) }
+    var aiVisualPrompt by remember { mutableStateOf("") }
+    var selectedAiVisualKind by remember { mutableStateOf(AiVisualKind.DRAWING) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onImportImage(uri)
@@ -538,6 +557,7 @@ fun EditorScreen(
             // Quick-Add Element Toolbar (Sketches, Text, Photo, Shapes, Freehand, Audio, Camera)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { ToolPill(Icons.Rounded.Palette, "رسمة", onOpenSketches) }
+                item { ToolPill(Icons.Rounded.AutoAwesome, "تصميم بالذكاء") { showAiVisualDialog = true } }
                 item { ToolPill(Icons.Rounded.TextFields, "نص", onAddText) }
                 item {
                     ToolPill(Icons.Rounded.Image, "صورة") {
@@ -988,6 +1008,157 @@ fun EditorScreen(
             onSelectGeminiVoice = onSelectGeminiVoice,
             onGenerateGeminiVoiceScene = onGenerateGeminiVoiceScene,
             onGenerateGeminiVoiceAll = onGenerateGeminiVoiceAll,
+        )
+    }
+
+
+    if (showAiVisualDialog) {
+        val preview = aiVisualGenerationState.preview
+        val previewBitmap = remember(preview?.imagePath) {
+            preview?.imagePath?.let { BitmapFactory.decodeFile(it) }
+        }
+        AlertDialog(
+            onDismissRequest = {
+                showAiVisualDialog = false
+                onClearAiVisualPreview()
+            },
+            title = { Text("مصمم الرسومات بالذكاء الاصطناعي") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        "اكتب ما تريد تصميمه، واختر رسماً متجهياً أو شكلاً أو صورة. ستظهر المعاينة أولاً ثم تضيفها إلى الفيديو.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = aiVisualPrompt,
+                        onValueChange = { aiVisualPrompt = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        enabled = !aiVisualGenerationState.isGenerating,
+                        label = { Text("وصف التصميم") },
+                        placeholder = { Text("مثال: رسم تعليمي يوضح تركيب الذرة مع الإلكترونات والمدارات بألوان واضحة") },
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AiVisualKind.entries.forEach { kind ->
+                            FilterChip(
+                                selected = selectedAiVisualKind == kind,
+                                enabled = !aiVisualGenerationState.isGenerating,
+                                onClick = { selectedAiVisualKind = kind },
+                                label = { Text(kind.labelAr) },
+                            )
+                        }
+                    }
+                    if (selectedAiVisualKind == AiVisualKind.IMAGE) {
+                        Text(
+                            "توليد الصور يستخدم نموذج Gemini Image السحابي، ويتطلب تفعيل متطلبات Firebase AI Logic والفوترة المناسبة.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    if (aiVisualGenerationState.isGenerating) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(aiVisualGenerationState.statusText.orEmpty(), style = MaterialTheme.typography.labelMedium)
+                    }
+                    if (!aiVisualGenerationState.errorText.isNullOrBlank()) {
+                        Text(
+                            aiVisualGenerationState.errorText.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    if (preview != null) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(preview.title, style = MaterialTheme.typography.titleSmall)
+                                if (preview.kind == AiVisualKind.IMAGE && previewBitmap != null) {
+                                    Image(
+                                        bitmap = previewBitmap.asImageBitmap(),
+                                        contentDescription = preview.title,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(12.dp)),
+                                    )
+                                } else if (preview.strokes.isNotEmpty()) {
+                                    Canvas(
+                                        modifier = Modifier.fillMaxWidth().height(190.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    ) {
+                                        preview.strokes.forEach { stroke ->
+                                            if (stroke.points.size >= 2) {
+                                                val path = Path()
+                                                stroke.points.forEachIndexed { index, point ->
+                                                    val x = point.x / 100f * size.width
+                                                    val y = point.y / 100f * size.height
+                                                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                                }
+                                                drawPath(
+                                                    path = path,
+                                                    color = Color(stroke.colorHex.toInt()),
+                                                    style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        "تولّد الأصل، لكن تعذرت قراءة المعاينة. أعد التوليد.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                                Text(
+                                    if (preview.kind == AiVisualKind.IMAGE) "سيُحفظ في مكتبة الوسائط ويُدرج في المشهد."
+                                    else "${preview.strokes.size} مساراً متجهياً • سيُدرج مع حركة الرسم ويمكن تعديله وتحريكه.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (preview != null) {
+                        TextButton(
+                            onClick = {
+                                onAddAiVisualPreview()
+                                showAiVisualDialog = false
+                            },
+                            enabled = !aiVisualGenerationState.isGenerating,
+                        ) { Text("إضافة إلى الفيديو") }
+                    }
+                    Button(
+                        onClick = { onGenerateAiVisual(aiVisualPrompt, selectedAiVisualKind) },
+                        enabled = aiVisualPrompt.trim().length >= 4 && !aiVisualGenerationState.isGenerating,
+                    ) {
+                        if (aiVisualGenerationState.isGenerating) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (preview == null) "توليد" else "توليد من جديد")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showAiVisualDialog = false
+                        onClearAiVisualPreview()
+                    }
+                ) { Text("إغلاق") }
+            },
         )
     }
 

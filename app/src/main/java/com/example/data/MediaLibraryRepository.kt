@@ -163,6 +163,45 @@ class MediaLibraryRepository(private val context: Context) {
         }
     }
 
+
+    /** Persist a generated image without depending on a content-provider URI. */
+    suspend fun importGeneratedImage(sourceFile: File, displayName: String): MediaAsset = withContext(Dispatchers.IO) {
+        require(sourceFile.isFile && sourceFile.length() > 0L) { "ملف الصورة المولّدة غير موجود أو فارغ." }
+        val id = UUID.randomUUID().toString()
+        val directory = File(context.filesDir, "media_library/image").apply { mkdirs() }
+        val storedName = "$id.jpg"
+        val destination = File(directory, storedName)
+        try {
+            sourceFile.inputStream().use { input ->
+                destination.outputStream().use { output -> input.copyTo(output) }
+            }
+            require(destination.length() > 0L) { "تعذر حفظ الصورة المولّدة في مكتبة الوسائط." }
+            val dimensions = readImageDimensions(destination)
+                ?: throw IllegalArgumentException("تعذر قراءة أبعاد الصورة المولّدة.")
+            val now = System.currentTimeMillis()
+            MediaAsset(
+                id = id,
+                displayName = displayName.trim().ifBlank { "صورة مولّدة بالذكاء الاصطناعي" },
+                storedFileName = storedName,
+                localPath = destination.absolutePath,
+                mimeType = "image/jpeg",
+                type = MediaAssetType.IMAGE,
+                fileSizeBytes = destination.length(),
+                durationMs = null,
+                width = dimensions.first,
+                height = dimensions.second,
+                tags = "ذكاء اصطناعي, مولّد",
+                collectionName = "صور مولّدة بالذكاء",
+                licenseNote = "Generated in-app with AI; review usage rights before publishing.",
+                createdAtMillis = now,
+                updatedAtMillis = now,
+            ).also { dao.upsert(it.toEntity()) }
+        } catch (failure: Exception) {
+            destination.delete()
+            throw failure
+        }
+    }
+
     suspend fun updateMetadata(
         id: String,
         displayName: String,

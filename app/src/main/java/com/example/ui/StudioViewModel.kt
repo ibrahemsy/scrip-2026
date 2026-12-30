@@ -10,6 +10,9 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.StudioAiGenerator
+import com.example.ai.AiVisualKind
+import com.example.ai.AiVisualPreview
+import com.example.ai.AiVisualGenerationState
 import com.example.audio.AudioStudioController
 import com.example.audio.AudioPlaybackTiming
 import com.example.data.StudioRepository
@@ -99,6 +102,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     val downloadedCreativeAssetIds: StateFlow<Set<String>> = _downloadedCreativeAssetIds.asStateFlow()
     private val _creativeAssetsMessage = MutableStateFlow<String?>(null)
     val creativeAssetsMessage: StateFlow<String?> = _creativeAssetsMessage.asStateFlow()
+
+    private val _aiVisualGenerationState = MutableStateFlow(AiVisualGenerationState())
+    val aiVisualGenerationState: StateFlow<AiVisualGenerationState> = _aiVisualGenerationState.asStateFlow()
 
     private val _destination = MutableStateFlow(AppDestination.CREATE)
     val destination: StateFlow<AppDestination> = _destination.asStateFlow()
@@ -1359,6 +1365,144 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 _toastMessage.value = "تعذر حفظ بيانات الوسيط: ${failure.localizedMessage ?: "خطأ غير معروف"}"
             }
         }
+    }
+
+
+    fun generateAiVisual(prompt: String, kind: AiVisualKind) {
+        val brief = prompt.trim()
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(
+                errorText = "المساعدة بالذكاء الاصطناعي متوقفة لهذا المشروع. فعّلها أولاً من إعدادات المحتوى."
+            )
+            return
+        }
+        if (brief.length < 4) {
+            _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(errorText = "اكتب وصفاً لا يقل عن أربعة أحرف.")
+            return
+        }
+        if (_aiVisualGenerationState.value.isGenerating) return
+
+        viewModelScope.launch {
+            val oldPreview = _aiVisualGenerationState.value.preview
+            _aiVisualGenerationState.value = AiVisualGenerationState(
+                isGenerating = true,
+                statusText = if (kind == AiVisualKind.IMAGE) "جاري توليد الصورة..." else "جاري تصميم المسارات المتجهية..."
+            )
+            try {
+                val preview = when (kind) {
+                    AiVisualKind.IMAGE -> {
+                        val bitmap = aiGenerator.generateRasterImage(brief)
+                        val file = withContext(Dispatchers.IO) {
+                            val directory = File(getApplication<Application>().cacheDir, "ai-visual-previews").apply { mkdirs() }
+                            val output = File(directory, "ai_visual_${UUID.randomUUID()}.jpg")
+                            FileOutputStream(output).use { stream ->
+                                require(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, stream)) {
+                                    "تعذر حفظ الصورة التي ولّدها الذكاء الاصطناعي."
+                                }
+                                stream.flush()
+                            }
+                            require(output.isFile && output.length() > 0L) { "ملف الصورة المولّدة فارغ." }
+                            output
+                        }
+                        AiVisualPreview(
+                            id = UUID.randomUUID().toString(),
+                            kind = kind,
+                            title = "صورة مولّدة بالذكاء الاصطناعي",
+                            prompt = brief,
+                            imagePath = file.absolutePath,
+                        )
+                    }
+                    AiVisualKind.SHAPE, AiVisualKind.DRAWING -> {
+                        val artwork = aiGenerator.generateVectorArtwork(brief, kind)
+                        AiVisualPreview(
+                            id = UUID.randomUUID().toString(),
+                            kind = kind,
+                            title = artwork.title,
+                            prompt = brief,
+                            strokes = artwork.strokes,
+                        )
+                    }
+                }
+                oldPreview?.imagePath?.let { previous -> withContext(Dispatchers.IO) { File(previous).delete() } }
+                _aiVisualGenerationState.value = AiVisualGenerationState(
+                    statusText = "اكتمل التوليد. راجع المعاينة ثم أضف العنصر إلى الفيديو.",
+                    preview = preview,
+                )
+            } catch (timeout: TimeoutCancellationException) {
+                Log.e(TAG, "AI visual generation timed out", timeout)
+                _aiVisualGenerationState.value = AiVisualGenerationState(errorText = "انتهت مهلة توليد الأصل. حاول بوصف أقصر أو أعد المحاولة.")
+            } catch (cancelled: CancellationException) {
+                _aiVisualGenerationState.value = AiVisualGenerationState()
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "AI visual generation failed", failure)
+                val imageBillingHint = if (kind == AiVisualKind.IMAGE) {
+                    " قد يتطلب توليد الصور تفعيل خطة Firebase Blaze وخدمة Firebase AI Logic."
+                } else ""
+                _aiVisualGenerationState.value = AiVisualGenerationState(
+                    errorText = "تعذر توليد الأصل: ${failure.localizedMessage.orEmpty().take(260)}.$imageBillingHint"
+                )
+            }
+        }
+    }
+
+    fun clearAiVisualPreview() {
+        val path = _aiVisualGenerationState.value.preview?.imagePath
+        _aiVisualGenerationState.value = AiVisualGenerationState()
+        if (!path.isNullOrBlank()) viewModelScope.launch(Dispatchers.IO) { File(path).delete() }
+    }
+
+    fun addAiVisualPreviewToActiveScene() {
+        val preview = _aiVisualGenerationState.value.preview ?: return
+        if (_activeProject.value == null) createBlankProject()
+        val scene = activeSceneOrNull() ?: run {
+            _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(errorText = "أنشئ مشهداً في الفيديو قبل إضافة التصميم.")
+            return
+        }
+        if (preview.kind == AiVisualKind.IMAGE) {
+            viewModelScope.launch {
+                try {
+                    val path = preview.imagePath ?: throw IllegalStateException("ملف الصورة المولّدة غير موجود.")
+                    val file = File(path)
+                    require(file.isFile && file.length() > 0L) { "انتهت صلاحية ملف المعاينة؛ أعد توليد الصورة." }
+                    val mediaAsset = mediaLibrary.importGeneratedImage(file, preview.title)
+                    addImageElementFromUri(mediaAsset.localUri)
+                    _destination.value = AppDestination.STUDIO
+                    _toastMessage.value = "تم حفظ الصورة في مكتبة الوسائط وإضافتها إلى الفيديو."
+                    _aiVisualGenerationState.value = AiVisualGenerationState(statusText = "أضيفت الصورة إلى الفيديو وحُفظت في مكتبة الوسائط.")
+                    withContext(Dispatchers.IO) { file.delete() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.e(TAG, "Unable to insert AI image into video", failure)
+                    _toastMessage.value = "تم التوليد لكن تعذرت الإضافة: ${failure.localizedMessage ?: "خطأ غير معروف"}"
+                    _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(
+                        errorText = "تم التوليد لكن تعذرت الإضافة: ${failure.localizedMessage ?: "خطأ غير معروف"}"
+                    )
+                }
+            }
+            return
+        }
+        val maxZ = scene.elements.maxOfOrNull { it.zIndex } ?: 0
+        val start = _currentTimeSec.value.coerceIn(0f, (scene.durationSec - 0.5f).coerceAtLeast(0f))
+        val element = CanvasElement(
+            type = ElementType.FREEHAND,
+            x = 0.5f,
+            y = 0.5f,
+            scale = 0.9f,
+            startTimeSec = start,
+            durationSec = (scene.durationSec - start).coerceIn(0.5f, 5f),
+            animation = ElementAnimation.DRAW_HAND,
+            colorHex = 0xFF14213D,
+            text = preview.title,
+            customStrokes = preview.strokes,
+            zIndex = maxZ + 1,
+        )
+        mutateActiveScene(pushUndo = true) { it.copy(elements = it.elements + element) }
+        _selectedElementId.value = element.id
+        _destination.value = AppDestination.STUDIO
+        _toastMessage.value = "تم إدراج «${preview.title}» كعنصر متجهي قابل للتحرير في الفيديو."
+        _aiVisualGenerationState.value = AiVisualGenerationState(statusText = "أُضيف التصميم المتجهي إلى الفيديو.")
     }
 
     fun refreshCreativeAssets() {

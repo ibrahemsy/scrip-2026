@@ -149,6 +149,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val downloadingCreativeAssetId by vm.downloadingCreativeAssetId.collectAsStateWithLifecycle()
     val downloadedCreativeAssetIds by vm.downloadedCreativeAssetIds.collectAsStateWithLifecycle()
     val creativeAssetsMessage by vm.creativeAssetsMessage.collectAsStateWithLifecycle()
+    val aiVisualGenerationState by vm.aiVisualGenerationState.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
     val selectedDomain by vm.selectedDomain.collectAsStateWithLifecycle()
     val contentProfile by vm.contentProfile.collectAsStateWithLifecycle()
@@ -308,6 +309,10 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onDeleteClip = vm::deleteAudioClip,
                             onUpdateAudioClip = { clip -> vm.updateAudioClip(clip) },
                             onCleanAudioClip = vm::cleanAudioClip,
+                            aiVisualGenerationState = aiVisualGenerationState,
+                            onGenerateAiVisual = vm::generateAiVisual,
+                            onAddAiVisualPreview = vm::addAiVisualPreviewToActiveScene,
+                            onClearAiVisualPreview = vm::clearAiVisualPreview,
                             onImportMusic = vm::attachMusicUri,
                             onImportAudioClip = vm::importAudioClip,
                             onMusicVolumeChange = vm::setMusicVolume,
