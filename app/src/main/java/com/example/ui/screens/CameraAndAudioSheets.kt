@@ -497,7 +497,7 @@ fun AudioStudioSheet(
                             ) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("تنقية الضوضاء وتحسين وضوح الصوت", style = MaterialTheme.typography.titleSmall)
-                                    Text("القوة: ${(cleanupStrength * 100).toInt()}% • يقلل الضوضاء الثابتة والهمهمة مع الحفاظ على الكلام قدر الإمكان.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("القوة: ${(cleanupStrength * 100).toInt()}% • خفض طيفي للهسيس والضجيج الثابت، مع بوابة تكيفية ومرشح للهمهمة المنخفضة. يُنشئ نسخة جديدة ولا يغيّر الملف الأصلي.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Slider(
                                         value = cleanupStrength,
                                         onValueChange = { cleanupStrength = it },

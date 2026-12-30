@@ -11,8 +11,9 @@ import kotlin.math.sqrt
 /**
  * Offline voice cleanup for imported and recorded audio.
  *
- * Combines a rumble-rejecting high-pass filter with an adaptive, smoothed noise gate.
- * It reduces steady room hiss, fan/air-conditioner noise and low-frequency handling rumble.
+ * Combines offline spectral subtraction, a rumble-rejecting high-pass filter and an
+ * adaptive, smoothed noise gate. It reduces steady room hiss, fan/air-conditioner
+ * noise and low-frequency handling rumble while retaining transient speech activity.
  * It is intentionally non-destructive: callers write the result to a new WAV file.
  */
 object AudioNoiseReducer {
@@ -27,6 +28,10 @@ object AudioNoiseReducer {
         val amount = strength.coerceIn(0f, 1f)
         if (amount <= 0.001f) return input.copyOf()
 
+        // Spectral stage runs first; the existing high-pass and gate then remove rumble
+        // and residual low-level ambience. The returned array is our writable output.
+        val processedSamples = SpectralNoiseReducer.reduce(input, amount, sampleRateHz)
+
         val frameSize = (sampleRateHz * 0.02f).toInt().coerceAtLeast(1)
         val frameCount = (input.size + frameSize - 1) / frameSize
         val levels = FloatArray(frameCount)
@@ -35,7 +40,7 @@ object AudioNoiseReducer {
             val end = min(input.size, start + frameSize)
             var energy = 0.0
             for (i in start until end) {
-                val sample = input[i].coerceIn(-1f, 1f)
+                val sample = processedSamples[i].coerceIn(-1f, 1f)
                 energy += (sample * sample).toDouble()
             }
             levels[frame] = sqrt((energy / (end - start).coerceAtLeast(1)).toFloat())
@@ -72,7 +77,7 @@ object AudioNoiseReducer {
         val dt = 1f / sampleRateHz
         val hpAlpha = (rc / (rc + dt)).coerceIn(0f, 0.9999f)
 
-        val output = FloatArray(input.size)
+        val output = processedSamples
         var gain = 1f
         var previousInput = 0f
         var previousHighPass = 0f
@@ -81,7 +86,7 @@ object AudioNoiseReducer {
             val coefficient = if (target < gain) attack else release
             gain = coefficient * gain + (1f - coefficient) * target
 
-            val raw = input[i].coerceIn(-1f, 1f)
+            val raw = processedSamples[i].coerceIn(-1f, 1f)
             val highPassed = hpAlpha * (previousHighPass + raw - previousInput)
             previousInput = raw
             previousHighPass = highPassed
