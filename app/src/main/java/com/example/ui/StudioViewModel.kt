@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.provider.OpenableColumns
@@ -767,6 +768,79 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             } catch (failure: Exception) {
                 Log.e(TAG, "Failed importing education drawing", failure)
                 _toastMessage.value = failure.localizedMessage ?: "تعذر إدراج الرسم في المشهد."
+            }
+        }
+    }
+
+    fun removeImageBackground(elementId: String, tolerance: Float = 42f) {
+        val scene = activeSceneOrNull() ?: return
+        val element = scene.elements.firstOrNull { it.id == elementId && it.type == ElementType.IMAGE } ?: return
+        val targetSceneId = scene.id
+        viewModelScope.launch {
+            try {
+                val sourceBitmap = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val uri = Uri.parse(element.imageUri)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    app.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    } ?: throw IllegalArgumentException("تعذر فتح الصورة الأصلية.")
+                    val maxDimension = 1800
+                    var sample = 1
+                    while (bounds.outWidth / sample > maxDimension || bounds.outHeight / sample > maxDimension) {
+                        sample *= 2
+                    }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    }
+                    app.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, options)
+                    } ?: throw IllegalArgumentException("تعذر فك ترميز الصورة.")
+                }
+                val resultBitmap = try {
+                    withContext(Dispatchers.Default) {
+                        ImageBackgroundRemover.removeSolidBackground(sourceBitmap, tolerance)
+                    }
+                } finally {
+                    sourceBitmap.recycle()
+                }
+                val processedPath = try {
+                    withContext(Dispatchers.IO) {
+                        val imageDirectory = File(getApplication<Application>().filesDir, "images").apply { mkdirs() }
+                        val destination = File(imageDirectory, "cutout_${UUID.randomUUID()}.png")
+                        destination.outputStream().use { output ->
+                            check(resultBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
+                                "تعذر حفظ الصورة بعد إزالة الخلفية."
+                            }
+                        }
+                        Uri.fromFile(destination).toString()
+                    }
+                } finally {
+                    resultBitmap.recycle()
+                }
+                mutateProject(pushUndo = true) { project ->
+                    project.copy(
+                        scenes = project.scenes.map { current ->
+                            if (current.id != targetSceneId) current
+                            else current.copy(
+                                elements = current.elements.map { item ->
+                                    if (item.id == elementId) item.copy(
+                                        imageUri = processedPath,
+                                        customStrokes = emptyList(),
+                                        animation = ElementAnimation.ZOOM_IN,
+                                    ) else item
+                                },
+                            )
+                        },
+                    )
+                }
+                _toastMessage.value = "تم قص الخلفية المتجانسة وحفظ صورة شفافة جديدة"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Image background removal failed", failure)
+                _toastMessage.value = "تعذر قص الخلفية: ${failure.localizedMessage ?: "جرّب صورة بخلفية موحدة"}"
             }
         }
     }
