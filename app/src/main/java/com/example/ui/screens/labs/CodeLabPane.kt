@@ -68,12 +68,14 @@ fun CodeLabPane(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LabSectionHeading("اختيار الخوارزمية", "بدّل طريقة الترتيب أو البحث لمقارنة خطوات التنفيذ.")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(AlgorithmKind.entries) { kind ->
                 FilterChip(selected = algo == kind, onClick = { algo = kind }, label = { Text(kind.labelAr) })
             }
         }
 
+        LabSectionHeading("تصور التنفيذ", "راقب تغيّر عناصر المصفوفة والعناصر النشطة في كل خطوة.")
         // Animated Bars Visualizer
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -134,11 +136,13 @@ fun CodeLabPane(modifier: Modifier = Modifier) {
             }
         }
 
+        LabSectionHeading("شرح الخطوة الحالية", "يتغير الشرح تلقائياً مع تقدم المحاكاة.")
         // Step Explanation
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Text(current.explanationAr, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
         }
 
+        LabSectionHeading("متغيرات التنفيذ", "القيم الحالية للمتغيرات أثناء تنفيذ الخوارزمية.")
         // Live Variable Watch Table
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(current.variables.entries.toList()) { (k, v) ->
@@ -148,6 +152,7 @@ fun CodeLabPane(modifier: Modifier = Modifier) {
             }
         }
 
+        LabSectionHeading("الشيفرة شبه البرمجية", "يتم تمييز السطر المرتبط بالخطوة الحالية.")
         // Highlighted Pseudocode
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

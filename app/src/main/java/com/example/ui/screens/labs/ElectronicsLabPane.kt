@@ -70,12 +70,14 @@ fun ElectronicsLabPane(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LabSectionHeading("نوع الدارة", "اختر بنية التوصيل لإعادة حساب القيم تلقائياً.")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(CircuitTopology.entries) { topo ->
                 FilterChip(selected = topology == topo, onClick = { topology = topo }, label = { Text(topo.labelAr) })
             }
         }
 
+        LabSectionHeading("المخطط الكهربائي", "تمثيل مبسط للمكونات وحالة المفتاح والصمام.")
         // Schematic diagram canvas
         Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(2.05f).padding(12.dp)) {
@@ -122,6 +124,7 @@ fun ElectronicsLabPane(modifier: Modifier = Modifier) {
             }
         }
 
+        LabSectionHeading("نتائج المحاكاة", "القيم المحسوبة للتيار والقدرة وثابت الزمن.")
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricChip("التيار الكلي", "${"%.2f".format(res.totalCurrentMa)} mA", Modifier.weight(1f))
             MetricChip("القدرة", "${"%.1f".format(res.totalPowerMw)} mW", Modifier.weight(1f))
@@ -129,6 +132,7 @@ fun ElectronicsLabPane(modifier: Modifier = Modifier) {
         }
         Text("حالة LED: ${res.ledStatusAr}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
 
+        LabSectionHeading("معاملات الدارة", "عدّل الجهد والمقاومات والسعة وحالة عناصر الدارة.")
         // Controls
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -151,8 +155,8 @@ fun ElectronicsLabPane(modifier: Modifier = Modifier) {
             }
         }
 
+        LabSectionHeading("راسم الإشارة الافتراضي", "اختر شكل الموجة واضبط التردد لمعاينة الاستجابة.")
         // Virtual Oscilloscope
-        Text("راسم الإشارة الافتراضي (Oscilloscope)", style = MaterialTheme.typography.titleMedium)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ScopeWaveform.entries) { wf ->
                 FilterChip(selected = waveform == wf, onClick = { waveform = wf }, label = { Text(wf.labelAr) })
@@ -196,6 +200,7 @@ fun ElectronicsLabPane(modifier: Modifier = Modifier) {
                 )
             }
         }
+        Text("التردد: ${"%.0f".format(freqHz)} Hz", style = MaterialTheme.typography.labelLarge)
         Slider(value = freqHz, onValueChange = { freqHz = it }, valueRange = 10f..500f)
     }
 }
