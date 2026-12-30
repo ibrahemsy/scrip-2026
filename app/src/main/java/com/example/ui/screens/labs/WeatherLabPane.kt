@@ -68,6 +68,7 @@ fun WeatherLabPane(modifier: Modifier = Modifier) {
             )
         }
 
+        LabSectionHeading("مشهد الغلاف الجوي", "مقطع تعليمي يوضح الطبقات والسحب وحركة نموذج الضغط المنخفض.")
         // Combined Atmospheric Cross-Section + Animated Cyclone Radar
         Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.65f)) {
@@ -110,6 +111,7 @@ fun WeatherLabPane(modifier: Modifier = Modifier) {
             }
         }
 
+        LabSectionHeading("المؤشرات الجوية", "قيم مشتقة من مدخلات المحاكاة التعليمية.")
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricChip("الضغط", "${"%.0f".format(sample.pressureHpa)} hPa", Modifier.weight(1f))
             MetricChip("الحرارة عند الارتفاع", "${"%.1f".format(sample.temperatureC)} °C", Modifier.weight(1f))
@@ -123,6 +125,7 @@ fun WeatherLabPane(modifier: Modifier = Modifier) {
 
         Text("الطبقة الجوية: ${sample.layerAr}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
+        LabSectionHeading("مدخلات المحاكاة", "غيّر الارتفاع وحرارة السطح والرطوبة وسرعة الرياح.")
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("الارتفاع: ${"%.1f".format(altitudeKm)} km", style = MaterialTheme.typography.labelLarge)

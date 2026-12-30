@@ -3,6 +3,7 @@ package com.example.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -43,6 +44,7 @@ data class StudioProjectEntity(
     val scenesJson: String,
     val referencesJson: String = "[]",
     val quizJson: String = "[]",
+    @ColumnInfo(defaultValue = "'{}'") val contentProfileJson: String = "{}",
     val updatedAtMillis: Long,
 )
 
@@ -63,6 +65,7 @@ fun StudioProjectEntity.toDomain(): StudioProject = StudioProject(
     scenes = StudioJsonCodec.decodeScenes(scenesJson),
     references = StudioJsonCodec.decodeReferences(referencesJson),
     quizQuestions = StudioJsonCodec.decodeQuiz(quizJson),
+    contentProfile = StudioJsonCodec.decodeContentProfile(contentProfileJson),
     updatedAtMillis = updatedAtMillis,
 )
 
@@ -83,6 +86,7 @@ fun StudioProject.toEntity(): StudioProjectEntity = StudioProjectEntity(
     scenesJson = StudioJsonCodec.encodeScenes(scenes),
     referencesJson = StudioJsonCodec.encodeReferences(references),
     quizJson = StudioJsonCodec.encodeQuiz(quizQuestions),
+    contentProfileJson = StudioJsonCodec.encodeContentProfile(contentProfile),
     updatedAtMillis = updatedAtMillis,
 )
 
@@ -104,9 +108,10 @@ interface StudioProjectDao {
     suspend fun deleteById(id: String)
 }
 
-@Database(entities = [StudioProjectEntity::class], version = 3, exportSchema = false)
+@Database(entities = [StudioProjectEntity::class, MediaAssetEntity::class], version = 4, exportSchema = false)
 abstract class StudioDatabase : RoomDatabase() {
     abstract fun studioProjectDao(): StudioProjectDao
+    abstract fun mediaAssetDao(): MediaAssetDao
 
     companion object {
         @Volatile
@@ -133,7 +138,41 @@ abstract class StudioDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        /** Adds the offline-first media library without changing existing project rows. */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                addColumnIfMissing(
+                    db,
+                    "studio_projects",
+                    "contentProfileJson",
+                    "TEXT NOT NULL DEFAULT '{}'",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `media_assets` (
+                        `id` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `storedFileName` TEXT NOT NULL,
+                        `localPath` TEXT NOT NULL,
+                        `mimeType` TEXT NOT NULL,
+                        `typeId` TEXT NOT NULL,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `durationMs` INTEGER,
+                        `width` INTEGER,
+                        `height` INTEGER,
+                        `tags` TEXT NOT NULL,
+                        `collectionName` TEXT NOT NULL,
+                        `licenseNote` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         private fun addColumnIfMissing(
             db: SupportSQLiteDatabase,

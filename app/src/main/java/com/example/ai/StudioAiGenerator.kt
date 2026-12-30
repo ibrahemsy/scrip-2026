@@ -1,12 +1,15 @@
 package com.example.ai
 
 import android.util.Log
+import android.graphics.Bitmap
 import com.example.drawing.SketchLibrary
 import com.example.model.AppLanguage
 import com.example.model.AspectRatioPreset
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
 import com.example.model.CustomStroke
+import com.example.model.ContentWorkflowProfile
+import com.example.model.ContentPurpose
 import com.example.model.HandStyle
 import com.example.model.SketchAccent
 import com.example.model.StrokePoint
@@ -17,6 +20,8 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ImagePart
+import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
@@ -28,6 +33,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import org.json.JSONArray
 
 private const val TAG = "StudioAiGenerator"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
@@ -52,11 +58,54 @@ class StudioAiGenerator {
     private val availableSketchIds: List<String> = SketchLibrary.allSketchIds()
     private val accentIds: List<String> = SketchAccent.entries.map { it.id }
 
+    private val vectorArtworkSchema = Schema.obj(
+        properties = mapOf(
+            "title" to Schema.string(description = "Short Arabic or requested-language asset title"),
+            "strokes" to Schema.array(
+                description = "Editable vector strokes on a normalized 0..100 canvas",
+                items = Schema.obj(
+                    properties = mapOf(
+                        "colorHex" to Schema.integer(description = "ARGB color as a signed 32-bit integer"),
+                        "points" to Schema.array(
+                            items = Schema.obj(
+                                properties = mapOf(
+                                    "x" to Schema.double(),
+                                    "y" to Schema.double(),
+                                )
+                            )
+                        ),
+                    )
+                )
+            ),
+        )
+    )
+
+    private val vectorArtworkModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = vectorArtworkSchema
+                maxOutputTokens = 4096
+            },
+        )
+    }
+
+    private val imageArtworkModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-nano-banana-3",
+            generationConfig = generationConfig {
+                responseModalities = listOf(ResponseModality.IMAGE)
+            },
+        )
+    }
+
+
     private val systemPrompt = content {
         text(
             """
             You are an expert educational whiteboard animation director for Academiyat Video Studio.
-            Convert the user's lesson, script, or topic into a structured, editable multi-scene Whiteboard Animation project.
+            Convert the user's brief into a structured, editable multi-scene content-production project. The purpose may be educational, marketing, brand storytelling, product demo, social media, or general.
             Match the language requested (Arabic, English, or Turkish).
             For each scene:
             - Keep title short and punchy (2 to 5 words).
@@ -67,6 +116,7 @@ class StudioAiGenerator {
             - Choose a harmonious accent color.
             - Set durationSeconds between 6 and 11.
             - Set zoomEffect=true on alternating key scenes for subtle dynamic camera zoom.
+            - For every scene, write a practical visualPrompt, a provider-ready videoGenerationPrompt, and an audioDirection. These are production instructions, not claims that media has already been generated.
             """.trimIndent()
         )
     }
@@ -102,6 +152,9 @@ class StudioAiGenerator {
                         "title" to Schema.string(description = "Short punchy headline (2-5 words)"),
                         "explanation" to Schema.string(description = "Clear whiteboard explanation"),
                         "narration" to Schema.string(description = "Teacher voiceover narration"),
+                        "visualPrompt" to Schema.string(description = "Detailed visual direction for a still image or b-roll shot"),
+                        "videoGenerationPrompt" to Schema.string(description = "Provider-ready text-to-video prompt with subject, action, camera, lighting and composition"),
+                        "audioDirection" to Schema.string(description = "Music, ambience and sound-effect direction for the scene"),
                         "sketchId" to Schema.enumeration(values = availableSketchIds),
                         "accent" to Schema.enumeration(values = accentIds),
                         "keyPoints" to Schema.array(items = Schema.string()),
@@ -178,6 +231,100 @@ class StudioAiGenerator {
         )
     }
 
+
+    suspend fun generateVectorArtwork(
+        userPrompt: String,
+        kind: AiVisualKind,
+    ): AiVectorArtwork {
+        val prompt = buildString {
+            appendLine("Create an original editable vector asset for a video editor.")
+            appendLine("Output language for the title: Arabic unless the user asks otherwise.")
+            appendLine("Asset type: ${kind.labelAr}.")
+            appendLine("Use a normalized 100 by 100 coordinate space. Keep all x/y values between 0 and 100.")
+            appendLine("Return JSON only, matching the response schema. Use 1 to 24 strokes, 2 to 80 points per stroke, and no more than 800 points overall.")
+            appendLine("Use clear, balanced paths that remain recognizable when displayed small. Use a limited harmonious palette.")
+            if (kind == AiVisualKind.SHAPE) {
+                appendLine("Design a crisp geometric or decorative shape. Close the main outline by repeating its first point at the end.")
+            } else {
+                appendLine("Design a coherent illustration or diagram with separate meaningful strokes, suitable for educational or marketing video.")
+            }
+            appendLine("Do not include text as vector paths. Put a short name in the title field.")
+            appendLine("User design brief: ${userPrompt.trim()}")
+        }
+        val response = withTimeout(75_000L) { vectorArtworkModel.generateContent(prompt) }
+        return parseAiVectorArtwork(response.text.orEmpty(), kind)
+    }
+
+
+    suspend fun reviseVectorArtwork(existing: AiVectorArtwork, kind: AiVisualKind, instructions: String): AiVectorArtwork {
+        val existingJson = JSONObject().apply {
+            put("title", existing.title)
+            put("strokes", JSONArray().apply {
+                existing.strokes.forEach { stroke ->
+                    put(JSONObject().apply {
+                        put("colorHex", stroke.colorHex.toInt())
+                        put("points", JSONArray().apply {
+                            stroke.points.forEach { point ->
+                                put(JSONObject().apply { put("x", point.x.toDouble()); put("y", point.y.toDouble()) })
+                            }
+                        })
+                    })
+                }
+            })
+        }
+        val prompt = buildString {
+            appendLine("Edit this existing vector illustration for a video editor and return the complete revised JSON matching the response schema.")
+            appendLine("Preserve all visual details the user did not ask to change. Do not start over unless explicitly requested.")
+            appendLine("Keep coordinates on the normalized 0..100 canvas. Original type: ${kind.labelAr}.")
+            appendLine("Current vector data:")
+            appendLine(existingJson.toString())
+            appendLine("Requested changes:")
+            appendLine(instructions.trim())
+            appendLine("Return the full updated vector, not a delta.")
+        }
+        val response = withTimeout(90_000L) { vectorArtworkModel.generateContent(prompt) }
+        return parseAiVectorArtwork(response.text.orEmpty(), kind)
+    }
+
+    suspend fun generateRasterImage(userPrompt: String): Bitmap {
+        val prompt = """
+            Generate one original, high-quality image asset for direct use inside a video timeline.
+            Follow the user's brief precisely. Compose the subject clearly, with clean edges and a professional visual hierarchy.
+            Do not create a poster mockup, app screenshot, frame, watermark, signature, or unrelated typography.
+            Leave useful visual breathing room around the subject. Prefer a 16:9 composition suitable for video.
+            User design brief:
+            ${userPrompt.trim()}
+        """.trimIndent()
+        val response = withTimeout(150_000L) { imageArtworkModel.generateContent(prompt) }
+        return response.candidates.firstOrNull()
+            ?.content
+            ?.parts
+            ?.filterIsInstance<ImagePart>()
+            ?.firstOrNull()
+            ?.image
+            ?: throw IllegalStateException("لم يرجع نموذج الصور ملف صورة. أعد المحاولة أو عدّل الوصف.")
+    }
+
+
+    suspend fun editRasterImage(original: Bitmap, instructions: String): Bitmap {
+        val prompt = content {
+            image(original)
+            text(
+                """
+                Edit the supplied image according to the user's requested changes. This is an iterative edit of the same artwork, not an unrelated new image.
+                Preserve the original subject, composition, identity, camera angle and details not requested to change.
+                Apply only the requested edits. Keep the result clean and professional for a video timeline.
+                Do not add a watermark, signature, border, mockup or unrelated text.
+                User's requested changes:
+                ${instructions.trim()}
+                """.trimIndent()
+            )
+        }
+        val response = withTimeout(150_000L) { imageArtworkModel.generateContent(prompt) }
+        return response.candidates.firstOrNull()?.content?.parts?.filterIsInstance<ImagePart>()?.firstOrNull()?.image
+            ?: throw IllegalStateException("لم يُرجع نموذج الصور نسخة معدّلة. احتُفظ بالتصميم السابق.")
+    }
+
     private fun isTransientFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
@@ -235,16 +382,43 @@ class StudioAiGenerator {
         fontStyle: BoardFontStyle,
         handStyle: HandStyle,
         enableVoice: Boolean,
+        contentProfile: ContentWorkflowProfile = ContentWorkflowProfile(),
         onStatus: (String, String) -> Unit,
     ): StudioProject {
         val count = targetScenes.coerceIn(2, 8)
         val prompt = buildString {
-            appendLine("Language: ${language.label} (${language.code})")
-            appendLine("Domain Specialty: ${domain.labelEn} (${domain.labelAr})")
-            if (domain.safetyDisclaimerAr.isNotBlank()) {
-                appendLine("Include appropriate scientific/safety accuracy wording.")
+            appendLine("Output language: " + language.label + " (" + language.code + ")")
+            appendLine("Domain / specialty: " + domain.labelEn + " (" + domain.labelAr + ")")
+            appendLine("Content purpose: " + contentProfile.purpose.labelEn)
+            appendLine("Publishing platform: " + contentProfile.platform.labelAr)
+            appendLine("Creative tone: " + contentProfile.tone.labelAr)
+            appendLine("Target audience: " + contentProfile.audience.ifBlank { "Choose the most relevant audience from the brief" })
+            appendLine("Brand name: " + contentProfile.brandName.ifBlank { "not specified" })
+            appendLine("Brand guidelines: " + contentProfile.brandGuidelines.ifBlank { "use a clean consistent visual identity" })
+            appendLine("Call to action: " + contentProfile.callToAction.ifBlank { "suggest a suitable next step" })
+            when (contentProfile.purpose) {
+                ContentPurpose.EDUCATION -> appendLine("Create an accurate educational explainer: hook, learning objectives, clear explanation, examples or demonstration, recap, and optional knowledge check. Do not invent scientific facts or citations.")
+                ContentPurpose.MARKETING -> appendLine("Create a truthful marketing video: strong opening hook, audience problem, product or service value, differentiators, proof only when supplied, and a clear call to action. Never invent testimonials, statistics, guarantees, prices, or product capabilities.")
+                ContentPurpose.BRAND_STORY -> appendLine("Create a brand story: audience insight, origin or mission, human moment, brand values, visual identity, and a natural next step. Do not invent company history.")
+                ContentPurpose.PRODUCT_DEMO -> appendLine("Create a product demonstration: show the real user problem, setup, step-by-step workflow, key benefits, limitations where relevant, and CTA. Do not claim features not provided in the brief.")
+                ContentPurpose.SOCIAL_MEDIA -> appendLine("Create a concise social-first sequence with an immediate hook, one clear idea per scene, readable subtitles, fast visual variation, and a platform-appropriate CTA.")
+                ContentPurpose.GENERAL -> appendLine("Create a coherent multi-scene video with a strong opening, clear sequence, memorable close, and visual variety.")
             }
-            appendLine("Generate exactly $count educational whiteboard scenes, plus 2-3 quiz questions and 1-2 scientific references, for this topic/script:")
+            when (contentProfile.platform) {
+                com.example.model.PublishingPlatform.YOUTUBE -> appendLine("Design for a 16:9 YouTube video with a clear intro and strong retention across scenes.")
+                com.example.model.PublishingPlatform.YOUTUBE_SHORTS,
+                com.example.model.PublishingPlatform.INSTAGRAM_REELS,
+                com.example.model.PublishingPlatform.TIKTOK -> appendLine("Design for vertical 9:16 short-form video, a strong hook in the first seconds, safe subtitle margins, and mobile-first typography.")
+                com.example.model.PublishingPlatform.LINKEDIN -> appendLine("Use a credible professional tone and business-relevant framing.")
+                com.example.model.PublishingPlatform.FACEBOOK -> appendLine("Make the opening understandable without relying on audio and keep captions prominent.")
+                com.example.model.PublishingPlatform.WEBSITE -> appendLine("Design for an embedded course or landing-page video with a concise opening and structured chapters.")
+                com.example.model.PublishingPlatform.UNIVERSAL -> appendLine("Keep the composition adaptable to more than one aspect ratio.")
+            }
+            if (domain.safetyDisclaimerAr.isNotBlank()) {
+                appendLine("Include domain safety wording where necessary: " + domain.safetyDisclaimerAr)
+            }
+            appendLine("Generate exactly " + count + " editable scenes. Each scene must include visualPrompt, videoGenerationPrompt, and audioDirection. Add quiz and citations only when educational and reliable references are known.")
+            appendLine("User brief / source script:")
             appendLine(sourceText.trim())
         }
 
@@ -323,6 +497,10 @@ class StudioAiGenerator {
                 customStrokes = customStrokes,
                 zoomEffect = obj.optBoolean("zoomEffect", idx % 2 == 0),
                 aspectRatio = aspectRatio,
+            ).copy(
+                visualPrompt = obj.optString("visualPrompt", "").trim(),
+                videoGenerationPrompt = obj.optString("videoGenerationPrompt", "").trim(),
+                audioDirection = obj.optString("audioDirection", "").trim(),
             )
         }
 
@@ -380,6 +558,7 @@ class StudioAiGenerator {
             scenes = scenes,
             references = references,
             quizQuestions = quizQuestions,
+            contentProfile = contentProfile,
         )
     }
 

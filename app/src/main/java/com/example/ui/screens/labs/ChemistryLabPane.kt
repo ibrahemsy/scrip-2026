@@ -81,6 +81,7 @@ fun ChemistryLabPane(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LabSectionHeading("اختيار الجزيء", "اختر الصيغة الكيميائية لعرض نموذجها ثلاثي الأبعاد.")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ChemistrySimulationEngine.molecules, key = { it.id }) { mol ->
                 FilterChip(
@@ -91,6 +92,7 @@ fun ChemistryLabPane(
             }
         }
 
+        LabSectionHeading("المجسم الجزيئي", "اسحب داخل مساحة العرض لتدوير النموذج وفحص الروابط.")
         Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Canvas(
                 modifier = Modifier
@@ -109,6 +111,7 @@ fun ChemistryLabPane(
             }
         }
 
+        LabSectionHeading("خصائص الجزيء", "قيم فيزيائية وكيميائية مرتبطة بالنموذج المختار.")
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricChip("الكتلة المولية", "${"%.2f".format(molecule.molarMassGPerMol)} g/mol", Modifier.weight(1f))
             MetricChip("زاوية الرابطة", molecule.bondAngleDeg, Modifier.weight(1f))
@@ -128,7 +131,7 @@ fun ChemistryLabPane(
             Text("إدراج نموذج الجزيء بالسبورة")
         }
 
-        Text("تفاعلات كيميائية موزونة ومتحقّق منها", style = MaterialTheme.typography.titleMedium)
+        LabSectionHeading("التفاعلات الكيميائية", "معادلات موزونة مع توضيح التحقق من أعداد الذرات.")
         ChemistrySimulationEngine.reactions.forEach { rx ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -85,6 +86,12 @@ fun SketchesScreen(
         }
     }
 
+    LaunchedEffect(filtered) {
+        if (filtered.isNotEmpty() && filtered.none { it.id == selectedAsset.id }) {
+            selectedAsset = filtered.first()
+        }
+    }
+
     val progress = remember { Animatable(0f) }
     LaunchedEffect(selectedAsset.id, replayTrigger) {
         progress.snapTo(0f)
@@ -114,6 +121,12 @@ fun SketchesScreen(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(categories) { cat ->
+                FilterChip(selected = selectedCategory == cat, onClick = { selectedCategory = cat }, label = { Text(cat) })
+            }
+        }
 
         // Live animated preview card
         Card(
@@ -164,12 +177,6 @@ fun SketchesScreen(
             }
         }
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(categories) { cat ->
-                FilterChip(selected = selectedCategory == cat, onClick = { selectedCategory = cat }, label = { Text(cat) })
-            }
-        }
-
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 102.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -177,6 +184,22 @@ fun SketchesScreen(
             contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier.weight(1f),
         ) {
+            if (filtered.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text(
+                            "لا توجد رسومات تطابق البحث والتصنيف. جرّب تغيير كلمة البحث أو اختر «الكل».",
+                            modifier = Modifier.fillMaxWidth().padding(18.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
             items(filtered, key = { it.id }) { asset ->
                 val isSelected = asset.id == selectedAsset.id
                 Card(
@@ -206,6 +229,7 @@ fun SketchesScreen(
                         Text(asset.labelAr, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
             }
         }
     }

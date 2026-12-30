@@ -372,6 +372,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             IconButton(onClick = { isPresenting = true }) { Icon(Icons.Rounded.PresentToAll, "عرض الشرائح") }
         }
 
+        PresentationSectionHeading(
+            title = "بيانات العرض",
+            description = "اكتب اسماً واضحاً يسهل العثور على العرض عند فتح العروض المحفوظة.",
+        )
         OutlinedTextField(
             value = deck.title,
             onValueChange = { updateDeck(deck.copy(title = it)) },
@@ -380,6 +384,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth(),
         )
 
+        PresentationSectionHeading(
+            title = "إدارة العرض والشرائح",
+            description = "أنشئ عرضاً جديداً، أو كرر الشريحة الحالية، أو احذفها عند الحاجة.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             FilledTonalButton(onClick = {
                 val newDeck = PresentationDeck(title = "عرض جديد")
@@ -410,20 +418,24 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = {
+        FilledTonalButton(
+            onClick = {
                 val next = PresentationSlide(title = "الشريحة ${deck.slides.size + 1}")
                 updateDeck(deck.copy(slides = deck.slides + next))
                 selectedSlideId = next.id
                 selectedObjectId = null
-            }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Add, null); Text("إضافة شريحة")
-            }
-            OutlinedButton(onClick = { addImage.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.AddPhotoAlternate, null); Text("إدراج صورة")
-            }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.Add, null)
+            Spacer(Modifier.width(6.dp))
+            Text("إضافة شريحة")
         }
 
+        PresentationSectionHeading(
+            title = "إدراج المحتوى والخلفيات",
+            description = "أضف صورة داخل الشريحة أو استخدمها خلفية كاملة.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 importAsBackground = false
@@ -439,6 +451,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        PresentationSectionHeading(
+            title = "قالب وأبعاد العرض",
+            description = "اختر قالباً جاهزاً ونسبة أبعاد تناسب شاشة العرض أو الفيديو.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Rounded.Description, null)
@@ -461,7 +477,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        Text("الشرائح", style = MaterialTheme.typography.titleSmall)
+        PresentationSectionHeading(
+            title = "مخطط الشرائح",
+            description = "اختر شريحة للانتقال إليها، ثم غيّر ترتيبها بالسابق أو التالي.",
+        )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(deck.slides, key = { _, item -> item.id }) { index, item ->
                 Card(
@@ -523,7 +542,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        Text("مساحة تحرير الشريحة ${currentSlideIndex + 1}", style = MaterialTheme.typography.titleSmall)
+        PresentationSectionHeading(
+            title = "مساحة تحرير الشريحة ${currentSlideIndex + 1}",
+            description = "اسحب العناصر لتغيير مواضعها، واضغط على عنصر لتحديده وتعديل خصائصه.",
+        )
         SlidePreview(
             slide = slide,
             modifier = Modifier.fillMaxWidth(),
@@ -540,6 +562,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             },
         )
 
+        PresentationSectionHeading(
+            title = "إضافة عناصر إلى الشريحة",
+            description = "أدرج نصوصاً وأشكالاً وجداول ورسومًا بيانية قابلة للتحرير.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilledTonalButton(onClick = {
                 val item = SlideObject(
@@ -614,7 +640,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
 
         if (selectedObject != null) {
             Divider()
-            Text("خصائص العنصر المحدد", style = MaterialTheme.typography.titleSmall)
+            PresentationSectionHeading(
+                title = "خصائص العنصر المحدد",
+                description = "عدّل المحتوى والمظهر، أو غيّر ترتيب العنصر واحذفه.",
+            )
             if (selectedObject.kind == SlideObjectKind.TABLE) {
                 Text("محتويات الجدول — استخدم Tab للفصل بين الأعمدة وسطر جديد لكل صف.", style = MaterialTheme.typography.bodySmall)
                 val tableText = selectedObject.tableCells.joinToString("\n") { row -> row.joinToString("\t") }
@@ -745,6 +774,10 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         }
 
         Divider()
+        PresentationSectionHeading(
+            title = "إعدادات التقديم",
+            description = "أضف ملاحظات للمقدم واضبط الانتقال ولون خلفية الشريحة.",
+        )
         Text("ملاحظات المتحدث", style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
             value = slide.notes,
@@ -781,6 +814,26 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun PresentationSectionHeading(
+    title: String,
+    description: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
