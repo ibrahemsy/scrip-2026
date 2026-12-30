@@ -87,7 +87,7 @@ fun MediaLibraryScreen(
             Column(Modifier.weight(1f)) {
                 Text("مكتبة المحتوى والوسائط", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "احفظ الصور والفيديوهات والموسيقى مرة واحدة وأعد استخدامها بين المشاريع والحملات.",
+                    "نظّم وسائطك محلياً. يمكن إدراج الصور والصوت في المشروع؛ أما الفيديو فيُحفظ في المكتبة إلى حين اكتمال مسار تحرير الفيديو.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -109,6 +109,11 @@ fun MediaLibraryScreen(
         Text(
             "النتائج: " + filteredAssets.size + " من " + assets.size + " ملف",
             style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "الإدراج المباشر متاح حالياً للصور والصوت. ملفات الفيديو محفوظة وقابلة للبحث وإدارة البيانات، لكنها لا تُضاف بعد كطبقات قابلة للتحرير على الخط الزمني.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
