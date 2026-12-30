@@ -1,10 +1,8 @@
 package com.example.presentation
 
-import android.util.Xml
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.StringReader
 import java.util.zip.ZipInputStream
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
@@ -37,7 +35,6 @@ object PptxPackageReader {
         require(orderedSlideParts.isNotEmpty()) { "لم يتم العثور على شرائح داخل ملف PowerPoint." }
 
         val slideSize = parseSlideSize(presentationXml)
-        val deckId = java.util.UUID.randomUUID().toString()
         val mediaFolder = File(assetsDirectory, "media").apply { mkdirs() }
         val slides = orderedSlideParts.mapIndexed { index, part ->
             val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
