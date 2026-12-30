@@ -1,0 +1,640 @@
+package com.example.presentation
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PresentToAll
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import java.io.File
+import java.io.FileOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun PresentationStudioScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val repository = remember(context) { PresentationRepository(context) }
+    val scope = rememberCoroutineScope()
+    var decks by remember { mutableStateOf<List<PresentationDeck>>(emptyList()) }
+    var deck by remember { mutableStateOf(PresentationDeck()) }
+    var selectedSlideId by remember { mutableStateOf(deck.slides.first().id) }
+    var selectedObjectId by remember { mutableStateOf<String?>(null) }
+    var isLoaded by remember { mutableStateOf(false) }
+    var isPresenting by remember { mutableStateOf(false) }
+    var showDecks by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("مساحة العروض التقديمية جاهزة") }
+    val currentSlideIndex = deck.slides.indexOfFirst { it.id == selectedSlideId }.coerceAtLeast(0)
+    val slide = deck.slides.getOrElse(currentSlideIndex) { deck.slides.first() }
+    val selectedObject = slide.objects.firstOrNull { it.id == selectedObjectId }
+
+    val importPptx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val imported = withContext(Dispatchers.IO) {
+                        val temp = File(context.cacheDir, "import_${System.currentTimeMillis()}.pptx")
+                        context.contentResolver.openInputStream(uri)?.use { source ->
+                            FileOutputStream(temp).use { output -> source.copyTo(output) }
+                        } ?: throw IllegalStateException("تعذر فتح ملف PowerPoint.")
+                        try {
+                            PptxPackageReader.read(temp, repository.deckFolder(java.util.UUID.randomUUID().toString()))
+                        } finally {
+                            temp.delete()
+                        }
+                    }
+                    deck = repository.save(imported)
+                    decks = repository.listDecks()
+                    selectedSlideId = deck.slides.first().id
+                    selectedObjectId = null
+                    status = "تم استيراد ${deck.slides.size} شريحة. راجع العناصر بعد الاستيراد."
+                }.onFailure {
+                    status = "تعذر استيراد العرض: ${it.localizedMessage ?: "ملف غير مدعوم"}"
+                }
+            }
+        }
+    }
+    val exportPptx = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val temp = withContext(Dispatchers.IO) {
+                        val file = File(context.cacheDir, "presentation_${deck.id}.pptx")
+                        PptxPackageWriter.write(deck, file)
+                        file
+                    }
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        temp.inputStream().use { input -> input.copyTo(out) }
+                    } ?: throw IllegalStateException("تعذر إنشاء ملف PowerPoint في الموقع المختار.")
+                    temp.delete()
+                    status = "تم تصدير ملف PowerPoint: ${deck.title}"
+                }.onFailure {
+                    status = "فشل تصدير PowerPoint: ${it.localizedMessage ?: "خطأ غير معروف"}"
+                }
+            }
+        }
+    }
+    val addImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val imagePath = withContext(Dispatchers.IO) { copyImageToDeck(context, repository, deck, uri) }
+                    val nextZ = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1
+                    val image = SlideObject(
+                        kind = SlideObjectKind.IMAGE,
+                        x = 2200, y = 1800, width = 5200, height = 4200,
+                        imagePath = imagePath,
+                        text = "صورة",
+                        zOrder = nextZ,
+                    )
+                    updateDeck(deck.copy(slides = deck.slides.mapIndexed { index, item ->
+                        if (index == currentSlideIndex) item.copy(objects = item.objects + image) else item
+                    }))
+                    selectedObjectId = image.id
+                    status = "تمت إضافة الصورة إلى الشريحة"
+                }.onFailure { status = "تعذر إدراج الصورة: ${it.localizedMessage ?: "تحقق من الملف"}" }
+            }
+        }
+    }
+
+    fun updateDeck(updated: PresentationDeck) {
+        deck = updated
+        decks = decks.filterNot { it.id == updated.id } + updated
+        scope.launch {
+            runCatching {
+                val saved = repository.save(updated)
+                deck = saved
+                decks = decks.filterNot { it.id == saved.id } + saved
+            }.onFailure { status = "تعذر حفظ العرض محلياً: ${it.localizedMessage}" }
+        }
+    }
+
+    fun updateSlide(updated: PresentationSlide) {
+        updateDeck(deck.copy(slides = deck.slides.mapIndexed { index, item ->
+            if (index == currentSlideIndex) updated else item
+        }))
+    }
+
+    fun updateObject(updated: SlideObject) {
+        updateSlide(slide.copy(objects = slide.objects.map { if (it.id == updated.id) updated else it }))
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching {
+            val saved = repository.listDecks()
+            decks = saved
+            if (saved.isNotEmpty()) {
+                deck = saved.first()
+                selectedSlideId = saved.first().slides.first().id
+            } else {
+                deck = repository.save(deck)
+                decks = listOf(deck)
+            }
+        }.onFailure { status = "تعذر تحميل العروض المحفوظة: ${it.localizedMessage}" }
+        isLoaded = true
+    }
+
+    LaunchedEffect(deck, isLoaded) {
+        if (isLoaded) {
+            delay(400)
+            runCatching {
+                val saved = repository.save(deck)
+                decks = decks.filterNot { it.id == saved.id } + saved
+            }
+        }
+    }
+
+    if (isPresenting) {
+        Dialog(
+            onDismissRequest = { isPresenting = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Surface(color = Color(0xFF080D18), modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center) {
+                    SlidePreview(
+                        slide = slide,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        editable = false,
+                        onSelectObject = {},
+                        onMoveObject = { _, _, _ -> },
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = {
+                            val target = (currentSlideIndex - 1).coerceAtLeast(0)
+                            selectedSlideId = deck.slides[target].id
+                        }, enabled = currentSlideIndex > 0) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, null); Text("السابق")
+                        }
+                        Text("${currentSlideIndex + 1} / ${deck.slides.size}", color = Color.White)
+                        TextButton(onClick = {
+                            val target = (currentSlideIndex + 1).coerceAtMost(deck.slides.lastIndex)
+                            selectedSlideId = deck.slides[target].id
+                        }, enabled = currentSlideIndex < deck.slides.lastIndex) {
+                            Text("التالي"); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDecks) {
+        AlertDialog(
+            onDismissRequest = { showDecks = false },
+            title = { Text("العروض المحفوظة") },
+            text = {
+                Column(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
+                    decks.forEach { item ->
+                        TextButton(
+                            onClick = {
+                                deck = item
+                                selectedSlideId = item.slides.first().id
+                                selectedObjectId = null
+                                showDecks = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(item.title, fontWeight = FontWeight.SemiBold)
+                                Text("${item.slides.size} شريحة", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDecks = false }) { Text("إغلاق") } },
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("العروض التقديمية", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("محرر شرائح متوافق مع PowerPoint", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { showDecks = true }) { Icon(Icons.Rounded.FolderOpen, "العروض المحفوظة") }
+            IconButton(onClick = { importPptx.launch(arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint")) }) {
+                Icon(Icons.Rounded.Download, "استيراد PPTX")
+            }
+            IconButton(onClick = { exportPptx.launch(deck.title.ifBlank { "presentation" } + ".pptx") }) {
+                Icon(Icons.Rounded.Save, "تصدير PPTX")
+            }
+            IconButton(onClick = { isPresenting = true }) { Icon(Icons.Rounded.PresentToAll, "عرض الشرائح") }
+        }
+
+        OutlinedTextField(
+            value = deck.title,
+            onValueChange = { updateDeck(deck.copy(title = it)) },
+            label = { Text("اسم العرض") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = {
+                val newDeck = PresentationDeck(title = "عرض جديد")
+                updateDeck(newDeck)
+                selectedSlideId = newDeck.slides.first().id
+                selectedObjectId = null
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(4.dp)); Text("عرض جديد")
+            }
+            OutlinedButton(onClick = {
+                val copy = slide.copy(id = java.util.UUID.randomUUID().toString(), title = slide.title + " (نسخة)")
+                val next = deck.slides.toMutableList().apply { add(currentSlideIndex + 1, copy) }
+                updateDeck(deck.copy(slides = next))
+                selectedSlideId = copy.id
+                selectedObjectId = null
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.ViewCarousel, null); Text("تكرار الشريحة")
+            }
+            OutlinedButton(onClick = {
+                if (deck.slides.size > 1) {
+                    val next = deck.slides.filterNot { it.id == slide.id }
+                    updateDeck(deck.copy(slides = next))
+                    selectedSlideId = next[(currentSlideIndex - 1).coerceAtLeast(0)].id
+                    selectedObjectId = null
+                }
+            }, enabled = deck.slides.size > 1) {
+                Icon(Icons.Rounded.DeleteOutline, null)
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = {
+                val next = PresentationSlide(title = "الشريحة ${deck.slides.size + 1}")
+                updateDeck(deck.copy(slides = deck.slides + next))
+                selectedSlideId = next.id
+                selectedObjectId = null
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Add, null); Text("إضافة شريحة")
+            }
+            OutlinedButton(onClick = { addImage.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.AddPhotoAlternate, null); Text("إدراج صورة")
+            }
+        }
+
+        Text("الشرائح", style = MaterialTheme.typography.titleSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(deck.slides, key = { _, item -> item.id }) { index, item ->
+                Card(
+                    onClick = { selectedSlideId = item.id; selectedObjectId = null },
+                    border = BorderStroke(
+                        if (item.id == selectedSlideId) 2.dp else 1.dp,
+                        if (item.id == selectedSlideId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color(item.backgroundColor.toInt())),
+                    modifier = Modifier.width(112.dp).height(78.dp),
+                ) {
+                    Box(Modifier.fillMaxSize().padding(5.dp)) {
+                        Text(
+                            item.objects.firstOrNull { it.text.isNotBlank() }?.text ?: item.title,
+                            maxLines = 2,
+                            fontSize = 10.sp,
+                            color = Color(0xFF111827),
+                        )
+                        Text("${index + 1}", modifier = Modifier.align(Alignment.BottomEnd), fontSize = 9.sp, color = Color(0xFF64748B))
+                    }
+                }
+            }
+        }
+
+        Text("مساحة تحرير الشريحة ${currentSlideIndex + 1}", style = MaterialTheme.typography.titleSmall)
+        SlidePreview(
+            slide = slide,
+            modifier = Modifier.fillMaxWidth(),
+            editable = true,
+            selectedObjectId = selectedObjectId,
+            onSelectObject = { selectedObjectId = it },
+            onMoveObject = { id, dx, dy ->
+                val item = slide.objects.firstOrNull { it.id == id } ?: return@SlidePreview
+                updateObject(item.copy(
+                    x = (item.x + dx).coerceIn(0, 10_000 - item.width),
+                    y = (item.y + dy).coerceIn(0, 10_000 - item.height),
+                ))
+            },
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilledTonalButton(onClick = {
+                val item = SlideObject(
+                    kind = SlideObjectKind.TEXT,
+                    x = 800, y = 700, width = 8200, height = 1500,
+                    text = "انقر لتحرير النص",
+                    fontSizePt = 28f, bold = true, zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + item))
+                selectedObjectId = item.id
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.TextFields, null); Text("مربع نص")
+            }
+            FilledTonalButton(onClick = {
+                val item = SlideObject(
+                    kind = SlideObjectKind.RECTANGLE,
+                    x = 1800, y = 2200, width = 2500, height = 1700,
+                    fillColor = 0xFFDBEAFE, lineColor = 0xFF2563EB,
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + item))
+                selectedObjectId = item.id
+            }, modifier = Modifier.weight(1f)) { Text("مستطيل") }
+            FilledTonalButton(onClick = {
+                val item = SlideObject(
+                    kind = SlideObjectKind.ELLIPSE,
+                    x = 4500, y = 2200, width = 1800, height = 1800,
+                    fillColor = 0xFFDCFCE7, lineColor = 0xFF16A34A,
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + item))
+                selectedObjectId = item.id
+            }, modifier = Modifier.weight(1f)) { Text("دائرة") }
+        }
+
+        if (selectedObject != null) {
+            Divider()
+            Text("خصائص العنصر المحدد", style = MaterialTheme.typography.titleSmall)
+            if (selectedObject.kind == SlideObjectKind.TEXT || selectedObject.text.isNotBlank()) {
+                OutlinedTextField(
+                    value = selectedObject.text,
+                    onValueChange = { updateObject(selectedObject.copy(text = it)) },
+                    label = { Text("النص") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("حجم الخط: ${selectedObject.fontSizePt.toInt()} نقطة")
+                Slider(
+                    value = selectedObject.fontSizePt,
+                    onValueChange = { updateObject(selectedObject.copy(fontSizePt = it)) },
+                    valueRange = 8f..72f,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selectedObject.bold, { updateObject(selectedObject.copy(bold = !selectedObject.bold)) }, label = { Text("عريض") })
+                    FilterChip(selectedObject.italic, { updateObject(selectedObject.copy(italic = !selectedObject.italic)) }, label = { Text("مائل") })
+                    FilterChip(selectedObject.underline, { updateObject(selectedObject.copy(underline = !selectedObject.underline)) }, label = { Text("تحته خط") })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    val order = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1
+                    updateObject(selectedObject.copy(zOrder = order))
+                }) { Text("إحضار للأمام") }
+                TextButton(onClick = {
+                    updateSlide(slide.copy(objects = slide.objects.filterNot { it.id == selectedObject.id }))
+                    selectedObjectId = null
+                }) { Text("حذف العنصر") }
+            }
+        }
+
+        Divider()
+        Text("ملاحظات المتحدث", style = MaterialTheme.typography.titleSmall)
+        OutlinedTextField(
+            value = slide.notes,
+            onValueChange = { updateSlide(slide.copy(notes = it)) },
+            placeholder = { Text("اكتب ملاحظات تظهر للمقدم ولا تظهر على الشريحة...") },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("انتقال الشريحة", style = MaterialTheme.typography.titleSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(SlideTransition.entries) { transition ->
+                FilterChip(
+                    selected = slide.transition == transition,
+                    onClick = { updateSlide(slide.copy(transition = transition)) },
+                    label = { Text(transition.labelAr) },
+                )
+            }
+        }
+        Text("لون الخلفية", style = MaterialTheme.typography.titleSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf(0xFFFFFFFFL, 0xFFF8FAFCL, 0xFF0F172AL, 0xFFDBEAFEL, 0xFFE0F2F1L, 0xFFFFF7EDL)) { color ->
+                Surface(
+                    color = Color(color.toInt()),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.size(34.dp).clickable { updateSlide(slide.copy(backgroundColor = color)) },
+                ) {}
+            }
+        }
+        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+        Text(
+            "التوافق الحالي: شرائح ونصوص وأشكال بسيطة وصور وخلفيات مسطحة. قد لا تنتقل بعض تأثيرات PowerPoint المعقدة أو SmartArt أو الجداول/الرسوم البيانية المتقدمة بالكامل بعد.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun SlidePreview(
+    slide: PresentationSlide,
+    modifier: Modifier = Modifier,
+    editable: Boolean,
+    selectedObjectId: String? = null,
+    onSelectObject: (String?) -> Unit,
+    onMoveObject: (String, Int, Int) -> Unit,
+) {
+    BoxWithConstraints(
+        modifier = modifier.aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(slide.backgroundColor.toInt()))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+    ) {
+        val slideWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.toPx() }
+        val slideHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
+        slide.objects.sortedBy { it.zOrder }.forEach { item ->
+            val left = maxWidth * (item.x / 10_000f)
+            val top = maxHeight * (item.y / 10_000f)
+            val width = (maxWidth * (item.width / 10_000f)).coerceAtLeast(10.dp)
+            val height = (maxHeight * (item.height / 10_000f)).coerceAtLeast(10.dp)
+            val selected = item.id == selectedObjectId
+            val dragModifier = if (editable) {
+                Modifier.pointerInput(item.id, slideWidthPx, slideHeightPx) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        onMoveObject(
+                            item.id,
+                            (drag.x / slideWidthPx.coerceAtLeast(1f) * 10_000).toInt(),
+                            (drag.y / slideHeightPx.coerceAtLeast(1f) * 10_000).toInt(),
+                        )
+                    }
+                }
+            } else Modifier
+            Box(
+                modifier = Modifier.offset(x = left, y = top).width(width).height(height)
+                    .zIndex(item.zOrder.toFloat())
+                    .then(dragModifier)
+                    .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
+                    .clickable(enabled = editable) { onSelectObject(item.id) },
+            ) {
+                when (item.kind) {
+                    SlideObjectKind.IMAGE -> {
+                        val bitmap = remember(item.imagePath) {
+                            runCatching { BitmapFactory.decodeFile(item.imagePath)?.asImageBitmap() }.getOrNull()
+                        }
+                        if (bitmap != null) {
+                            Image(bitmap, contentDescription = item.text, modifier = Modifier.fillMaxSize())
+                        } else {
+                            Surface(color = Color(0xFFE2E8F0), modifier = Modifier.fillMaxSize()) {
+                                Text("صورة غير متاحة", textAlign = TextAlign.Center, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    SlideObjectKind.RECTANGLE -> Surface(
+                        color = Color(item.fillColor.toInt()),
+                        shape = RoundedCornerShape(2.dp),
+                        border = BorderStroke(1.dp, Color(item.lineColor.toInt())),
+                        modifier = Modifier.fillMaxSize(),
+                    ) { if (item.text.isNotBlank()) Text(item.text, modifier = Modifier.padding(4.dp)) }
+                    SlideObjectKind.ELLIPSE -> Surface(
+                        color = Color(item.fillColor.toInt()),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, Color(item.lineColor.toInt())),
+                        modifier = Modifier.fillMaxSize(),
+                    ) { if (item.text.isNotBlank()) Text(item.text, modifier = Modifier.padding(4.dp)) }
+                    SlideObjectKind.LINE -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        drawLine(Color(item.lineColor.toInt()), androidx.compose.ui.geometry.Offset.Zero,
+                            androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = item.lineWidthPt.dp.toPx())
+                    }
+                    SlideObjectKind.TEXT -> Box(
+                        Modifier.fillMaxSize().padding(2.dp),
+                        contentAlignment = when (item.align) {
+                            "center" -> Alignment.Center
+                            "right" -> Alignment.CenterEnd
+                            else -> Alignment.CenterStart
+                        },
+                    ) {
+                        Text(
+                            item.text,
+                            color = Color(item.textColor.toInt()),
+                            fontSize = (item.fontSizePt * 1.15f).sp,
+                            fontWeight = if (item.bold) FontWeight.Bold else FontWeight.Normal,
+                            fontStyle = if (item.italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                            textAlign = when (item.align) {
+                                "center" -> TextAlign.Center
+                                "right" -> TextAlign.End
+                                else -> TextAlign.Start
+                            },
+                            lineHeight = (item.fontSizePt * 1.35f).sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private suspend fun copyImageToDeck(
+    context: android.content.Context,
+    repository: PresentationRepository,
+    deck: PresentationDeck,
+    uri: Uri,
+): String = withContext(Dispatchers.IO) {
+    val folder = repository.deckFolder(deck.id)
+    val file = File(folder, "image_${System.currentTimeMillis()}.png")
+    val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+        BitmapFactory.decodeStream(input)
+    } ?: throw IllegalArgumentException("تعذر فك ترميز الصورة.")
+    try {
+        FileOutputStream(file).use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "تعذر حفظ الصورة." }
+        }
+    } finally {
+        bitmap.recycle()
+    }
+    file.absolutePath
+}
