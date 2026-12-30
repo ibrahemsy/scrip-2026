@@ -16,7 +16,7 @@ class StudioAudioMixerVideoClipTest {
 
     @Test
     fun videoSourceAudioIsMixedAtItsTrimmedTimelinePosition() {
-        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 2, sample = 12_000)
+        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 2, sample = 12_000.toShort())
         try {
             val project = projectWithVideoClip(
                 source = source,
@@ -50,7 +50,7 @@ class StudioAudioMixerVideoClipTest {
 
     @Test
     fun mutedVideoClipDoesNotCreateAnExportAudioTrack() {
-        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 1, sample = 8_000)
+        val source = createPcmWav(sampleRate = 44_100, durationSeconds = 1, sample = 8_000.toShort())
         try {
             val project = projectWithVideoClip(
                 source = source,
@@ -118,7 +118,7 @@ class StudioAudioMixerVideoClipTest {
         bytes.put("WAVE".toByteArray(Charsets.US_ASCII))
         bytes.put("fmt ".toByteArray(Charsets.US_ASCII))
         bytes.putInt(16)
-        bytes.putShort(1)
+        bytes.putShort(1.toShort())
         bytes.putShort(channels.toShort())
         bytes.putInt(sampleRate)
         bytes.putInt(sampleRate * channels * bitsPerSample / 8)
