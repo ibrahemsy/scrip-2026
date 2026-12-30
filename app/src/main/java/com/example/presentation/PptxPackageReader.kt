@@ -1,5 +1,6 @@
 package com.example.presentation
 
+import android.graphics.BitmapFactory
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -249,10 +250,18 @@ object PptxPackageReader {
                                 val mediaPart = target?.let { resolvePart(slidePart, it) }
                                 val bytes = mediaPart?.let(allParts::get)
                                 if (bytes != null) {
-                                    val extension = mediaPart.substringAfterLast('.', "png").lowercase()
-                                        .takeIf { it in setOf("png", "jpg", "jpeg", "gif") } ?: "png"
-                                    val file = File(mediaFolder, "slide${slideIndex + 1}_image_${objects.size}.$extension")
-                                    file.writeBytes(bytes)
+                                    val file = File(mediaFolder, "slide${slideIndex + 1}_image_${objects.size}.png")
+                                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                        ?: throw IllegalArgumentException("صورة داخل العرض غير مدعومة.")
+                                    try {
+                                        file.outputStream().use { output ->
+                                            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
+                                                "تعذر استخراج صورة من العرض."
+                                            }
+                                        }
+                                    } finally {
+                                        bitmap.recycle()
+                                    }
                                     file.absolutePath
                                 } else ""
                             } else ""
