@@ -7,7 +7,8 @@ enum class SlideObjectKind(val id: String, val labelAr: String) {
     RECTANGLE("rectangle", "مستطيل"),
     ELLIPSE("ellipse", "دائرة أو شكل بيضوي"),
     LINE("line", "خط"),
-    IMAGE("image", "صورة");
+    IMAGE("image", "صورة"),
+    TABLE("table", "جدول");
 
     companion object {
         fun fromId(id: String): SlideObjectKind =
@@ -55,6 +56,7 @@ data class SlideObject(
     val cropTop: Int = 0,
     val cropRight: Int = 0,
     val cropBottom: Int = 0,
+    val tableCells: List<List<String>> = emptyList(),
     val zOrder: Int = 0,
 )
 
@@ -148,6 +150,7 @@ object PresentationDeckCodec {
                                     put("cropTop", item.cropTop)
                                     put("cropRight", item.cropRight)
                                     put("cropBottom", item.cropBottom)
+                                    put("tableCells", org.json.JSONArray().apply { item.tableCells.forEach { row -> put(org.json.JSONArray(row)) } })
                                     put("zOrder", item.zOrder)
                                 })
                             }
@@ -190,6 +193,12 @@ object PresentationDeckCodec {
                     cropTop = obj.optInt("cropTop", 0).coerceIn(0, 90),
                     cropRight = obj.optInt("cropRight", 0).coerceIn(0, 90),
                     cropBottom = obj.optInt("cropBottom", 0).coerceIn(0, 90),
+                    tableCells = (obj.optJSONArray("tableCells") ?: org.json.JSONArray()).let { rows ->
+                        (0 until rows.length()).mapNotNull { rowIndex ->
+                            val row = rows.optJSONArray(rowIndex) ?: return@mapNotNull null
+                            (0 until row.length()).map { cellIndex -> row.optString(cellIndex, "") }
+                        }
+                    },
                     zOrder = obj.optInt("zOrder", objectIndex),
                 )
             }
