@@ -160,6 +160,7 @@ fun EditorScreen(
     onImportImage: (Uri) -> Unit,
     onImportBackgroundImage: (Uri) -> Unit = {},
     onClearBackgroundImage: () -> Unit = {},
+    onRemoveImageBackground: (String, Float) -> Unit = { _, _ -> },
     onAddFreehand: (List<CustomStroke>, Long) -> Unit,
     onAddScene: () -> Unit,
     onDeleteScene: () -> Unit,
@@ -928,6 +929,7 @@ fun EditorScreen(
                 onDeleteElement(selectedElement.id)
                 showInspector = false
             },
+            onRemoveBackground = onRemoveImageBackground,
             onBringForward = { onReorderElementZ(selectedElement.id, true) },
             onSendBackward = { onReorderElementZ(selectedElement.id, false) },
             onDismiss = { showInspector = false },
