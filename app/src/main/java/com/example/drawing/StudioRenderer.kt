@@ -36,6 +36,7 @@ import com.example.model.SceneVisualFilter
 import com.example.model.ShapeKind
 import com.example.model.StudioScene
 import com.example.model.VideoClip
+import com.example.model.VideoClipTimeline
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -251,6 +252,7 @@ class StudioRenderer(private val context: Context) {
                     layer = layer,
                     frameWidth = width,
                     frameHeight = height,
+                    timeSec = timeSec,
                 )
             }
 
@@ -672,6 +674,7 @@ class StudioRenderer(private val context: Context) {
         layer: VideoFrameLayer,
         frameWidth: Float,
         frameHeight: Float,
+        timeSec: Float,
     ) {
         val clip = layer.clip
         val bitmap = layer.bitmap
@@ -702,7 +705,7 @@ class StudioRenderer(private val context: Context) {
             Rect(0, top, bitmap.width, top + cropHeight)
         }
 
-        videoLayerPaint.alpha = (clip.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        videoLayerPaint.alpha = (VideoClipTimeline.opacityAt(clip, timeSec) * 255f).toInt()
         canvas.drawBitmap(bitmap, source, destination, videoLayerPaint)
         videoLayerPaint.alpha = 255
     }
