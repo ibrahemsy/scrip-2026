@@ -108,6 +108,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
     var isLoaded by remember { mutableStateOf(false) }
     var isPresenting by remember { mutableStateOf(false) }
     var showDecks by remember { mutableStateOf(false) }
+    var importAsBackground by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("مساحة العروض التقديمية جاهزة") }
     val currentSlideIndex = deck.slides.indexOfFirst { it.id == selectedSlideId }.coerceAtLeast(0)
     val slide = deck.slides.getOrElse(currentSlideIndex) { deck.slides.first() }
@@ -168,18 +169,23 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                 runCatching {
                     val imagePath = withContext(Dispatchers.IO) { copyImageToDeck(context, repository, deck, uri) }
                     val nextZ = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1
-                    val image = SlideObject(
-                        kind = SlideObjectKind.IMAGE,
-                        x = 2200, y = 1800, width = 5200, height = 4200,
-                        imagePath = imagePath,
-                        text = "صورة",
-                        zOrder = nextZ,
-                    )
-                    updateDeck(deck.copy(slides = deck.slides.mapIndexed { index, item ->
-                        if (index == currentSlideIndex) item.copy(objects = item.objects + image) else item
-                    }))
-                    selectedObjectId = image.id
-                    status = "تمت إضافة الصورة إلى الشريحة"
+                    if (importAsBackground) {
+                        updateSlide(slide.copy(backgroundImagePath = imagePath))
+                        selectedObjectId = null
+                        status = "تم تعيين صورة خلفية للشريحة"
+                        importAsBackground = false
+                    } else {
+                        val image = SlideObject(
+                            kind = SlideObjectKind.IMAGE,
+                            x = 2200, y = 1800, width = 5200, height = 4200,
+                            imagePath = imagePath,
+                            text = "صورة",
+                            zOrder = nextZ,
+                        )
+                        updateSlide(slide.copy(objects = slide.objects + image))
+                        selectedObjectId = image.id
+                        status = "تمت إضافة الصورة إلى الشريحة"
+                    }
                 }.onFailure { status = "تعذر إدراج الصورة: ${it.localizedMessage ?: "تحقق من الملف"}" }
             }
         }
@@ -369,6 +375,21 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                importAsBackground = false
+                addImage.launch("image/*")
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.AddPhotoAlternate, null); Text("إدراج صورة")
+            }
+            OutlinedButton(onClick = {
+                importAsBackground = true
+                addImage.launch("image/*")
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Image, null); Text("استبدال الخلفية")
+            }
+        }
+
         Text("الشرائح", style = MaterialTheme.typography.titleSmall)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(deck.slides, key = { _, item -> item.id }) { index, item ->
@@ -537,6 +558,14 @@ private fun SlidePreview(
     ) {
         val slideWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.toPx() }
         val slideHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
+        val backgroundBitmap = remember(slide.backgroundImagePath) {
+            slide.backgroundImagePath.takeIf { it.isNotBlank() }?.let { path ->
+                runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+            }
+        }
+        if (backgroundBitmap != null) {
+            Image(backgroundBitmap, contentDescription = "خلفية الشريحة", modifier = Modifier.fillMaxSize())
+        }
         slide.objects.sortedBy { it.zOrder }.forEach { item ->
             val left = maxWidth * (item.x / 10_000f)
             val top = maxHeight * (item.y / 10_000f)
