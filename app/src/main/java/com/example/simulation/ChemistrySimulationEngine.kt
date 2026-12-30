@@ -34,9 +34,18 @@ data class BalancedReaction(
     val typeAr: String,
     val explanationAr: String,
     val atomCountsCheck: Map<String, Pair<Int, Int>>, // symbol -> (reactants, products)
+    val reactants: List<String> = emptyList(),
+    val products: List<String> = emptyList(),
+    val balancedCoefficients: List<Int> = emptyList(),
 ) {
     val isBalanced: Boolean get() = atomCountsCheck.values.all { it.first == it.second }
 }
+
+data class ReactionBalanceResult(
+    val isBalanced: Boolean,
+    val atomCounts: Map<String, Pair<Int, Int>>,
+    val errorMessage: String? = null,
+)
 
 private const val COL_H = 0xFFF8FAFC.toInt()
 private const val COL_C = 0xFF334155.toInt()
@@ -156,6 +165,9 @@ object ChemistrySimulationEngine {
             typeAr = "تفاعل حيوي ماص للطاقة",
             explanationAr = "تحوّل النباتات ثاني أكسيد الكربون والماء بمساعدة الضوء إلى جلوكوز وأكسجين.",
             atomCountsCheck = mapOf("C" to (6 to 6), "H" to (12 to 12), "O" to (18 to 18)),
+            reactants = listOf("CO2", "H2O"),
+            products = listOf("C6H12O6", "O2"),
+            balancedCoefficients = listOf(6, 6, 1, 6),
         ),
         BalancedReaction(
             id = "methane_combustion",
@@ -164,6 +176,9 @@ object ChemistrySimulationEngine {
             typeAr = "احتراق طارد للحرارة",
             explanationAr = "يتفاعل الميثان مع الأكسجين منتجاً ثاني أكسيد الكربون وبخار الماء وطاقة حرارية.",
             atomCountsCheck = mapOf("C" to (1 to 1), "H" to (4 to 4), "O" to (4 to 4)),
+            reactants = listOf("CH4", "O2"),
+            products = listOf("CO2", "H2O"),
+            balancedCoefficients = listOf(1, 2, 1, 2),
         ),
         BalancedReaction(
             id = "neutralization",
@@ -172,6 +187,9 @@ object ChemistrySimulationEngine {
             typeAr = "تفاعل تعادل",
             explanationAr = "ينتج عن تفاعل حمض قوي مع قاعدة قوية ملح الطعام والماء.",
             atomCountsCheck = mapOf("H" to (2 to 2), "Cl" to (1 to 1), "Na" to (1 to 1), "O" to (1 to 1)),
+            reactants = listOf("HCl", "NaOH"),
+            products = listOf("NaCl", "H2O"),
+            balancedCoefficients = listOf(1, 1, 1, 1),
         ),
         BalancedReaction(
             id = "electrolysis",
@@ -180,8 +198,97 @@ object ChemistrySimulationEngine {
             typeAr = "تفكك كهربائي",
             explanationAr = "يفصل التيار الكهربائي الماء إلى غازي الهيدروجين والأكسجين بنسبة حجمية 2:1.",
             atomCountsCheck = mapOf("H" to (4 to 4), "O" to (2 to 2)),
+            reactants = listOf("H2O"),
+            products = listOf("H2", "O2"),
+            balancedCoefficients = listOf(2, 2, 1),
         ),
     )
+
+    /**
+     * Parses a simple molecular formula containing element symbols and integer subscripts.
+     * Parenthesized polyatomic groups are intentionally rejected until group parsing is added.
+     */
+    fun countAtomsInFormula(formula: String): Map<String, Int> {
+        val source = formula.trim()
+        require(source.isNotEmpty()) { "الصيغة الكيميائية فارغة." }
+        val counts = linkedMapOf<String, Int>()
+        var index = 0
+        while (index < source.length) {
+            val first = source[index]
+            require(first in 'A'..'Z') { "صيغة كيميائية غير مدعومة قرب الموضع ${index + 1}." }
+            val symbol = buildString {
+                append(first)
+                index++
+                if (index < source.length && source[index] in 'a'..'z') {
+                    append(source[index])
+                    index++
+                }
+            }
+            val digitsStart = index
+            while (index < source.length && source[index].isDigit()) index++
+            val multiplier = if (digitsStart == index) 1 else source.substring(digitsStart, index).toIntOrNull()
+                ?: throw IllegalArgumentException("عدد الذرات في الصيغة غير صالح.")
+            require(multiplier in 1..10_000) { "عدد الذرات يتجاوز الحد المسموح." }
+            counts[symbol] = (counts[symbol] ?: 0) + multiplier
+        }
+        return counts.toSortedMap()
+    }
+
+    /**
+     * Validates user-entered integer coefficients using atom conservation on both sides.
+     * Coefficient order is reactants first, then products.
+     */
+    fun validateReactionCoefficients(reactionId: String, coefficients: List<Int>): ReactionBalanceResult {
+        val reaction = reactions.firstOrNull { it.id == reactionId }
+            ?: return ReactionBalanceResult(false, emptyMap(), "التفاعل المحدد غير موجود.")
+        val species = reaction.reactants + reaction.products
+        if (species.isEmpty() || reaction.reactants.isEmpty() || reaction.products.isEmpty()) {
+            return ReactionBalanceResult(false, emptyMap(), "لا تتوفر بيانات المواد اللازمة لهذا التمرين.")
+        }
+        if (coefficients.size != species.size) {
+            return ReactionBalanceResult(false, emptyMap(), "عدد المعاملات لا يطابق عدد المواد.")
+        }
+        if (coefficients.any { it !in 1..20 }) {
+            return ReactionBalanceResult(false, emptyMap(), "يجب أن يكون كل معامل عدداً صحيحاً من 1 إلى 20.")
+        }
+
+        val left = linkedMapOf<String, Int>()
+        val right = linkedMapOf<String, Int>()
+        try {
+            species.forEachIndexed { index, formula ->
+                val destination = if (index < reaction.reactants.size) left else right
+                val coefficient = coefficients[index]
+                countAtomsInFormula(formula).forEach { (symbol, atoms) ->
+                    destination[symbol] = (destination[symbol] ?: 0) + atoms * coefficient
+                }
+            }
+        } catch (failure: IllegalArgumentException) {
+            return ReactionBalanceResult(false, emptyMap(), failure.localizedMessage ?: "صيغة كيميائية غير صالحة.")
+        }
+
+        val elements = (left.keys + right.keys).toSortedSet()
+        val atomCounts = elements.associateWith { symbol ->
+            (left[symbol] ?: 0) to (right[symbol] ?: 0)
+        }
+        return ReactionBalanceResult(
+            isBalanced = atomCounts.values.all { (reactants, products) -> reactants == products },
+            atomCounts = atomCounts,
+        )
+    }
+
+    fun formatReactionWithCoefficients(reactionId: String, coefficients: List<Int>): String? {
+        val reaction = reactions.firstOrNull { it.id == reactionId } ?: return null
+        val species = reaction.reactants + reaction.products
+        if (species.size != coefficients.size || coefficients.any { it !in 1..20 }) return null
+        fun component(index: Int): String {
+            val coefficient = coefficients[index]
+            val formula = species[index]
+            return (if (coefficient == 1) "" else coefficient.toString()) + formula
+        }
+        val left = reaction.reactants.indices.joinToString(" + ") { component(it) }
+        val right = reaction.products.indices.joinToString(" + ") { component(reaction.reactants.size + it) }
+        return "$left → $right"
+    }
 
     fun moleculeById(id: String): MoleculeModel = molecules.firstOrNull { it.id == id } ?: molecules.first()
 }
