@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -111,6 +112,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
     var isLoaded by remember { mutableStateOf(false) }
     var isPresenting by remember { mutableStateOf(false) }
     var showDecks by remember { mutableStateOf(false) }
+    var showTemplates by remember { mutableStateOf(false) }
     var importAsBackground by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("مساحة العروض التقديمية جاهزة") }
     val currentSlideIndex = deck.slides.indexOfFirst { it.id == selectedSlideId }.coerceAtLeast(0)
@@ -121,6 +123,16 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         val localUpdate = updated.copy(updatedAtMillis = System.currentTimeMillis())
         deck = localUpdate
         decks = decks.filterNot { it.id == localUpdate.id } + localUpdate
+    }
+
+    fun insertTemplate(template: SlideTemplate) {
+        val created = SlideTemplateFactory.create(template, deck.slides.size + 1)
+        val nextSlides = deck.slides.toMutableList().apply { add(currentSlideIndex + 1, created) }
+        updateDeck(deck.copy(slides = nextSlides))
+        selectedSlideId = created.id
+        selectedObjectId = null
+        showTemplates = false
+        status = "تم إنشاء شريحة من القالب المحدد"
     }
 
     fun updateSlide(updated: PresentationSlide) {
@@ -304,6 +316,43 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         )
     }
 
+    if (showTemplates) {
+        AlertDialog(
+            onDismissRequest = { showTemplates = false },
+            title = { Text("قوالب الشرائح الجاهزة") },
+            text = {
+                Column(
+                    Modifier.height(340.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SlideTemplate.entries.forEach { template ->
+                        TextButton(
+                            onClick = { insertTemplate(template) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(template.labelAr, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    when (template) {
+                                        SlideTemplate.BLANK -> "لوحة فارغة بالكامل"
+                                        SlideTemplate.TITLE -> "عنوان رئيسي وعنوان فرعي"
+                                        SlideTemplate.TITLE_CONTENT -> "عنوان ومساحة للمحتوى"
+                                        SlideTemplate.TWO_COLUMNS -> "مساحتان متوازيتان للمقارنة"
+                                        SlideTemplate.SECTION -> "فاصل لبدء قسم جديد"
+                                        SlideTemplate.IMAGE_CAPTION -> "صورة مع عنوان وشرح"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("إغلاق") } },
+        )
+    }
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -390,6 +439,28 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Description, null)
+                Text("قوالب الشرائح")
+            }
+            FilterChip(
+                selected = deck.widthEmu.toFloat() / deck.heightEmu.toFloat() > 1.6f,
+                onClick = { updateDeck(deck.copy(widthEmu = 12_192_000L, heightEmu = 6_858_000L)) },
+                label = { Text("16:9") },
+            )
+            FilterChip(
+                selected = kotlin.math.abs(deck.widthEmu.toFloat() / deck.heightEmu.toFloat() - 4f / 3f) < 0.05f,
+                onClick = { updateDeck(deck.copy(widthEmu = 9_144_000L, heightEmu = 6_858_000L)) },
+                label = { Text("4:3") },
+            )
+            FilterChip(
+                selected = kotlin.math.abs(deck.widthEmu.toFloat() / deck.heightEmu.toFloat() - 1f) < 0.05f,
+                onClick = { updateDeck(deck.copy(widthEmu = 9_144_000L, heightEmu = 9_144_000L)) },
+                label = { Text("1:1") },
+            )
+        }
+
         Text("الشرائح", style = MaterialTheme.typography.titleSmall)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(deck.slides, key = { _, item -> item.id }) { index, item ->
@@ -412,6 +483,43 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                         Text("${index + 1}", modifier = Modifier.align(Alignment.BottomEnd), fontSize = 9.sp, color = Color(0xFF64748B))
                     }
                 }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = {
+                    val target = currentSlideIndex - 1
+                    if (target >= 0) {
+                        val next = deck.slides.toMutableList()
+                        val selected = next.removeAt(currentSlideIndex)
+                        next.add(target, selected)
+                        updateDeck(deck.copy(slides = next))
+                    }
+                },
+                enabled = currentSlideIndex > 0,
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
+                Text("تحريك إلى اليسار")
+            }
+            TextButton(
+                onClick = {
+                    val target = currentSlideIndex + 1
+                    if (target < deck.slides.size) {
+                        val next = deck.slides.toMutableList()
+                        val selected = next.removeAt(currentSlideIndex)
+                        next.add(target, selected)
+                        updateDeck(deck.copy(slides = next))
+                    }
+                },
+                enabled = currentSlideIndex < deck.slides.lastIndex,
+            ) {
+                Text("تحريك إلى اليمين")
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
             }
         }
 
@@ -466,10 +574,97 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
                 selectedObjectId = item.id
             }, modifier = Modifier.weight(1f)) { Text("دائرة") }
         }
+        FilledTonalButton(
+            onClick = {
+                val table = SlideObject(
+                    kind = SlideObjectKind.TABLE,
+                    x = 700, y = 1800, width = 8600, height = 5200,
+                    tableCells = listOf(
+                        listOf("العنوان", "القيمة", "ملاحظات"),
+                        listOf("الصف الأول", "بيانات", ""),
+                        listOf("الصف الثاني", "بيانات", ""),
+                    ),
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + table))
+                selectedObjectId = table.id
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("إدراج جدول قابل للتحرير")
+        }
+        FilledTonalButton(
+            onClick = {
+                val chart = SlideObject(
+                    kind = SlideObjectKind.CHART,
+                    x = 800, y = 1500, width = 8400, height = 6500,
+                    text = "نتائج ومقارنة",
+                    chartType = "column",
+                    chartLabels = listOf("يناير", "فبراير", "مارس", "أبريل"),
+                    chartValues = listOf(12f, 18f, 15f, 24f),
+                    zOrder = (slide.objects.maxOfOrNull { it.zOrder } ?: 0) + 1,
+                )
+                updateSlide(slide.copy(objects = slide.objects + chart))
+                selectedObjectId = chart.id
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("إدراج رسم بياني قابل للتحرير")
+        }
 
         if (selectedObject != null) {
             Divider()
             Text("خصائص العنصر المحدد", style = MaterialTheme.typography.titleSmall)
+            if (selectedObject.kind == SlideObjectKind.TABLE) {
+                Text("محتويات الجدول — استخدم Tab للفصل بين الأعمدة وسطر جديد لكل صف.", style = MaterialTheme.typography.bodySmall)
+                val tableText = selectedObject.tableCells.joinToString("\n") { row -> row.joinToString("\t") }
+                OutlinedTextField(
+                    value = tableText,
+                    onValueChange = { raw ->
+                        val cells = raw.lineSequence().take(40)
+                            .map { line -> line.split('\t').take(16) }
+                            .toList()
+                        updateObject(selectedObject.copy(tableCells = cells))
+                    },
+                    label = { Text("خلايا الجدول") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (selectedObject.kind == SlideObjectKind.CHART) {
+                Text("بيانات الرسم البياني", style = MaterialTheme.typography.labelLarge)
+                Text("اكتب فئة ثم قيمة رقمية، وافصل بينهما بعلامة Tab. كل سطر يمثل نقطة بيانات.")
+                val chartText = selectedObject.chartLabels.zip(selectedObject.chartValues)
+                    .joinToString("\n") { (label, value) -> "$label\t$value" }
+                OutlinedTextField(
+                    value = chartText,
+                    onValueChange = { raw ->
+                        val pairs = raw.lineSequence().take(40).map { line ->
+                            val cells = line.split('\t', limit = 2)
+                            (cells.firstOrNull().orEmpty()) to (cells.getOrNull(1)?.toFloatOrNull() ?: 0f)
+                        }.filter { it.first.isNotBlank() }.toList()
+                        updateObject(selectedObject.copy(
+                            chartLabels = pairs.map { it.first },
+                            chartValues = pairs.map { it.second },
+                        ))
+                    },
+                    label = { Text("الفئات والقيم") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = selectedObject.chartType == "column",
+                        onClick = { updateObject(selectedObject.copy(chartType = "column")) },
+                        label = { Text("أعمدة") },
+                    )
+                    FilterChip(
+                        selected = selectedObject.chartType == "line",
+                        onClick = { updateObject(selectedObject.copy(chartType = "line")) },
+                        label = { Text("خطي") },
+                    )
+                }
+            }
             if (selectedObject.kind == SlideObjectKind.IMAGE) {
                 Text("قص الصورة", style = MaterialTheme.typography.labelLarge)
                 Text("يمين الصورة: ${selectedObject.cropLeft}%")
@@ -676,6 +871,66 @@ private fun SlidePreview(
                         border = BorderStroke(1.dp, Color(item.lineColor.toInt())),
                         modifier = Modifier.fillMaxSize(),
                     ) { if (item.text.isNotBlank()) Text(item.text, modifier = Modifier.padding(4.dp)) }
+                    SlideObjectKind.CHART -> {
+                        val labels = item.chartLabels
+                        val values = item.chartValues
+                        val maxValue = (values.maxOfOrNull { kotlin.math.abs(it) } ?: 1f).coerceAtLeast(1f)
+                        Column(
+                            Modifier.fillMaxSize().background(Color.White).padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(item.text.ifBlank { "رسم بياني" }, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1F2937))
+                            Row(
+                                Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                labels.zip(values).forEach { (label, value) ->
+                                    Column(
+                                        Modifier.weight(1f).fillMaxHeight(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Bottom,
+                                    ) {
+                                        Text(value.toString(), fontSize = 7.sp, color = Color(0xFF334155), maxLines = 1)
+                                        Box(
+                                            Modifier.fillMaxWidth(0.55f)
+                                                .height((height * (kotlin.math.abs(value) / maxValue) * 0.72f).coerceAtLeast(3.dp))
+                                                .background(Color(0xFF2563EB), RoundedCornerShape(2.dp)),
+                                        )
+                                        Text(label, fontSize = 7.sp, color = Color(0xFF475569), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SlideObjectKind.TABLE -> {
+                        val rows = item.tableCells.ifEmpty { listOf(listOf("العنوان", "القيمة"), listOf("", "")) }
+                        val columns = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
+                        Column(
+                            Modifier.fillMaxSize().border(1.dp, Color(0xFF64748B)),
+                        ) {
+                            rows.forEach { row ->
+                                Row(Modifier.weight(1f).fillMaxWidth()) {
+                                    repeat(columns) { column ->
+                                        Box(
+                                            Modifier.weight(1f).fillMaxHeight()
+                                                .border(0.5.dp, Color(0xFF94A3B8))
+                                                .padding(2.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                row.getOrNull(column).orEmpty(),
+                                                color = Color(0xFF1F2937),
+                                                fontSize = 9.sp,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 3,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SlideObjectKind.LINE -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         drawLine(Color(item.lineColor.toInt()), androidx.compose.ui.geometry.Offset.Zero,
                             androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = item.lineWidthPt.dp.toPx())

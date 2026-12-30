@@ -7,11 +7,79 @@ enum class SlideObjectKind(val id: String, val labelAr: String) {
     RECTANGLE("rectangle", "مستطيل"),
     ELLIPSE("ellipse", "دائرة أو شكل بيضوي"),
     LINE("line", "خط"),
-    IMAGE("image", "صورة");
+    IMAGE("image", "صورة"),
+    TABLE("table", "جدول"),
+    CHART("chart", "رسم بياني");
 
     companion object {
         fun fromId(id: String): SlideObjectKind =
             entries.firstOrNull { it.id == id } ?: TEXT
+    }
+}
+
+enum class SlideTemplate(val id: String, val labelAr: String) {
+    BLANK("blank", "شريحة فارغة"),
+    TITLE("title", "عنوان رئيسي"),
+    TITLE_CONTENT("title_content", "عنوان ومحتوى"),
+    TWO_COLUMNS("two_columns", "عمودان للمقارنة"),
+    SECTION("section", "فاصل قسم"),
+    IMAGE_CAPTION("image_caption", "صورة مع شرح");
+
+    companion object {
+        fun fromId(id: String): SlideTemplate = entries.firstOrNull { it.id == id } ?: BLANK
+    }
+}
+
+object SlideTemplateFactory {
+    fun create(template: SlideTemplate, slideNumber: Int): PresentationSlide {
+        val title = "الشريحة $slideNumber"
+        val objects = when (template) {
+            SlideTemplate.BLANK -> emptyList()
+            SlideTemplate.TITLE -> listOf(
+                SlideObject(
+                    x = 700, y = 1700, width = 8600, height = 1700,
+                    text = "عنوان العرض التقديمي",
+                    fontSizePt = 38f, bold = true, align = "center",
+                    textColor = 0xFF14213DL,
+                ),
+                SlideObject(
+                    x = 1300, y = 3900, width = 7400, height = 1000,
+                    text = "العنوان الفرعي أو اسم مقدم العرض",
+                    fontSizePt = 22f, align = "center",
+                    textColor = 0xFF64748BL, zOrder = 1,
+                ),
+            )
+            SlideTemplate.TITLE_CONTENT -> listOf(
+                SlideObject(
+                    x = 600, y = 450, width = 8800, height = 1100,
+                    text = "عنوان الشريحة",
+                    fontSizePt = 28f, bold = true,
+                    textColor = 0xFF14213DL,
+                ),
+                SlideObject(
+                    x = 900, y = 1900, width = 8200, height = 6900,
+                    text = "اكتب المحتوى الرئيسي هنا\\n\\n• الفكرة الأولى\\n• الفكرة الثانية\\n• الفكرة الثالثة",
+                    fontSizePt = 21f, align = "right",
+                    textColor = 0xFF334155L, zOrder = 1,
+                ),
+            )
+            SlideTemplate.TWO_COLUMNS -> listOf(
+                SlideObject(x = 600, y = 400, width = 8800, height = 1000, text = "مقارنة بين موضوعين", fontSizePt = 28f, bold = true, align = "center"),
+                SlideObject(x = 500, y = 1800, width = 4300, height = 6500, text = "العمود الأول\\n\\nاكتب النقاط هنا", fontSizePt = 20f, align = "center", fillColor = 0xFFEFF6FFL, lineColor = 0xFF2563EBL, zOrder = 1),
+                SlideObject(x = 5200, y = 1800, width = 4300, height = 6500, text = "العمود الثاني\\n\\nاكتب النقاط هنا", fontSizePt = 20f, align = "center", fillColor = 0xFFECFDF5L, lineColor = 0xFF059669L, zOrder = 2),
+            )
+            SlideTemplate.SECTION -> listOf(
+                SlideObject(x = 1200, y = 1600, width = 7600, height = 900, text = "القسم الأول", fontSizePt = 20f, bold = true, align = "center", textColor = 0xFF2563EBL),
+                SlideObject(x = 800, y = 3000, width = 8400, height = 1900, text = "عنوان القسم", fontSizePt = 42f, bold = true, align = "center", textColor = 0xFF0F172AL, zOrder = 1),
+                SlideObject(x = 2400, y = 5400, width = 5200, height = 700, text = "تمهيد مختصر للقسم", fontSizePt = 18f, align = "center", textColor = 0xFF64748BL, zOrder = 2),
+            )
+            SlideTemplate.IMAGE_CAPTION -> listOf(
+                SlideObject(x = 500, y = 400, width = 9000, height = 800, text = "عنوان الصورة", fontSizePt = 26f, bold = true, align = "center"),
+                SlideObject(kind = SlideObjectKind.RECTANGLE, x = 1200, y = 1450, width = 7600, height = 5800, fillColor = 0xFFF1F5F9L, lineColor = 0xFF94A3B8L, zOrder = 1, text = "أدرج صورة مكان هذا الإطار", fontSizePt = 18f, textColor = 0xFF64748BL, align = "center"),
+                SlideObject(x = 1200, y = 7700, width = 7600, height = 1000, text = "شرح أو تعليق للصورة", fontSizePt = 17f, align = "center", textColor = 0xFF475569L, zOrder = 2),
+            )
+        }
+        return PresentationSlide(title = title, objects = objects)
     }
 }
 
@@ -55,6 +123,10 @@ data class SlideObject(
     val cropTop: Int = 0,
     val cropRight: Int = 0,
     val cropBottom: Int = 0,
+    val tableCells: List<List<String>> = emptyList(),
+    val chartType: String = "column",
+    val chartLabels: List<String> = emptyList(),
+    val chartValues: List<Float> = emptyList(),
     val zOrder: Int = 0,
 )
 
@@ -148,6 +220,10 @@ object PresentationDeckCodec {
                                     put("cropTop", item.cropTop)
                                     put("cropRight", item.cropRight)
                                     put("cropBottom", item.cropBottom)
+                                    put("tableCells", org.json.JSONArray().apply { item.tableCells.forEach { row -> put(org.json.JSONArray(row)) } })
+                                    put("chartType", item.chartType)
+                                    put("chartLabels", org.json.JSONArray(item.chartLabels))
+                                    put("chartValues", org.json.JSONArray().apply { item.chartValues.forEach { put(it.toDouble()) } })
                                     put("zOrder", item.zOrder)
                                 })
                             }
@@ -190,6 +266,19 @@ object PresentationDeckCodec {
                     cropTop = obj.optInt("cropTop", 0).coerceIn(0, 90),
                     cropRight = obj.optInt("cropRight", 0).coerceIn(0, 90),
                     cropBottom = obj.optInt("cropBottom", 0).coerceIn(0, 90),
+                    tableCells = (obj.optJSONArray("tableCells") ?: org.json.JSONArray()).let { rows ->
+                        (0 until rows.length()).mapNotNull { rowIndex ->
+                            val row = rows.optJSONArray(rowIndex) ?: return@mapNotNull null
+                            (0 until row.length()).map { cellIndex -> row.optString(cellIndex, "") }
+                        }
+                    },
+                    chartType = obj.optString("chartType", "column").takeIf { it in setOf("column", "line") } ?: "column",
+                    chartLabels = (obj.optJSONArray("chartLabels") ?: org.json.JSONArray()).let { labels ->
+                        (0 until labels.length()).map { labels.optString(it, "") }.take(40)
+                    },
+                    chartValues = (obj.optJSONArray("chartValues") ?: org.json.JSONArray()).let { values ->
+                        (0 until values.length()).map { values.optDouble(it, 0.0).toFloat().coerceIn(-1_000_000f, 1_000_000f) }.take(40)
+                    },
                     zOrder = obj.optInt("zOrder", objectIndex),
                 )
             }

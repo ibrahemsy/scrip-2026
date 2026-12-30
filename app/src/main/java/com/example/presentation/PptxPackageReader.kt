@@ -41,7 +41,11 @@ object PptxPackageReader {
             val xml = parts[part] ?: throw IllegalArgumentException("الشريحة ${index + 1} غير قابلة للقراءة.")
             val relsPart = part.substringBeforeLast('/') + "/_rels/" + part.substringAfterLast('/') + ".rels"
             val rels = parseRelationships(parts[relsPart] ?: byteArrayOf())
-            parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
+            val parsedSlide = parseSlide(xml, part, rels, parts, mediaFolder, index, slideSize.first, slideSize.second)
+            val notesTarget = rels.values.firstOrNull { it.contains("notesSlide") }
+            val notesPart = notesTarget?.let { resolvePart(part, it) }
+            val notes = notesPart?.let { parts[it] }?.let(::parseNotes).orEmpty()
+            parsedSlide.copy(notes = notes)
         }
 
         return PresentationDeck(
@@ -93,6 +97,21 @@ object PptxPackageReader {
         return entries
     }
 
+    private fun parseNotes(xmlBytes: ByteArray): String {
+        if (xmlBytes.isEmpty()) return ""
+        val parser = parser(xmlBytes)
+        val text = StringBuilder()
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "t") {
+                text.append(parser.nextText())
+            } else if (parser.eventType == XmlPullParser.END_TAG && parser.name == "p") {
+                if (text.isNotEmpty() && text.last() != '\n') text.append('\n')
+            }
+            parser.next()
+        }
+        return text.toString().trim()
+    }
+
     private fun parseRelationships(xmlBytes: ByteArray): Map<String, String> {
         if (xmlBytes.isEmpty()) return emptyMap()
         val result = linkedMapOf<String, String>()
@@ -142,7 +161,7 @@ object PptxPackageReader {
     }
 
     private data class ObjectBuilder(
-        val kind: SlideObjectKind,
+        var kind: SlideObjectKind,
         var x: Long = 0L,
         var y: Long = 0L,
         var cx: Long = 2_000_000L,
@@ -158,10 +177,15 @@ object PptxPackageReader {
         var align: String = "left",
         var geometry: String = "rect",
         var imageRelId: String = "",
+        var chartRelId: String = "",
+        var chartType: String = "column",
+        var chartLabels: List<String> = emptyList(),
+        var chartValues: List<Float> = emptyList(),
         var cropLeft: Int = 0,
         var cropTop: Int = 0,
         var cropRight: Int = 0,
         var cropBottom: Int = 0,
+        val tableCells: MutableList<List<String>> = mutableListOf(),
         var zOrder: Int = 0,
     )
 
@@ -184,6 +208,8 @@ object PptxPackageReader {
         var zOrder = 0
         var title = "الشريحة ${slideIndex + 1}"
         var transition = SlideTransition.NONE
+        var currentTableRow: MutableList<String>? = null
+        var currentTableCell: StringBuilder? = null
 
         while (parser.eventType != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
@@ -193,6 +219,17 @@ object PptxPackageReader {
                         "txBody" -> inTextBody = true
                         "sp" -> current = ObjectBuilder(SlideObjectKind.TEXT, zOrder = zOrder++)
                         "pic" -> current = ObjectBuilder(SlideObjectKind.IMAGE, zOrder = zOrder++)
+                        "graphicFrame" -> current = ObjectBuilder(SlideObjectKind.TABLE, zOrder = zOrder++)
+                        "chart" -> current?.let { builder ->
+                            builder.kind = SlideObjectKind.CHART
+                            builder.chartRelId = (0 until parser.attributeCount).firstNotNullOfOrNull { index ->
+                                if (parser.getAttributeName(index) == "id") parser.getAttributeValue(index) else null
+                            }.orEmpty()
+                        }
+                        "barChart" -> current?.chartType = "column"
+                        "lineChart" -> current?.chartType = "line"
+                        "tr" -> if (current?.kind == SlideObjectKind.TABLE) currentTableRow = mutableListOf()
+                        "tc" -> if (current?.kind == SlideObjectKind.TABLE) currentTableCell = StringBuilder()
                         "off" -> current?.let {
                             it.x = attribute(parser, "x").toLongOrNull() ?: it.x
                             it.y = attribute(parser, "y").toLongOrNull() ?: it.y
@@ -241,13 +278,25 @@ object PptxPackageReader {
                                 else -> "left"
                             }
                         }
-                        "t" -> current?.text?.append(parser.nextText())
+                        "t" -> {
+                            val value = parser.nextText()
+                            if (currentTableCell != null) currentTableCell?.append(value)
+                            else current?.text?.append(value)
+                        }
                     }
                 }
                 XmlPullParser.END_TAG -> {
                     if (parser.name == "txBody") inTextBody = false
                     if (parser.name == "bg") inBackground = false
-                    if (parser.name == "sp" || parser.name == "pic") {
+                    if (parser.name == "tc" && current?.kind == SlideObjectKind.TABLE) {
+                        currentTableRow?.add(currentTableCell?.toString().orEmpty())
+                        currentTableCell = null
+                    }
+                    if (parser.name == "tr" && current?.kind == SlideObjectKind.TABLE) {
+                        current?.tableCells?.add(currentTableRow?.toList().orEmpty())
+                        currentTableRow = null
+                    }
+                    if (parser.name == "sp" || parser.name == "pic" || parser.name == "graphicFrame") {
                         current?.let { builder ->
                             val nx = ((builder.x.toDouble() / slideWidthEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
                             val ny = ((builder.y.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(0, 10_000)
@@ -255,6 +304,8 @@ object PptxPackageReader {
                             val nh = ((builder.cy.toDouble() / slideHeightEmu.coerceAtLeast(1L)) * 10_000).toInt().coerceIn(100, 10_000)
                             val kind = when {
                                 builder.kind == SlideObjectKind.IMAGE -> SlideObjectKind.IMAGE
+                                builder.kind == SlideObjectKind.TABLE -> SlideObjectKind.TABLE
+                                builder.kind == SlideObjectKind.CHART -> SlideObjectKind.CHART
                                 builder.text.isNotBlank() -> SlideObjectKind.TEXT
                                 builder.geometry == "ellipse" -> SlideObjectKind.ELLIPSE
                                 builder.geometry == "line" -> SlideObjectKind.LINE
@@ -280,6 +331,11 @@ object PptxPackageReader {
                                     file.absolutePath
                                 } else ""
                             } else ""
+                            val chartData = if (kind == SlideObjectKind.CHART && builder.chartRelId.isNotBlank()) {
+                                val target = relationships[builder.chartRelId]
+                                val chartPart = target?.let { resolvePart(slidePart, it) }
+                                chartPart?.let(allParts::get)?.let(::parseChartData)
+                            } else null
                             objects += SlideObject(
                                 kind = kind,
                                 x = nx, y = ny, width = nw, height = nh,
@@ -297,6 +353,10 @@ object PptxPackageReader {
                                 cropTop = builder.cropTop,
                                 cropRight = builder.cropRight,
                                 cropBottom = builder.cropBottom,
+                                tableCells = builder.tableCells.toList(),
+                                chartType = chartData?.first ?: builder.chartType,
+                                chartLabels = chartData?.second.orEmpty(),
+                                chartValues = chartData?.third.orEmpty(),
                                 zOrder = builder.zOrder,
                             )
                         }
@@ -316,6 +376,36 @@ object PptxPackageReader {
             transition = transition,
             objects = objects,
         )
+    }
+
+    private fun parseChartData(xmlBytes: ByteArray): Triple<String, List<String>, List<Float>> {
+        val parser = parser(xmlBytes)
+        var collecting: String? = null
+        var chartType = "column"
+        val labels = mutableListOf<String>()
+        val values = mutableListOf<Float>()
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "barChart" -> chartType = "column"
+                    "lineChart" -> chartType = "line"
+                    "strLit", "strCache" -> collecting = "labels"
+                    "numLit", "numCache" -> collecting = "values"
+                    "v" -> {
+                        val value = parser.nextText()
+                        when (collecting) {
+                            "labels" -> labels += value
+                            "values" -> values += value.toFloatOrNull()?.coerceIn(-1_000_000f, 1_000_000f) ?: 0f
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> if (parser.name in setOf("strLit", "strCache", "numLit", "numCache")) {
+                    collecting = null
+                }
+            }
+            parser.next()
+        }
+        return Triple(chartType, labels.take(40), values.take(40))
     }
 
     private fun parseColor(value: String): Long? =

@@ -28,6 +28,8 @@ class PptxPackageTest {
                 assertTrue(zip.getEntry("ppt/presentation.xml") != null)
                 assertTrue(zip.getEntry("ppt/slides/slide1.xml") != null)
                 assertTrue(zip.getEntry("ppt/slides/slide2.xml") != null)
+                assertTrue(zip.getEntry("ppt/notesSlides/notesSlide1.xml") != null)
+                assertTrue(zip.getEntry("ppt/charts/chart1_1.xml") != null)
                 val xml = zip.getInputStream(zip.getEntry("ppt/slides/slide1.xml"))
                     .bufferedReader().use { it.readText() }
                 assertTrue(xml.contains("عنوان الشريحة الأولى"))
@@ -54,7 +56,15 @@ class PptxPackageTest {
             assertEquals(original.heightEmu, imported.heightEmu)
             assertTrue(imported.slides.first().objects.any { it.text.contains("عنوان الشريحة الأولى") })
             assertTrue(imported.slides.first().objects.any { it.kind == SlideObjectKind.RECTANGLE })
+            val importedTable = imported.slides.first().objects.firstOrNull { it.kind == SlideObjectKind.TABLE }
+            assertTrue(importedTable != null)
+            assertEquals("اسم الطالب", importedTable?.tableCells?.firstOrNull()?.firstOrNull())
+            val importedChart = imported.slides.first().objects.firstOrNull { it.kind == SlideObjectKind.CHART }
+            assertTrue(importedChart != null)
+            assertEquals(listOf("الربع الأول", "الربع الثاني"), importedChart?.chartLabels)
+            assertEquals(listOf(30f, 45f), importedChart?.chartValues)
             assertEquals(SlideTransition.FADE, imported.slides.first().transition)
+            assertEquals("ملاحظات المقدم", imported.slides.first().notes)
             assertFalse(imported.slides.last().objects.isEmpty())
         } finally {
             directory.deleteRecursively()
@@ -96,6 +106,22 @@ class PptxPackageTest {
                         x = 2000, y = 3000, width = 2500, height = 2000,
                         fillColor = 0xFFDBEAFEL,
                         lineColor = 0xFF2563EBL,
+                    ),
+                    SlideObject(
+                        kind = SlideObjectKind.TABLE,
+                        x = 3000, y = 5400, width = 6000, height = 2400,
+                        tableCells = listOf(
+                            listOf("اسم الطالب", "العلامة"),
+                            listOf("ليلى", "95"),
+                        ),
+                    ),
+                    SlideObject(
+                        kind = SlideObjectKind.CHART,
+                        x = 3000, y = 1000, width = 6000, height = 3500,
+                        text = "نتائج الفصل",
+                        chartType = "column",
+                        chartLabels = listOf("الربع الأول", "الربع الثاني"),
+                        chartValues = listOf(30f, 45f),
                     ),
                 ),
             ),
