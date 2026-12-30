@@ -393,6 +393,8 @@ fun EditorScreen(
                 }
             }
 
+            EditorSectionHeading("معاينة المشهد", "حدد العناصر مباشرة على اللوحة، واسحبها لتغيير مواضعها.")
+
             // Interactive Canvas Stage (Tap to select element, Drag to reposition!)
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -557,6 +559,8 @@ fun EditorScreen(
                 }
             }
 
+            EditorSectionHeading("إضافة محتوى إلى المشهد", "أضف النصوص والرسومات والصور والأشكال والصوت والكاميرا من هنا.")
+
             // Quick-Add Element Toolbar (Sketches, Text, Photo, Shapes, Freehand, Audio, Camera)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { ToolPill(Icons.Rounded.Palette, "رسمة", onOpenSketches) }
@@ -583,6 +587,8 @@ fun EditorScreen(
                 item { ToolPill(Icons.Rounded.Videocam, "كاميرا") { showCameraSheet = true } }
             }
 
+
+            EditorSectionHeading("تنظيم العناصر", "رتّب الطبقات، وأخفِ العناصر أو اقفلها، ثم اضبط توقيتها في الخط الزمني.")
 
             // Scene layer manager: top-most element is listed first.
             Card(
@@ -727,6 +733,8 @@ fun EditorScreen(
                 }
             }
 
+            EditorSectionHeading("الخط الزمني", "حرّك بداية العناصر ومدتها، وعدّل مسارات الصوت والكاميرا.")
+
             // Multi-Track Timeline Strip
             TimelineStrip(
                 scene = scene,
@@ -746,6 +754,8 @@ fun EditorScreen(
                 onEditCamera = { showCameraSheet = true },
                 onOpenAudio = { showAudioSheet = true },
             )
+
+            EditorSectionHeading("إعدادات مظهر المشهد", "اختر اتجاه الفيديو ونمط اللوحة وأسلوب اليد.")
 
             // Quick Orientation Toggle (Vertical 9:16 / Horizontal 16:9 / Square 1:1)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1213,6 +1223,26 @@ fun EditorScreen(
                 showFreehandSheet = false
             },
             onDismiss = { showFreehandSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun EditorSectionHeading(title: String, description: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            description,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

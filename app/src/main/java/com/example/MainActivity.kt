@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,11 +29,15 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VideoSettings
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -40,6 +45,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,15 +107,18 @@ private data class NavTab(
     val unselectedIcon: ImageVector,
 )
 
-private val navTabs = listOf(
+private val primaryNavTabs = listOf(
     NavTab(AppDestination.CREATE, "الإنشاء", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     NavTab(AppDestination.STUDIO, "المحرر", Icons.Rounded.VideoSettings, Icons.Outlined.VideoSettings),
+    NavTab(AppDestination.MEDIA_LIBRARY, "الوسائط", Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
+    NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
+)
+
+private val moreNavTabs = listOf(
     NavTab(AppDestination.LABS, "المختبرات", Icons.Rounded.Science, Icons.Outlined.Science),
     NavTab(AppDestination.SKETCHES, "الرسومات", Icons.Rounded.Palette, Icons.Outlined.Palette),
-    NavTab(AppDestination.PRESENTATIONS, "العروض", Icons.Rounded.Slideshow, Icons.Outlined.Slideshow),
-    NavTab(AppDestination.MEDIA_LIBRARY, "مكتبة الوسائط", Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
+    NavTab(AppDestination.PRESENTATIONS, "العروض التقديمية", Icons.Rounded.Slideshow, Icons.Outlined.Slideshow),
     NavTab(AppDestination.CREATIVE_LIBRARY, "المكتبة الإبداعية", Icons.Rounded.Palette, Icons.Outlined.Palette),
-    NavTab(AppDestination.PROJECTS, "مشاريعي", Icons.Rounded.Folder, Icons.Outlined.Folder),
 )
 
 @Composable
@@ -161,6 +170,7 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
     val voiceStatusText by vm.voiceStatusText.collectAsStateWithLifecycle()
     val voiceErrorText by vm.voiceErrorText.collectAsStateWithLifecycle()
     var showKnowledgeSheet by remember { mutableStateOf(false) }
+    var showMoreDestinations by remember { mutableStateOf(false) }
     var showEducationDomains by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -194,16 +204,27 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                         windowInsets = WindowInsets.navigationBars,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
-                        navTabs.forEach { tab ->
+                        primaryNavTabs.forEach { tab ->
                             val selected = destination == tab.destination
                             NavigationBarItem(
                                 selected = selected,
-                                onClick = { vm.navigateTo(tab.destination) },
+                                onClick = {
+                                    showMoreDestinations = false
+                                    vm.navigateTo(tab.destination)
+                                },
                                 icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = tab.labelAr) },
                                 label = { Text(tab.labelAr) },
                                 modifier = Modifier.testTag("nav_${tab.destination.route}"),
                             )
                         }
+                        val moreSelected = moreNavTabs.any { it.destination == destination }
+                        NavigationBarItem(
+                            selected = moreSelected,
+                            onClick = { showMoreDestinations = true },
+                            icon = { Icon(Icons.Rounded.MoreVert, contentDescription = "المزيد من الأقسام") },
+                            label = { Text("المزيد") },
+                            modifier = Modifier.testTag("nav_more"),
+                        )
                     }
                 }
             },
@@ -211,7 +232,30 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
             Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                 if (useRail) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxHeight()) {
-                        navTabs.forEach { tab ->
+                        Text(
+                            "العمل",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                        primaryNavTabs.forEach { tab ->
+                            val selected = destination == tab.destination
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { vm.navigateTo(tab.destination) },
+                                icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = tab.labelAr) },
+                                label = { Text(tab.labelAr) },
+                                modifier = Modifier.testTag("rail_${tab.destination.route}"),
+                            )
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        Text(
+                            "الموارد",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                        moreNavTabs.forEach { tab ->
                             val selected = destination == tab.destination
                             NavigationRailItem(
                                 selected = selected,
@@ -396,6 +440,38 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                 }
             }
         }
+        if (showMoreDestinations) {
+            ModalBottomSheet(onDismissRequest = { showMoreDestinations = false }) {
+                Column {
+                    Text(
+                        "الأقسام الأخرى",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    moreNavTabs.forEach { tab ->
+                        val selected = destination == tab.destination
+                        ListItem(
+                            headlineContent = { Text(tab.labelAr) },
+                            leadingContent = {
+                                Icon(
+                                    if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = null,
+                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            supportingContent = if (selected) ({ Text("القسم المفتوح حالياً") }) else null,
+                            modifier = Modifier
+                                .testTag("nav_${tab.destination.route}")
+                                .clickable {
+                                    showMoreDestinations = false
+                                    vm.navigateTo(tab.destination)
+                                },
+                        )
+                    }
+                }
+            }
+        }
+
         val currentProj = activeProject
         if (showKnowledgeSheet && currentProj != null) {
             ProjectKnowledgeSheet(
