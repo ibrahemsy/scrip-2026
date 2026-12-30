@@ -241,6 +241,7 @@ fun EditorScreen(
     onClearAiVisualPreview: () -> Unit = {},
     onReviseAiVisual: (String) -> Unit = {},
     onUndoAiVisualRevision: () -> Unit = {},
+    onCopyAiVideoPromptPack: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (project == null || project.scenes.isEmpty()) {
@@ -877,6 +878,30 @@ fun EditorScreen(
             }
 
             EditorSectionHeading("تصدير الفيديو", "راجع إعدادات الجودة والإطارات ثم صدّر ملف MP4.")
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("توليد فيديو كامل بمزوّد ذكاء اصطناعي", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "اجمع مطالب جميع المشاهد في حزمة واحدة جاهزة للنسخ إلى مزوّد توليد فيديو خارجي. بعد توليد المقاطع هناك، استوردها إلى مكتبة الوسائط وأضفها إلى الخط الزمني.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = onCopyAiVideoPromptPack,
+                        modifier = Modifier.fillMaxWidth().testTag("copy_ai_video_prompt_pack"),
+                    ) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("نسخ حزمة مطالب الفيديو لكل المشاهد")
+                    }
+                }
+            }
 
             // Export Controls (720p / 1080p MP4 with real Audio Muxing & Validation)
             AnimatedVisibility(visible = exportState is ExportState.Exporting) {
