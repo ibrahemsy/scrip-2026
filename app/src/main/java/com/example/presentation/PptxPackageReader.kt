@@ -105,7 +105,7 @@ object PptxPackageReader {
             if (parser.eventType == XmlPullParser.START_TAG && parser.name == "t") {
                 text.append(parser.nextText())
             } else if (parser.eventType == XmlPullParser.END_TAG && parser.name == "p") {
-                if (text.isNotEmpty() && text.last() != '\\n') text.append('\\n')
+                if (text.isNotEmpty() && text.last() != '\n') text.append('\n')
             }
             parser.next()
         }
