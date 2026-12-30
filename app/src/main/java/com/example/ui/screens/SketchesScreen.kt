@@ -18,7 +18,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.runtime.mutableStateOf as composeMutableStateOf
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,6 +46,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -335,12 +335,17 @@ private fun SpecialtyDrawingLibrarySheet(
         val drawing = selectedDrawing ?: return@LaunchedEffect
         previewReady = false
         snapshotError = null
-        svgContent = withContext(Dispatchers.IO) {
-            val file = File(drawing.filePath)
-            require(file.isFile && file.length() in 80..(512L * 1024L)) {
-                "ملف الرسم المحدد غير موجود أو يتجاوز الحجم المسموح."
+        try {
+            svgContent = withContext(Dispatchers.IO) {
+                val file = File(drawing.filePath)
+                require(file.isFile && file.length() in 80..(512L * 1024L)) {
+                    "ملف الرسم المحدد غير موجود أو يتجاوز الحجم المسموح."
+                }
+                file.readText(Charsets.UTF_8)
             }
-            file.readText(Charsets.UTF_8)
+        } catch (failure: Exception) {
+            svgContent = null
+            snapshotError = failure.localizedMessage ?: "تعذر فتح ملف الرسم."
         }
     }
 
