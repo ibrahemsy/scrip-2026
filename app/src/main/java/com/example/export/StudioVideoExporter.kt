@@ -23,6 +23,7 @@ import android.os.StatFs
 import android.provider.MediaStore
 import android.util.Log
 import com.example.drawing.StudioRenderer
+import com.example.drawing.VideoFrameLayer
 import com.example.model.ExportResolution
 import com.example.model.StudioProject
 import com.example.model.TransitionType
@@ -247,18 +248,24 @@ class StudioVideoExporter(private val context: Context) {
                     // Render into a reusable frame bitmap so scene transitions can blend
                     // the previous scene without depending on screenshots of the codec surface.
                     sceneFrameBitmap.eraseColor(Color.WHITE)
-                    val activeVideoClip = scene.videoClips.lastOrNull { clip ->
-                        tSec >= clip.startTimeSec && tSec < clip.startTimeSec + clip.durationSec
-                    }
-                    val videoFrameBitmap = activeVideoClip?.let { clip ->
-                        activeVideoRetrievers[clip.id]?.let { retriever ->
-                            val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
-                            val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
-                            runCatching {
-                                retriever.getFrameAtTime(sourceTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
-                            }.getOrNull()
+                    val activeVideoLayers = scene.videoClips
+                        .filter { clip ->
+                            tSec >= clip.startTimeSec &&
+                                tSec < clip.startTimeSec + clip.durationSec
                         }
-                    }
+                        .sortedBy { it.trackIndex }
+                        .mapNotNull { clip ->
+                            activeVideoRetrievers[clip.id]?.let { retriever ->
+                                val elapsedInClip = (tSec - clip.startTimeSec).coerceAtLeast(0f)
+                                val sourceTimeUs = ((clip.sourceStartSec + elapsedInClip) * 1_000_000f).toLong()
+                                runCatching {
+                                    retriever.getFrameAtTime(
+                                        sourceTimeUs,
+                                        MediaMetadataRetriever.OPTION_CLOSEST,
+                                    )?.let { bitmap -> VideoFrameLayer(clip, bitmap) }
+                                }.getOrNull()
+                            }
+                        }
                     renderer.drawSceneFrame(
                         canvas = sceneFrameCanvas,
                         width = width.toFloat(),
@@ -273,9 +280,11 @@ class StudioVideoExporter(private val context: Context) {
                         language = project.language,
                         selectedElementId = null,
                         showEditorOverlay = false,
-                        videoFrameBitmap = videoFrameBitmap,
+                        videoFrameLayers = activeVideoLayers,
                     )
-                    videoFrameBitmap?.recycle()
+                    activeVideoLayers.forEach { layer ->
+                        if (!layer.bitmap.isRecycled) layer.bitmap.recycle()
+                    }
 
                     val transitionState = SceneTransitionMath.calculate(
                         transition = scene.transition,
