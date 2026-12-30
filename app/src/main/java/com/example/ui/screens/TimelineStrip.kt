@@ -624,7 +624,7 @@ private fun VideoClipBar(
                                 (raw / snapIntervalSec).roundToInt() * snapIntervalSec
                             } else raw
                             val safeDelta = delta.coerceIn(
-                                -clip.startTimeSec,
+                                -minOf(clip.startTimeSec, clip.sourceStartSec),
                                 minOf(clip.durationSec - 0.5f, clip.sourceDurationSec - clip.sourceStartSec - 0.5f).coerceAtLeast(0f),
                             )
                             latest = clip.copy(
