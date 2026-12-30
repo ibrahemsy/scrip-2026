@@ -30,6 +30,7 @@ object StudioJsonCodec {
             put("scenes", encodeScenesArray(project.scenes))
             put("references", encodeReferencesArray(project.references))
             put("quizQuestions", encodeQuizArray(project.quizQuestions))
+            put("contentProfile", encodeContentProfileObject(project.contentProfile))
         }.toString(2)
     }
 
@@ -57,7 +58,34 @@ object StudioJsonCodec {
             scenes = decodeScenesArray(obj.optJSONArray("scenes") ?: JSONArray()),
             references = decodeReferencesArray(obj.optJSONArray("references") ?: JSONArray()),
             quizQuestions = decodeQuizArray(obj.optJSONArray("quizQuestions") ?: JSONArray()),
+            contentProfile = decodeContentProfileObject(obj.optJSONObject("contentProfile")),
             updatedAtMillis = obj.optLong("updatedAtMillis", System.currentTimeMillis()),
+        )
+    }
+
+    private fun encodeContentProfileObject(profile: ContentWorkflowProfile): JSONObject =
+        JSONObject().apply {
+            put("purpose", profile.purpose.id)
+            put("aiAssistanceMode", profile.aiAssistanceMode.id)
+            put("audience", profile.audience)
+            put("platform", profile.platform.id)
+            put("tone", profile.tone.id)
+            put("callToAction", profile.callToAction)
+            put("brandName", profile.brandName)
+            put("brandGuidelines", profile.brandGuidelines)
+        }
+
+    private fun decodeContentProfileObject(obj: JSONObject?): ContentWorkflowProfile {
+        if (obj == null) return ContentWorkflowProfile()
+        return ContentWorkflowProfile(
+            purpose = ContentPurpose.fromId(obj.optString("purpose", "education")),
+            aiAssistanceMode = AiAssistanceMode.fromId(obj.optString("aiAssistanceMode", "on_demand")),
+            audience = obj.optString("audience", ""),
+            platform = PublishingPlatform.fromId(obj.optString("platform", "universal")),
+            tone = CreativeTone.fromId(obj.optString("tone", "clear")),
+            callToAction = obj.optString("callToAction", ""),
+            brandName = obj.optString("brandName", ""),
+            brandGuidelines = obj.optString("brandGuidelines", ""),
         )
     }
 
