@@ -51,6 +51,10 @@ data class SlideObject(
     val align: String = "left",
     val imagePath: String = "",
     val lineWidthPt: Float = 1.5f,
+    val cropLeft: Int = 0,
+    val cropTop: Int = 0,
+    val cropRight: Int = 0,
+    val cropBottom: Int = 0,
     val zOrder: Int = 0,
 )
 
@@ -140,6 +144,10 @@ object PresentationDeckCodec {
                                     put("align", item.align)
                                     put("imagePath", item.imagePath)
                                     put("lineWidthPt", item.lineWidthPt.toDouble())
+                                    put("cropLeft", item.cropLeft)
+                                    put("cropTop", item.cropTop)
+                                    put("cropRight", item.cropRight)
+                                    put("cropBottom", item.cropBottom)
                                     put("zOrder", item.zOrder)
                                 })
                             }
@@ -178,6 +186,10 @@ object PresentationDeckCodec {
                     } ?: "left",
                     imagePath = obj.optString("imagePath", ""),
                     lineWidthPt = obj.optDouble("lineWidthPt", 1.5).toFloat().coerceIn(0f, 20f),
+                    cropLeft = obj.optInt("cropLeft", 0).coerceIn(0, 90),
+                    cropTop = obj.optInt("cropTop", 0).coerceIn(0, 90),
+                    cropRight = obj.optInt("cropRight", 0).coerceIn(0, 90),
+                    cropBottom = obj.optInt("cropBottom", 0).coerceIn(0, 90),
                     zOrder = obj.optInt("zOrder", objectIndex),
                 )
             }
