@@ -141,6 +141,8 @@ import com.example.model.ShapeKind
 import com.example.model.StudioProject
 import com.example.model.VideoClip
 import com.example.ui.theme.StudioTeal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun EditorScreen(
