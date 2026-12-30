@@ -117,6 +117,22 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
     val slide = deck.slides.getOrElse(currentSlideIndex) { deck.slides.first() }
     val selectedObject = slide.objects.firstOrNull { it.id == selectedObjectId }
 
+    fun updateDeck(updated: PresentationDeck) {
+        val localUpdate = updated.copy(updatedAtMillis = System.currentTimeMillis())
+        deck = localUpdate
+        decks = decks.filterNot { it.id == localUpdate.id } + localUpdate
+    }
+
+    fun updateSlide(updated: PresentationSlide) {
+        updateDeck(deck.copy(slides = deck.slides.mapIndexed { index, item ->
+            if (index == currentSlideIndex) updated else item
+        }))
+    }
+
+    fun updateObject(updated: SlideObject) {
+        updateSlide(slide.copy(objects = slide.objects.map { if (it.id == updated.id) updated else it }))
+    }
+
     val importPptx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -194,27 +210,7 @@ fun PresentationStudioScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    fun updateDeck(updated: PresentationDeck) {
-        deck = updated
-        decks = decks.filterNot { it.id == updated.id } + updated
-        scope.launch {
-            runCatching {
-                val saved = repository.save(updated)
-                deck = saved
-                decks = decks.filterNot { it.id == saved.id } + saved
-            }.onFailure { status = "تعذر حفظ العرض محلياً: ${it.localizedMessage}" }
-        }
-    }
 
-    fun updateSlide(updated: PresentationSlide) {
-        updateDeck(deck.copy(slides = deck.slides.mapIndexed { index, item ->
-            if (index == currentSlideIndex) updated else item
-        }))
-    }
-
-    fun updateObject(updated: SlideObject) {
-        updateSlide(slide.copy(objects = slide.objects.map { if (it.id == updated.id) updated else it }))
-    }
 
     LaunchedEffect(Unit) {
         runCatching {
