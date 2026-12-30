@@ -33,6 +33,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import org.json.JSONArray
 
 private const val TAG = "StudioAiGenerator"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
@@ -254,6 +255,37 @@ class StudioAiGenerator {
         return parseAiVectorArtwork(response.text.orEmpty(), kind)
     }
 
+
+    suspend fun reviseVectorArtwork(existing: AiVectorArtwork, kind: AiVisualKind, instructions: String): AiVectorArtwork {
+        val existingJson = JSONObject().apply {
+            put("title", existing.title)
+            put("strokes", JSONArray().apply {
+                existing.strokes.forEach { stroke ->
+                    put(JSONObject().apply {
+                        put("colorHex", stroke.colorHex.toInt())
+                        put("points", JSONArray().apply {
+                            stroke.points.forEach { point ->
+                                put(JSONObject().apply { put("x", point.x.toDouble()); put("y", point.y.toDouble()) })
+                            }
+                        })
+                    })
+                }
+            })
+        }
+        val prompt = buildString {
+            appendLine("Edit this existing vector illustration for a video editor and return the complete revised JSON matching the response schema.")
+            appendLine("Preserve all visual details the user did not ask to change. Do not start over unless explicitly requested.")
+            appendLine("Keep coordinates on the normalized 0..100 canvas. Original type: ${kind.labelAr}.")
+            appendLine("Current vector data:")
+            appendLine(existingJson.toString())
+            appendLine("Requested changes:")
+            appendLine(instructions.trim())
+            appendLine("Return the full updated vector, not a delta.")
+        }
+        val response = withTimeout(90_000L) { vectorArtworkModel.generateContent(prompt) }
+        return parseAiVectorArtwork(response.text.orEmpty(), kind)
+    }
+
     suspend fun generateRasterImage(userPrompt: String): Bitmap {
         val prompt = """
             Generate one original, high-quality image asset for direct use inside a video timeline.
@@ -271,6 +303,26 @@ class StudioAiGenerator {
             ?.firstOrNull()
             ?.image
             ?: throw IllegalStateException("لم يرجع نموذج الصور ملف صورة. أعد المحاولة أو عدّل الوصف.")
+    }
+
+
+    suspend fun editRasterImage(original: Bitmap, instructions: String): Bitmap {
+        val prompt = content {
+            image(original)
+            text(
+                """
+                Edit the supplied image according to the user's requested changes. This is an iterative edit of the same artwork, not an unrelated new image.
+                Preserve the original subject, composition, identity, camera angle and details not requested to change.
+                Apply only the requested edits. Keep the result clean and professional for a video timeline.
+                Do not add a watermark, signature, border, mockup or unrelated text.
+                User's requested changes:
+                ${instructions.trim()}
+                """.trimIndent()
+            )
+        }
+        val response = withTimeout(150_000L) { imageArtworkModel.generateContent(prompt) }
+        return response.candidates.firstOrNull()?.content?.parts?.filterIsInstance<ImagePart>()?.firstOrNull()?.image
+            ?: throw IllegalStateException("لم يُرجع نموذج الصور نسخة معدّلة. احتُفظ بالتصميم السابق.")
     }
 
     private fun isTransientFailure(e: Exception): Boolean {

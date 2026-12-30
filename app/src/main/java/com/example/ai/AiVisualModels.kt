@@ -27,4 +27,5 @@ data class AiVisualGenerationState(
     val statusText: String? = null,
     val errorText: String? = null,
     val preview: AiVisualPreview? = null,
+    val previousPreviews: List<AiVisualPreview> = emptyList(),
 )

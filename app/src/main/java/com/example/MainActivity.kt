@@ -313,6 +313,8 @@ private fun AcademiyatStudioApp(vm: StudioViewModel) {
                             onGenerateAiVisual = vm::generateAiVisual,
                             onAddAiVisualPreview = vm::addAiVisualPreviewToActiveScene,
                             onClearAiVisualPreview = vm::clearAiVisualPreview,
+                            onReviseAiVisual = vm::reviseAiVisual,
+                            onUndoAiVisualRevision = vm::undoAiVisualRevision,
                             onImportMusic = vm::attachMusicUri,
                             onImportAudioClip = vm::importAudioClip,
                             onMusicVolumeChange = vm::setMusicVolume,

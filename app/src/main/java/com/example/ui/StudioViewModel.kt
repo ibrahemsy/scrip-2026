@@ -105,6 +105,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _aiVisualGenerationState = MutableStateFlow(AiVisualGenerationState())
     val aiVisualGenerationState: StateFlow<AiVisualGenerationState> = _aiVisualGenerationState.asStateFlow()
+    private var aiVisualGenerationJob: Job? = null
 
     private val _destination = MutableStateFlow(AppDestination.CREATE)
     val destination: StateFlow<AppDestination> = _destination.asStateFlow()
@@ -1382,8 +1383,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (_aiVisualGenerationState.value.isGenerating) return
 
-        viewModelScope.launch {
-            val oldPreview = _aiVisualGenerationState.value.preview
+        aiVisualGenerationJob = viewModelScope.launch {
+            val oldState = _aiVisualGenerationState.value
+            val oldPreview = oldState.preview
+            val oldHistory = oldState.previousPreviews
             _aiVisualGenerationState.value = AiVisualGenerationState(
                 isGenerating = true,
                 statusText = if (kind == AiVisualKind.IMAGE) "جاري توليد الصورة..." else "جاري تصميم المسارات المتجهية..."
@@ -1423,7 +1426,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                 }
-                oldPreview?.imagePath?.let { previous -> withContext(Dispatchers.IO) { File(previous).delete() } }
+                val obsoletePaths = (oldHistory.mapNotNull { it.imagePath } + listOfNotNull(oldPreview?.imagePath)).distinct()
+                obsoletePaths.forEach { path -> withContext(Dispatchers.IO) { File(path).delete() } }
                 _aiVisualGenerationState.value = AiVisualGenerationState(
                     statusText = "اكتمل التوليد. راجع المعاينة ثم أضف العنصر إلى الفيديو.",
                     preview = preview,
@@ -1446,10 +1450,136 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+
     fun clearAiVisualPreview() {
-        val path = _aiVisualGenerationState.value.preview?.imagePath
+        aiVisualGenerationJob?.cancel()
+        aiVisualGenerationJob = null
+        val state = _aiVisualGenerationState.value
+        val paths = (state.previousPreviews.mapNotNull { it.imagePath } + listOfNotNull(state.preview?.imagePath)).distinct()
         _aiVisualGenerationState.value = AiVisualGenerationState()
-        if (!path.isNullOrBlank()) viewModelScope.launch(Dispatchers.IO) { File(path).delete() }
+        if (paths.isNotEmpty()) viewModelScope.launch(Dispatchers.IO) { paths.forEach { File(it).delete() } }
+    }
+
+
+    fun reviseAiVisual(instructions: String) {
+        val brief = instructions.trim()
+        val initialState = _aiVisualGenerationState.value
+        val currentPreview = initialState.preview ?: return
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _aiVisualGenerationState.value = initialState.copy(errorText = "المساعدة بالذكاء الاصطناعي متوقفة لهذا المشروع. فعّلها أولاً.")
+            return
+        }
+        if (brief.length < 3) {
+            _aiVisualGenerationState.value = initialState.copy(errorText = "اكتب التعديل المطلوب بوضوح.")
+            return
+        }
+        if (initialState.isGenerating) return
+        aiVisualGenerationJob = viewModelScope.launch {
+            _aiVisualGenerationState.value = initialState.copy(isGenerating = true, statusText = "جاري تنفيذ التعديل مع الحفاظ على التصميم الحالي...", errorText = null)
+            try {
+                val revisedPreview = when (currentPreview.kind) {
+                    AiVisualKind.IMAGE -> {
+                        val path = currentPreview.imagePath ?: throw IllegalStateException("ملف الصورة الحالية غير موجود.")
+                        val source = withContext(Dispatchers.IO) {
+                            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            BitmapFactory.decodeFile(path, bounds)
+                            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "تعذر قراءة الصورة الحالية." }
+                            val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 2048, 2048)
+                            val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }
+                            BitmapFactory.decodeFile(path, opts) ?: throw IllegalStateException("تعذر فتح الصورة الحالية للتعديل.")
+                        }
+                        val revisedBitmap = try { aiGenerator.editRasterImage(source, brief) } finally { source.recycle() }
+                        val output = try { saveAiVisualBitmap(revisedBitmap) } finally { revisedBitmap.recycle() }
+                        currentPreview.copy(
+                            id = UUID.randomUUID().toString(),
+                            prompt = currentPreview.prompt + "\n\nالتعديل: " + brief,
+                            imagePath = output.absolutePath,
+                        )
+                    }
+                    AiVisualKind.SHAPE, AiVisualKind.DRAWING -> {
+                        val revised = aiGenerator.reviseVectorArtwork(
+                            com.example.ai.AiVectorArtwork(currentPreview.title, currentPreview.strokes),
+                            currentPreview.kind,
+                            brief,
+                        )
+                        currentPreview.copy(
+                            id = UUID.randomUUID().toString(),
+                            title = revised.title,
+                            prompt = currentPreview.prompt + "\n\nالتعديل: " + brief,
+                            strokes = revised.strokes,
+                        )
+                    }
+                }
+                val latest = _aiVisualGenerationState.value
+                val combined = latest.previousPreviews + currentPreview
+                val expired = combined.dropLast(10)
+                _aiVisualGenerationState.value = latest.copy(
+                    isGenerating = false,
+                    statusText = "اكتمل التعديل. النسخة السابقة محفوظة ويمكنك التراجع.",
+                    errorText = null,
+                    preview = revisedPreview,
+                    previousPreviews = combined.takeLast(10),
+                )
+                expired.mapNotNull { it.imagePath }.distinct().forEach { oldPath ->
+                    withContext(Dispatchers.IO) { File(oldPath).delete() }
+                }
+            } catch (timeout: TimeoutCancellationException) {
+                Log.e(TAG, "AI visual revision timed out", timeout)
+                _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(
+                    isGenerating = false,
+                    statusText = "لم يتغير التصميم.",
+                    errorText = "انتهت مهلة التعديل. احتُفظ بالنسخة السابقة؛ اختصر الوصف أو أعد المحاولة."
+                )
+            } catch (cancelled: CancellationException) {
+                if (_aiVisualGenerationState.value.isGenerating) _aiVisualGenerationState.value = initialState
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "AI visual revision failed", failure)
+                _aiVisualGenerationState.value = _aiVisualGenerationState.value.copy(
+                    isGenerating = false,
+                    statusText = "لم يتغير التصميم.",
+                    errorText = "تعذر تنفيذ التعديل: ${failure.localizedMessage ?: "خطأ غير معروف"}. احتُفظ بالنسخة السابقة."
+                )
+            }
+        }
+    }
+
+    fun undoAiVisualRevision() {
+        val state = _aiVisualGenerationState.value
+        if (state.isGenerating) return
+        val previous = state.previousPreviews.lastOrNull() ?: return
+        val discardedPath = state.preview?.imagePath
+        _aiVisualGenerationState.value = state.copy(
+            statusText = "تم الرجوع إلى النسخة السابقة.",
+            errorText = null,
+            preview = previous,
+            previousPreviews = state.previousPreviews.dropLast(1),
+        )
+        if (!discardedPath.isNullOrBlank() && discardedPath != previous.imagePath) {
+            viewModelScope.launch(Dispatchers.IO) { File(discardedPath).delete() }
+        }
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Int {
+        var sample = 1
+        while (width / (sample * 2) >= maxWidth && height / (sample * 2) >= maxHeight) sample *= 2
+        return sample.coerceAtLeast(1)
+    }
+
+    private suspend fun saveAiVisualBitmap(bitmap: android.graphics.Bitmap): File = withContext(Dispatchers.IO) {
+        val directory = File(getApplication<Application>().cacheDir, "ai-visual-previews").apply { mkdirs() }
+        val output = File(directory, "ai_visual_${UUID.randomUUID()}.jpg")
+        try {
+            FileOutputStream(output).use { stream ->
+                require(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, stream)) { "تعذر حفظ الصورة المعدّلة." }
+                stream.flush()
+            }
+            require(output.isFile && output.length() > 0L) { "ملف الصورة المعدّلة فارغ." }
+            output
+        } catch (failure: Exception) {
+            output.delete()
+            throw failure
+        }
     }
 
     fun addAiVisualPreviewToActiveScene() {
@@ -1469,7 +1599,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     addImageElementFromUri(mediaAsset.localUri)
                     _destination.value = AppDestination.STUDIO
                     _toastMessage.value = "تم حفظ الصورة في مكتبة الوسائط وإضافتها إلى الفيديو."
-                    _aiVisualGenerationState.value = AiVisualGenerationState(statusText = "أضيفت الصورة إلى الفيديو وحُفظت في مكتبة الوسائط.")
+                    val obsoletePaths = (_aiVisualGenerationState.value.previousPreviews.mapNotNull { it.imagePath } + listOfNotNull(_aiVisualGenerationState.value.preview?.imagePath)).distinct()
+                    _aiVisualGenerationState.value = AiVisualGenerationState(statusText = "أضيفت الصورة إلى مكتبة الوسائط وحُفظت في الفيديو.")
+                    withContext(Dispatchers.IO) { obsoletePaths.forEach { File(it).delete() } }
                     withContext(Dispatchers.IO) { file.delete() }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -1502,6 +1634,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _selectedElementId.value = element.id
         _destination.value = AppDestination.STUDIO
         _toastMessage.value = "تم إدراج «${preview.title}» كعنصر متجهي قابل للتحرير في الفيديو."
+        _aiVisualGenerationState.value.previousPreviews.mapNotNull { it.imagePath }.forEach { path ->
+            viewModelScope.launch(Dispatchers.IO) { File(path).delete() }
+        }
         _aiVisualGenerationState.value = AiVisualGenerationState(statusText = "أُضيف التصميم المتجهي إلى الفيديو.")
     }
 

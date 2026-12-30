@@ -230,6 +230,8 @@ fun EditorScreen(
     onGenerateAiVisual: (String, AiVisualKind) -> Unit = { _, _ -> },
     onAddAiVisualPreview: () -> Unit = {},
     onClearAiVisualPreview: () -> Unit = {},
+    onReviseAiVisual: (String) -> Unit = {},
+    onUndoAiVisualRevision: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (project == null || project.scenes.isEmpty()) {
@@ -284,6 +286,7 @@ fun EditorScreen(
     var showAiVisualDialog by remember { mutableStateOf(false) }
     var aiVisualPrompt by remember { mutableStateOf("") }
     var selectedAiVisualKind by remember { mutableStateOf(AiVisualKind.DRAWING) }
+    var aiVisualRevisionPrompt by remember { mutableStateOf("") }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onImportImage(uri)
@@ -1070,6 +1073,47 @@ fun EditorScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                    }
+
+                    if (preview != null) {
+                        Text("اطلب تعديلات على التصميم الحالي", style = MaterialTheme.typography.titleSmall)
+                        OutlinedTextField(
+                            value = aiVisualRevisionPrompt,
+                            onValueChange = { aiVisualRevisionPrompt = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                            maxLines = 4,
+                            enabled = !aiVisualGenerationState.isGenerating,
+                            label = { Text("ما الذي تريد تغييره؟") },
+                            placeholder = { Text("مثال: غيّر لون الخلفية إلى الأزرق، كبّر العنصر الرئيسي، واحذف التفاصيل الزائدة") },
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(
+                                onClick = { onReviseAiVisual(aiVisualRevisionPrompt); aiVisualRevisionPrompt = "" },
+                                enabled = aiVisualRevisionPrompt.trim().length >= 3 && !aiVisualGenerationState.isGenerating,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("تنفيذ التعديل")
+                            }
+                            if (aiVisualGenerationState.previousPreviews.isNotEmpty()) {
+                                TextButton(onClick = onUndoAiVisualRevision, enabled = !aiVisualGenerationState.isGenerating) {
+                                    Text("تراجع عن التعديل")
+                                }
+                            }
+                        }
+                        if (aiVisualGenerationState.previousPreviews.isNotEmpty()) {
+                            Text(
+                                "توجد ${aiVisualGenerationState.previousPreviews.size} نسخ سابقة محفوظة.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     if (preview != null) {
                         Card(
