@@ -89,6 +89,15 @@ object StudioJsonCodec {
         )
     }
 
+    fun encodeContentProfile(profile: ContentWorkflowProfile): String =
+        encodeContentProfileObject(profile).toString()
+
+    fun decodeContentProfile(json: String): ContentWorkflowProfile = try {
+        decodeContentProfileObject(JSONObject(json))
+    } catch (_: Exception) {
+        ContentWorkflowProfile()
+    }
+
     fun encodeScenes(scenes: List<StudioScene>): String = encodeScenesArray(scenes).toString()
 
     fun decodeScenes(json: String): List<StudioScene> {
