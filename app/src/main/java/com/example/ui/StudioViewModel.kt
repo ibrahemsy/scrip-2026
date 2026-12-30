@@ -30,6 +30,8 @@ import com.example.model.BoardTheme
 import com.example.model.CameraKeyframe
 import com.example.model.CanvasElement
 import com.example.model.CustomStroke
+import com.example.model.ContentWorkflowProfile
+import com.example.model.AiAssistanceMode
 import com.example.model.ElementAnimation
 import com.example.model.ElementType
 import com.example.model.ExportResolution
@@ -95,6 +97,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     // Create / AI Studio state
     private val _selectedDomain = MutableStateFlow(com.example.model.StudioDomain.GENERAL)
     val selectedDomain: StateFlow<com.example.model.StudioDomain> = _selectedDomain.asStateFlow()
+
+    private val _contentProfile = MutableStateFlow(ContentWorkflowProfile())
+    val contentProfile: StateFlow<ContentWorkflowProfile> = _contentProfile.asStateFlow()
 
     private val _activeLabId = MutableStateFlow("studio3d")
     val activeLabId: StateFlow<String> = _activeLabId.asStateFlow()
@@ -226,6 +231,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setTargetScenes(count: Int) { _targetScenes.value = count.coerceIn(2, 8) }
+    fun setContentProfile(profile: ContentWorkflowProfile) {
+        _contentProfile.value = profile
+        _activeProject.value?.let { mutateProject(pushUndo = true) { current -> current.copy(contentProfile = profile) } }
+    }
     fun setExportResolution(res: ExportResolution) { _exportResolution.value = res }
 
     fun setSelectedDomain(domain: com.example.model.StudioDomain) {
@@ -249,6 +258,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun askExplainAnything(topic: String, levelAr: String) {
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _toastMessage.value = "المساعدة بالذكاء الاصطناعي متوقفة لهذا المشروع."
+            return
+        }
         val domain = _activeProject.value?.domain ?: _selectedDomain.value
         val lang = _activeProject.value?.language ?: _appLanguage.value
         viewModelScope.launch {
@@ -296,6 +309,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun clearVoiceError() { _voiceErrorText.value = null }
 
     fun generateGeminiVoiceForActiveScene() {
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _voiceErrorText.value = "فعّل المساعدة بالذكاء الاصطناعي لهذا المشروع أولاً."
+            return
+        }
         val scene = activeSceneOrNull() ?: return
         val proj = _activeProject.value ?: return
         val text = scene.narration.ifBlank { scene.title }.trim()
@@ -339,6 +356,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun generateGeminiVoiceForAllScenes() {
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _voiceErrorText.value = "فعّل المساعدة بالذكاء الاصطناعي لهذا المشروع أولاً."
+            return
+        }
         val proj = _activeProject.value ?: return
         if (proj.scenes.isEmpty()) return
         val voice = _selectedGeminiVoice.value
@@ -457,6 +478,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun generateWithAi() {
         val text = _scriptInput.value.trim()
+        if (_contentProfile.value.aiAssistanceMode == AiAssistanceMode.OFF) {
+            _generationState.value = GenerationState.Error("المساعدة بالذكاء الاصطناعي متوقفة. غيّر وضع المساعدة إلى عند الطلب أو الإرشاد.")
+            return
+        }
         if (text.length < 4) {
             _generationState.value = GenerationState.Error("يرجى كتابة موضوع الدرس أو النص أولاً (4 أحرف على الأقل).")
             return
@@ -475,10 +500,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     fontStyle = _selectedFont.value,
                     handStyle = _selectedHand.value,
                     enableVoice = _enableVoice.value,
+                    contentProfile = _contentProfile.value,
                     onStatus = { status, preview ->
                         _generationState.value = GenerationState.Generating(status, preview)
                     }
-                ).copy(geminiVoiceName = _selectedGeminiVoice.value.id)
+                ).copy(
+                    geminiVoiceName = _selectedGeminiVoice.value.id,
+                    contentProfile = _contentProfile.value,
+                )
                 repository.save(project)
                 _generationState.value = GenerationState.Idle
                 openProject(project, autoPlay = true)
@@ -514,7 +543,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             fontStyle = _selectedFont.value,
             handStyle = _selectedHand.value,
             enableVoice = _enableVoice.value,
-        )
+        ).copy(contentProfile = _contentProfile.value)
         saveSilently(project)
         _generationState.value = GenerationState.Idle
         openProject(project, autoPlay = true)
@@ -531,6 +560,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             handStyle = _selectedHand.value,
             enableVoice = _enableVoice.value,
             geminiVoiceName = _selectedGeminiVoice.value.id,
+            contentProfile = _contentProfile.value,
             scenes = listOf(
                 StudioScene(
                     title = "المشهد 1",
@@ -584,6 +614,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _selectedFont.value = project.fontStyle
         _selectedHand.value = project.handStyle
         _enableVoice.value = project.enableVoice
+        _contentProfile.value = project.contentProfile
         _selectedGeminiVoice.value = GeminiVoicePreset.fromId(project.geminiVoiceName)
         _activeSceneIndex.value = 0
         _selectedElementId.value = null
