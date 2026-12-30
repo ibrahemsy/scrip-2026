@@ -1190,6 +1190,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun updateActiveSceneMeta(
         title: String,
         narration: String,
+        subtitleText: String,
+        showSubtitle: Boolean,
         durationSec: Float,
         cameraStart: CameraKeyframe,
         cameraEnd: CameraKeyframe,
@@ -1200,6 +1202,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(
                 title = title.trim().ifBlank { it.title },
                 narration = narration.trim(),
+                subtitleText = subtitleText.trim(),
+                showSubtitle = showSubtitle && subtitleText.isNotBlank(),
                 durationSec = durationSec.coerceIn(3f, 30f),
                 cameraStart = cameraStart,
                 cameraEnd = cameraEnd,
