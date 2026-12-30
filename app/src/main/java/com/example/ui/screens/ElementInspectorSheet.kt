@@ -105,6 +105,10 @@ fun ElementInspectorSheet(
     var isVisible by remember(element.id) { mutableStateOf(element.isVisible) }
     var isLocked by remember(element.id) { mutableStateOf(element.isLocked) }
     var backgroundTolerance by remember(element.id) { mutableFloatStateOf(42f) }
+    var cropLeft by remember(element.id) { mutableFloatStateOf(element.imageCropLeft) }
+    var cropTop by remember(element.id) { mutableFloatStateOf(element.imageCropTop) }
+    var cropRight by remember(element.id) { mutableFloatStateOf(element.imageCropRight) }
+    var cropBottom by remember(element.id) { mutableFloatStateOf(element.imageCropBottom) }
     val availableAnimations = remember(element.type) {
         ElementAnimation.entries.filter {
             element.type == ElementType.IMAGE || it != ElementAnimation.REVEAL_IMAGE
@@ -185,6 +189,51 @@ fun ElementInspectorSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (element.type == ElementType.IMAGE) {
+                Text("اقتصاص الصورة", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "قص غير إتلافي: حرّك حدود القص، ويمكنك تعديلها لاحقاً أو إعادة ضبطها. لا تتغير الصورة الأصلية.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                listOf(
+                    "اليسار" to cropLeft,
+                    "الأعلى" to cropTop,
+                    "اليمين" to cropRight,
+                    "الأسفل" to cropBottom,
+                ).forEachIndexed { index, (label, value) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium)
+                        Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Slider(
+                        value = value,
+                        onValueChange = { next ->
+                            when (index) {
+                                0 -> cropLeft = next
+                                1 -> cropTop = next
+                                2 -> cropRight = next
+                                else -> cropBottom = next
+                            }
+                        },
+                        valueRange = 0f..0.4f,
+                    )
+                }
+                Button(
+                    onClick = {
+                        cropLeft = 0f
+                        cropTop = 0f
+                        cropRight = 0f
+                        cropBottom = 0f
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("إعادة ضبط الاقتصاص")
+                }
             }
             if (element.type == ElementType.IMAGE) {
                 Text("قص الخلفية", style = MaterialTheme.typography.titleSmall)
@@ -392,6 +441,10 @@ fun ElementInspectorSheet(
                                 startTimeSec = startTime,
                                 durationSec = duration,
                                 animationSpeed = animationSpeed,
+                                imageCropLeft = cropLeft,
+                                imageCropTop = cropTop,
+                                imageCropRight = cropRight,
+                                imageCropBottom = cropBottom,
                                 animation = animation,
                                 colorHex = colorHex,
                                 sketchId = sketchId,

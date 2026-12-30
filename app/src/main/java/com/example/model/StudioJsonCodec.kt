@@ -154,6 +154,10 @@ object StudioJsonCodec {
                     put("widthNorm", el.widthNorm.toDouble())
                     put("sketchId", el.sketchId)
                     put("imageUri", el.imageUri)
+                    put("imageCropLeft", el.imageCropLeft.toDouble())
+                    put("imageCropTop", el.imageCropTop.toDouble())
+                    put("imageCropRight", el.imageCropRight.toDouble())
+                    put("imageCropBottom", el.imageCropBottom.toDouble())
                     put("shapeKind", el.shapeKind.id)
                     put("zIndex", el.zIndex)
                     put("isVisible", el.isVisible)
@@ -216,6 +220,10 @@ object StudioJsonCodec {
                 widthNorm = obj.optDouble("widthNorm", 0.52).toFloat().coerceIn(0.18f, 0.92f),
                 sketchId = obj.optString("sketchId", "lightbulb"),
                 imageUri = obj.optString("imageUri", ""),
+                imageCropLeft = obj.optDouble("imageCropLeft", 0.0).toFloat().coerceIn(0f, 0.4f),
+                imageCropTop = obj.optDouble("imageCropTop", 0.0).toFloat().coerceIn(0f, 0.4f),
+                imageCropRight = obj.optDouble("imageCropRight", 0.0).toFloat().coerceIn(0f, 0.4f),
+                imageCropBottom = obj.optDouble("imageCropBottom", 0.0).toFloat().coerceIn(0f, 0.4f),
                 shapeKind = ShapeKind.fromId(obj.optString("shapeKind", "round_rect")),
                 customStrokes = strokes,
                 zIndex = obj.optInt("zIndex", i),
