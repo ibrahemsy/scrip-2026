@@ -220,6 +220,15 @@ data class VideoClip(
     val sourceDurationSec: Float = durationSec,
     val audioVolume: Float = 1f,
     val isAudioMuted: Boolean = false,
+    /** Visual lane index; higher tracks are composited above lower tracks. */
+    val trackIndex: Int = 0,
+    /** Normalized centre position of the video layer inside the scene frame. */
+    val centerX: Float = 0.5f,
+    val centerY: Float = 0.5f,
+    /** Normalized frame width and height occupied by this layer. */
+    val widthNorm: Float = 1f,
+    val heightNorm: Float = 1f,
+    val opacity: Float = 1f,
 )
 
 data class StudioScene(
