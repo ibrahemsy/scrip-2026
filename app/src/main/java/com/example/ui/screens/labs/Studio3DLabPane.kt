@@ -145,6 +145,7 @@ fun Studio3DLabPane(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (customModelOverride == null) {
+            LabSectionHeading("اختيار النموذج", "اختر نموذجاً جاهزاً أو استورد ملف OBJ ثلاثي الأبعاد.")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(builtinChoices, key = { it.id }) { choice ->
                     FilterChip(
@@ -168,6 +169,7 @@ fun Studio3DLabPane(
             }
         }
 
+        LabSectionHeading("مساحة العرض ثلاثي الأبعاد", "اسحب لتدوير النموذج ومراجعة تفاصيله من زوايا مختلفة.")
         // Interactive 3D Viewport
         Card(
             shape = RoundedCornerShape(22.dp),
@@ -221,6 +223,7 @@ fun Studio3DLabPane(
             }
         }
 
+        LabSectionHeading("أوضاع العرض", "تحكم بالدوران التلقائي والشفافية والتسميات.")
         // Mode Chips
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -244,6 +247,7 @@ fun Studio3DLabPane(
             }
         }
 
+        LabSectionHeading("أدوات التحكم بالمجسم", "اضبط التفكيك والمقطع العرضي ومستوى التقريب.")
         // Controls Card
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -262,8 +266,8 @@ fun Studio3DLabPane(
             }
         }
 
+        LabSectionHeading("أجزاء النموذج", "أظهر الأجزاء أو أخفها، واختر جزءاً لقراءة وصفه.")
         // Part Visibility & Inspection
-        Text("أجزاء النموذج (اضغط لإظهار أو إخفاء)", style = MaterialTheme.typography.titleSmall)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(model.parts, key = { it.id }) { part ->
                 val hidden = part.id in hiddenPartIds

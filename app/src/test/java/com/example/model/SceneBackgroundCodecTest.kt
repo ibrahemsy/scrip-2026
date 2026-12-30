@@ -73,6 +73,51 @@ class SceneBackgroundCodecTest {
     }
 
     @Test
+    fun contentWorkflowProfileIsPersistedWithProject() {
+        val profile = ContentWorkflowProfile(
+            purpose = ContentPurpose.MARKETING,
+            aiAssistanceMode = AiAssistanceMode.GUIDED,
+            audience = "أصحاب المشاريع الصغيرة",
+            platform = PublishingPlatform.INSTAGRAM_REELS,
+            tone = CreativeTone.PERSUASIVE,
+            callToAction = "اطلب عرض السعر",
+            brandName = "Academiyat",
+            brandGuidelines = "ألوان كحلية وذهبية، تجنب الوعود غير المثبتة",
+        )
+        val project = StudioProject(
+            id = "marketing-brief",
+            title = "حملة تسويقية",
+            contentProfile = profile,
+            scenes = listOf(
+                StudioScene(
+                    id = "shot-1",
+                    title = "المشهد الأول",
+                    visualPrompt = "لقطة منتج على خلفية بسيطة",
+                    videoGenerationPrompt = "Slow product reveal with soft studio lighting",
+                    audioDirection = "موسيقى تجارية خفيفة",
+                ),
+            ),
+        )
+
+        val restored = StudioJsonCodec.decodeProject(StudioJsonCodec.encodeProject(project))
+
+        assertEquals(profile, restored.contentProfile)
+        assertEquals("Slow product reveal with soft studio lighting", restored.scenes.first().videoGenerationPrompt)
+        assertEquals("موسيقى تجارية خفيفة", restored.scenes.first().audioDirection)
+    }
+
+    @Test
+    fun projectsWithoutContentProfileRemainCompatible() {
+        val legacy = """{"id":"legacy-profile","title":"مشروع قديم","scenes":[{"id":"s1","title":"مشهد قديم","durationSec":8.0,"elements":[],"audioClips":[]}]}"""
+        val restored = StudioJsonCodec.decodeProject(legacy)
+
+        assertEquals(ContentWorkflowProfile(), restored.contentProfile)
+        assertEquals("", restored.scenes.first().visualPrompt)
+        assertEquals("", restored.scenes.first().videoGenerationPrompt)
+        assertEquals("", restored.scenes.first().audioDirection)
+    }
+
+    @Test
     fun elementAnimationSpeedIsSavedAndRestored() {
         val project = StudioProject(
             id = "element-speed-project",

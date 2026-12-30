@@ -58,6 +58,7 @@ fun RepairLabPane(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LabSectionHeading("اختيار الجهاز", "حدد الجهاز لعرض العطل الشائع وخطة الفحص المناسبة.")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(MedicalRepairKnowledge.repairModules, key = { it.id }) { mod ->
                 FilterChip(
@@ -93,7 +94,7 @@ fun RepairLabPane(
             }
         }
 
-        Text("الأدوات المطلوبة", style = MaterialTheme.typography.titleSmall)
+        LabSectionHeading("أدوات العمل", "الأدوات التي يتطلبها سيناريو الفحص والصيانة.")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(module.tools) { tool ->
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
@@ -105,7 +106,7 @@ fun RepairLabPane(
             }
         }
 
-        Text("إجراء الصيانة التفاعلي (10 خطوات)", style = MaterialTheme.typography.titleMedium)
+        LabSectionHeading("خطوات الصيانة", "اتبع الخطوات بالترتيب ولا تتجاوز تنبيهات السلامة.")
         module.steps.forEach { step ->
             val selected = step.number == activeStepNum
             Card(
@@ -129,7 +130,7 @@ fun RepairLabPane(
             }
         }
 
-        Text("اختبار معرفي للمتعلم", style = MaterialTheme.typography.titleMedium)
+        LabSectionHeading("اختبر فهمك", "أسئلة قصيرة لمراجعة خطوات التشخيص ومبادئ الصيانة.")
         module.quiz.forEach { q ->
             val chosen = selectedAnswers[q.id]
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(16.dp)) {

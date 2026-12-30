@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,12 @@ fun LabsHubScreen(
         }
     }
 
+    LaunchedEffect(visibleModules) {
+        if (visibleModules.isNotEmpty() && visibleModules.none { it.id == activeLabId }) {
+            activeLabId = visibleModules.first().id
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
             Column(
@@ -69,8 +76,25 @@ fun LabsHubScreen(
                         Text("مراكز الدراسة والمختبرات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("${modules.size} مختبراً تخصصياً • اختر المجال أو ابحث عنه", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                        Text(activeModule.accuracyTag.labelAr, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                }
+                if (visibleModules.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(activeModule.titleAr, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(activeModule.subtitleAr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "نوع المحرك: " + activeModule.engineType + " • " + activeModule.accuracyTag.labelAr,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
                     }
                 }
                 OutlinedTextField(
@@ -80,6 +104,12 @@ fun LabsHubScreen(
                     singleLine = true,
                     placeholder = { Text("ابحث عن مختبر: طب، لغات، محاسبة، هندسة...") },
                     shape = MaterialTheme.shapes.large,
+                )
+                Text(
+                    "المجالات المتاحة: " + visibleModules.size + " من " + modules.size,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -94,13 +124,25 @@ fun LabsHubScreen(
                         )
                     }
                 }
-                if (visibleModules.isEmpty()) {
-                    Text("لا توجد نتائج مطابقة. جرّب كلمة بحث أخرى.", modifier = Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.bodySmall)
-                }
             }
         }
 
-        when (activeLabId) {
+        if (visibleModules.isEmpty()) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Rounded.Science, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("لا توجد مختبرات تطابق البحث", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "جرّب كلمة أوسع مثل: علوم، هندسة، طب أو لغات.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            when (activeLabId) {
             "studio3d" -> Studio3DLabPane(
                 initialModelId = target3DModelId,
                 onInsertSnapshotToBoard = onInsertSnapshotToBoard,
@@ -123,6 +165,29 @@ fun LabsHubScreen(
             "weather" -> WeatherLabPane(modifier = Modifier.weight(1f))
             "code" -> CodeLabPane(modifier = Modifier.weight(1f))
             else -> StudyToolsLabPane(labId = activeLabId, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LabSectionHeading(
+    title: String,
+    description: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (!description.isNullOrBlank()) {
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

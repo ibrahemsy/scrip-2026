@@ -61,6 +61,7 @@ fun PhysicsLabPane(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LabSectionHeading("اختيار التجربة", "انتقل بين حركة المقذوفات والبندول لمقارنة النماذج الفيزيائية.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PhysicsExp.entries.forEach { exp ->
                 FilterChip(selected = experiment == exp, onClick = { experiment = exp }, label = { Text(exp.labelAr) })
@@ -103,6 +104,7 @@ private fun ProjectileSimSection() {
 
     val current = PhysicsSimulationEngine.sampleProjectileAt(params, timeSec.coerceAtMost(summary.flightTimeSec))
 
+    LabSectionHeading("محاكاة حركة المقذوف", "تابع المسار ومتجه السرعة خلال زمن الرحلة.")
     Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.55f).padding(12.dp)) {
@@ -140,12 +142,14 @@ private fun ProjectileSimSection() {
         }
     }
 
+    LabSectionHeading("نتائج المقذوف", "المدى الأفقي وأقصى ارتفاع وزمن الطيران.")
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MetricChip("المدى الأفقي", "${"%.1f".format(summary.rangeM)} m", Modifier.weight(1f))
         MetricChip("أقصى ارتفاع", "${"%.1f".format(summary.maxHeightM)} m", Modifier.weight(1f))
         MetricChip("زمن الطيران", "${"%.2f".format(summary.flightTimeSec)} s", Modifier.weight(1f))
     }
 
+    LabSectionHeading("معاملات المقذوف", "اضبط السرعة الابتدائية وزاوية الإطلاق وشدة الجاذبية.")
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("السرعة الابتدائية v₀: ${"%.0f".format(speed)} m/s", style = MaterialTheme.typography.labelLarge)
@@ -178,6 +182,7 @@ private fun PendulumSimSection() {
     val period = PhysicsSimulationEngine.pendulumSmallAnglePeriod(lengthM, 9.81f)
     val totalE = state.totalEnergyJ.coerceAtLeast(0.001f)
 
+    LabSectionHeading("محاكاة البندول", "شاهد الحركة الدورية وتأثير طول الخيط وزاوية البدء والتخميد.")
     Card(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
             Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.45f).padding(12.dp)) {
@@ -202,6 +207,7 @@ private fun PendulumSimSection() {
         }
     }
 
+    LabSectionHeading("الطاقة ومعاملات البندول", "قارن طاقتي الحركة والوضع ثم عدّل خصائص التجربة.")
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), shape = RoundedCornerShape(18.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("طاقة الحركة KE: ${"%.2f".format(state.kineticEnergyJ)} J", style = MaterialTheme.typography.labelSmall)

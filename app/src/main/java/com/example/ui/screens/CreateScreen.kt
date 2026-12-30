@@ -54,7 +54,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +78,11 @@ import com.example.model.AspectRatioPreset
 import com.example.model.BoardFontStyle
 import com.example.model.BoardTheme
 import com.example.model.GenerationState
+import com.example.model.ContentWorkflowProfile
+import com.example.model.ContentPurpose
+import com.example.model.AiAssistanceMode
+import com.example.model.PublishingPlatform
+import com.example.model.CreativeTone
 import com.example.model.HandStyle
 import com.example.model.StudioProject
 import com.example.model.StudioTemplates
@@ -94,6 +102,7 @@ fun CreateStudioScreen(
     scriptInput: String,
     targetScenes: Int,
     selectedDomain: com.example.model.StudioDomain,
+    contentProfile: ContentWorkflowProfile,
     language: AppLanguage,
     aspectRatio: AspectRatioPreset,
     selectedTheme: BoardTheme,
@@ -105,6 +114,7 @@ fun CreateStudioScreen(
     onScriptChange: (String) -> Unit,
     onTargetScenesChange: (Int) -> Unit,
     onDomainChange: (com.example.model.StudioDomain) -> Unit,
+    onContentProfileChange: (ContentWorkflowProfile) -> Unit,
     onOpenDomainLab: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onAspectChange: (AspectRatioPreset) -> Unit,
@@ -125,6 +135,17 @@ fun CreateStudioScreen(
     val isGenerating = generationState is GenerationState.Generating
     val context = LocalContext.current
     val previewRenderer = remember(context) { WhiteboardRenderer(context) }
+    var showBrandDetails by remember(
+        contentProfile.brandName,
+        contentProfile.callToAction,
+        contentProfile.brandGuidelines,
+    ) {
+        mutableStateOf(
+            contentProfile.brandName.isNotBlank() ||
+                contentProfile.callToAction.isNotBlank() ||
+                contentProfile.brandGuidelines.isNotBlank()
+        )
+    }
 
     Column(
         modifier = modifier
@@ -197,6 +218,12 @@ fun CreateStudioScreen(
                 }
             }
 
+            CreateSectionHeading(
+                number = "01",
+                title = "حدد مجال المشروع",
+                description = "اختر التخصص؛ سيقترح البرنامج بيئة العمل والمختبر المناسبين.",
+            )
+
             // Domain Workspace Selector (Unified Studio -> Specialized Workspaces)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -231,6 +258,129 @@ fun CreateStudioScreen(
                     }
                 }
             }
+
+            CreateSectionHeading(
+                number = "02",
+                title = "خطة المحتوى والجمهور",
+                description = "حدد هدف الفيديو وطريقة المساعدة والمنصة والنبرة والجمهور.",
+            )
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("موجز المحتوى واستراتيجية الإنتاج", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "اختر هدف الفيديو والجمهور والمنصة. ستتغير بنية السيناريو والمشاهد وفق ذلك.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text("هدف المحتوى", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(ContentPurpose.entries, key = { it.id }) { option ->
+                            FilterChip(
+                                selected = contentProfile.purpose == option,
+                                onClick = { onContentProfileChange(contentProfile.copy(purpose = option)) },
+                                label = { Text(option.labelAr) },
+                            )
+                        }
+                    }
+                    Text("دعم الذكاء الاصطناعي", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(AiAssistanceMode.entries, key = { it.id }) { option ->
+                            FilterChip(
+                                selected = contentProfile.aiAssistanceMode == option,
+                                onClick = { onContentProfileChange(contentProfile.copy(aiAssistanceMode = option)) },
+                                label = { Text(option.labelAr) },
+                            )
+                        }
+                    }
+                    Text(
+                        when (contentProfile.aiAssistanceMode) {
+                            AiAssistanceMode.OFF -> "التوليد والشرح الصوتي بالذكاء الاصطناعي متوقفان؛ يظل التحرير اليدوي والتقسيم المحلي متاحين."
+                            AiAssistanceMode.ON_DEMAND -> "الذكاء الاصطناعي لا ينفذ أي خطوة تلقائياً؛ استخدمه عندما تطلب ذلك."
+                            AiAssistanceMode.GUIDED -> "المساعدة تكون خطوة بخطوة عند طلبها، مع إعداد تعليمات إنتاج تفصيلية لكل مشهد."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text("منصة النشر", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(PublishingPlatform.entries, key = { it.id }) { option ->
+                            FilterChip(
+                                selected = contentProfile.platform == option,
+                                onClick = { onContentProfileChange(contentProfile.copy(platform = option)) },
+                                label = { Text(option.labelAr) },
+                            )
+                        }
+                    }
+                    Text("النبرة الإبداعية", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(CreativeTone.entries, key = { it.id }) { option ->
+                            FilterChip(
+                                selected = contentProfile.tone == option,
+                                onClick = { onContentProfileChange(contentProfile.copy(tone = option)) },
+                                label = { Text(option.labelAr) },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = contentProfile.audience,
+                        onValueChange = { onContentProfileChange(contentProfile.copy(audience = it)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("الجمهور المستهدف") },
+                        placeholder = { Text("مثال: طلاب المرحلة الثانوية أو أصحاب المتاجر") },
+                    )
+                    TextButton(
+                        onClick = { showBrandDetails = !showBrandDetails },
+                        modifier = Modifier.align(Alignment.Start).testTag("create_brand_details_toggle"),
+                    ) {
+                        Text(
+                            if (showBrandDetails) "إخفاء تفاصيل الهوية والحملة" else "إعدادات اختيارية للهوية والحملة"
+                        )
+                    }
+                    AnimatedVisibility(visible = showBrandDetails) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = contentProfile.brandName,
+                                onValueChange = { onContentProfileChange(contentProfile.copy(brandName = it)) },
+                                modifier = Modifier.fillMaxWidth().testTag("create_brand_name"),
+                                singleLine = true,
+                                label = { Text("اسم العلامة التجارية (اختياري)") },
+                            )
+                            OutlinedTextField(
+                                value = contentProfile.callToAction,
+                                onValueChange = { onContentProfileChange(contentProfile.copy(callToAction = it)) },
+                                modifier = Modifier.fillMaxWidth().testTag("create_call_to_action"),
+                                singleLine = true,
+                                label = { Text("الدعوة إلى الإجراء CTA") },
+                                placeholder = { Text("مثال: اشترك الآن، سجّل في الدورة، اطلب عرض السعر") },
+                            )
+                            OutlinedTextField(
+                                value = contentProfile.brandGuidelines,
+                                onValueChange = { onContentProfileChange(contentProfile.copy(brandGuidelines = it)) },
+                                modifier = Modifier.fillMaxWidth().testTag("create_brand_guidelines"),
+                                minLines = 2,
+                                maxLines = 3,
+                                label = { Text("تعليمات الهوية البصرية أو قيود المحتوى") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            CreateSectionHeading(
+                number = "03",
+                title = "اختر نقطة البداية",
+                description = "ابدأ بقالب قابل للتعديل أو افتح لوحة فارغة.",
+            )
 
             // Templates Carousel
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -272,6 +422,12 @@ fun CreateStudioScreen(
                     }
                 }
             }
+
+            CreateSectionHeading(
+                number = "04",
+                title = "اكتب محتوى الفيديو",
+                description = "أدخل نص الدرس أو الفكرة، ويمكنك اختيار مثال جاهز للبدء.",
+            )
 
             // AI Script Generator Card
             Card(
@@ -317,6 +473,12 @@ fun CreateStudioScreen(
                     }
                 }
             }
+
+            CreateSectionHeading(
+                number = "05",
+                title = "إعدادات الفيديو والصوت",
+                description = "اضبط الأبعاد واللغة والسبورة والخط والصوت وعدد المشاهد.",
+            )
 
             // Project Defaults Card
             Card(
@@ -423,6 +585,12 @@ fun CreateStudioScreen(
                 }
             }
 
+            CreateSectionHeading(
+                number = "06",
+                title = "راجع ثم أنشئ",
+                description = "أنشئ المشروع بمساعدة الذكاء الاصطناعي أو قسّم نصك محلياً دون توليد.",
+            )
+
             AnimatedVisibility(visible = generationState is GenerationState.Generating) {
                 val st = generationState as? GenerationState.Generating
                 if (st != null) {
@@ -453,7 +621,7 @@ fun CreateStudioScreen(
 
             Button(
                 onClick = onGenerateAi,
-                enabled = !isGenerating,
+                enabled = !isGenerating && contentProfile.aiAssistanceMode != AiAssistanceMode.OFF,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(54.dp).testTag("generate_ai_button"),
             ) {
@@ -477,3 +645,37 @@ fun CreateStudioScreen(
         }
     }
 }
+
+@Composable
+private fun CreateSectionHeading(number: String, title: String, description: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Box(
+                modifier = Modifier.size(34.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    number,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
