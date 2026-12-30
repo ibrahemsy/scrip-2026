@@ -197,6 +197,69 @@ data class StudioScene(
     val audioClips: List<AudioClip> = emptyList(),
 )
 
+enum class ContentPurpose(val id: String, val labelAr: String, val labelEn: String) {
+    EDUCATION("education", "تعليمي", "Education"),
+    MARKETING("marketing", "تسويقي", "Marketing"),
+    BRAND_STORY("brand_story", "قصة علامة تجارية", "Brand story"),
+    PRODUCT_DEMO("product_demo", "عرض منتج", "Product demo"),
+    SOCIAL_MEDIA("social_media", "محتوى اجتماعي", "Social media"),
+    GENERAL("general", "عام", "General");
+
+    companion object {
+        fun fromId(id: String): ContentPurpose = entries.firstOrNull { it.id == id } ?: EDUCATION
+    }
+}
+
+enum class AiAssistanceMode(val id: String, val labelAr: String) {
+    OFF("off", "بدون ذكاء اصطناعي"),
+    ON_DEMAND("on_demand", "مساعدة عند الطلب"),
+    GUIDED("guided", "إرشاد في كل خطوة");
+
+    companion object {
+        fun fromId(id: String): AiAssistanceMode = entries.firstOrNull { it.id == id } ?: ON_DEMAND
+    }
+}
+
+enum class PublishingPlatform(val id: String, val labelAr: String) {
+    UNIVERSAL("universal", "متعدد المنصات"),
+    YOUTUBE("youtube", "YouTube"),
+    YOUTUBE_SHORTS("youtube_shorts", "Shorts"),
+    INSTAGRAM_REELS("instagram_reels", "Reels"),
+    TIKTOK("tiktok", "TikTok"),
+    FACEBOOK("facebook", "Facebook"),
+    LINKEDIN("linkedin", "LinkedIn"),
+    WEBSITE("website", "موقع / دورة");
+
+    companion object {
+        fun fromId(id: String): PublishingPlatform = entries.firstOrNull { it.id == id } ?: UNIVERSAL
+    }
+}
+
+enum class CreativeTone(val id: String, val labelAr: String) {
+    CLEAR("clear", "واضح ومباشر"),
+    ACADEMIC("academic", "أكاديمي"),
+    FRIENDLY("friendly", "ودي"),
+    ENERGETIC("energetic", "حماسي"),
+    CINEMATIC("cinematic", "سينمائي"),
+    PREMIUM("premium", "فاخر واحترافي"),
+    PERSUASIVE("persuasive", "إقناعي");
+
+    companion object {
+        fun fromId(id: String): CreativeTone = entries.firstOrNull { it.id == id } ?: CLEAR
+    }
+}
+
+data class ContentWorkflowProfile(
+    val purpose: ContentPurpose = ContentPurpose.EDUCATION,
+    val aiAssistanceMode: AiAssistanceMode = AiAssistanceMode.ON_DEMAND,
+    val audience: String = "",
+    val platform: PublishingPlatform = PublishingPlatform.UNIVERSAL,
+    val tone: CreativeTone = CreativeTone.CLEAR,
+    val callToAction: String = "",
+    val brandName: String = "",
+    val brandGuidelines: String = "",
+)
+
 data class StudioProject(
     val id: String = UUID.randomUUID().toString(),
     val schemaVersion: Int = 3,
@@ -221,6 +284,7 @@ data class StudioProject(
     val scenes: List<StudioScene> = emptyList(),
     val references: List<ScientificReference> = emptyList(),
     val quizQuestions: List<QuizQuestion> = emptyList(),
+    val contentProfile: ContentWorkflowProfile = ContentWorkflowProfile(),
     val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {
     val totalDurationSeconds: Float
