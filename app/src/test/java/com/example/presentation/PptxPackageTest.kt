@@ -16,7 +16,7 @@ class PptxPackageTest {
 
     @Test
     fun exportsAValidOpenXmlPackageWithOrderedSlides() {
-        val directory = createTempDir(prefix = "pptx-export-")
+        val directory = java.nio.file.Files.createTempDirectory("pptx-export-").toFile()
         val file = File(directory, "sample.pptx")
         try {
             val deck = sampleDeck()
@@ -40,7 +40,7 @@ class PptxPackageTest {
 
     @Test
     fun importsTextShapesAndTransitionsFromGeneratedPowerPoint() {
-        val directory = createTempDir(prefix = "pptx-roundtrip-")
+        val directory = java.nio.file.Files.createTempDirectory("pptx-roundtrip-").toFile()
         val file = File(directory, "roundtrip.pptx")
         val assets = File(directory, "assets")
         try {
